@@ -31,6 +31,7 @@ Use this skill to turn authorized, deidentified qualitative data into bounded, a
 
 | Stage | Work | Gate |
 |---|---|---|
+| 0 | Run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message | Both lines ✅, or the researcher has the Fix line |
 | 1 | Intake metadata without opening sources | Authorization, reuse, and deidentification confirmed |
 | 2 | Open the approved source and audit data quality | No unexpected identifiers; provenance and scope recorded |
 | 3 | Route by sample and objective; propose method | Researcher approves framing, exact scope, and method |
@@ -38,6 +39,16 @@ Use this skill to turn authorized, deidentified qualitative data into bounded, a
 | 5 | Run early evidence QA | Unsupported or mis-scoped claims revised or removed |
 | 6 | Present the draft for researcher approval | Consolidated by default for n=1–4; unit-by-unit optional |
 | 7 | Run final QA, fold fixes, and deliver | Materially changed claims reapproved |
+
+## 0. Connection check — first, before any questions
+
+Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no research data.
+
+- **✅ both lines:** continue.
+- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. The Google Doc deliverable can't be created until both lines are ✅; re-run the check before delivery.
+- **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
+
+**The researcher's name comes from this check.** The person running the skill is the researcher. Put the name after “signed in as” in the banner wherever the deliverable names the researcher (the `[Researcher name]` line in the skeleton). Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: “What name should I put as the researcher?”
 
 ## 1. Pre-ingestion authorization and privacy gate
 
@@ -99,6 +110,16 @@ When n=1, read [single-session-analysis.md](references/single-session-analysis.m
 ### Pilot Signals, n=2–4
 
 Report each signal with exact support (`2 of 3 participants`), divergent or contradictory cases, source-backed evidence, multidimensional confidence, and a validation question. Call it a **signal**, not a theme or general user pattern. Do not convert small-n support into percentages, saturation claims, or population prevalence.
+
+### Behavioral cohort studies (groups defined by past behavior)
+
+Added 2026-12-02 after the P15 Meals readout needed the same steer 4 times over 2 days ("why are they in that cohort?", "the main highlight is the why", "for repeat customers, this is the main reason they came back"). When participants were recruited into groups by a behavior (e.g. browsed 3+ times, never ordered; ordered 2+ times), the study exists to explain **why each group did its defining behavior**. First-try checks:
+
+1. **Organize by group, lead with the why.** Each group's first line = the top reason behind its defining behavior (share of that group, base shown) + its biggest pain point. Journeys, task results and "what happened" go underneath as support, never as the headline.
+2. **Say when the why is not established.** If no reason reaches a majority, or answers are about the study task rather than the real past behavior, write "not established" with the top named reason and its share. Never stretch to "most" or "80%".
+3. **Two outputs, one source.** The coded response Sheet (her existing one, never rebuilt) feeds (a) the detailed analysis page, which grows with each new export, and (b) a separate leadership share-out. New exports go into the Sheet and the analysis first. The share-out changes only when the answer or confidence changes.
+4. **Leadership share-out format:** page 1 = overview, then one page per group; crisp bullets; percentages first with "n=" and counts on expand; actions as ideas or recommendations with no team assignments.
+5. **Before the first build**, check the group definitions she gave are applied verbatim, and check that her existing coded Sheet is used.
 
 ## 4. Approve framing, method, and scope
 

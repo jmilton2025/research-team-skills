@@ -1,4 +1,4 @@
-# Example: Synthetic Step 5 multi-agent review
+# Example: Synthetic Step 5 two-reviewer check
 
 This is a fully synthetic demonstration of the two-reviewer check that Step 5 calls. It is not a recorded study or a source of customer evidence. The product, people, dates, source notes, findings, counts, and quotes below are invented so this example can be shared safely.
 

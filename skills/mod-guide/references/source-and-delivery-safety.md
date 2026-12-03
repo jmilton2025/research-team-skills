@@ -32,7 +32,7 @@ If none of these is available or approved, block the write.
 
 A connector that cannot carry these batches can still create, read back, and trash the Doc. A connector Markdown importer that takes the file's contents as a tool parameter is a protected create route. Checked on 2026-10-05, Runlayer's Google Workspace connector worked this way: `import_to_google_doc` produced native headings, tables, and bullets, and `update_drive_file` trashed the Doc, but its `batch_update_doc` uses a simplified format with no revision binding. A connector's readback can feed `normalize` and `format` only when it returns the document's `revisionId` (Runlayer's `readDocument` did not); otherwise fetch those snapshots through the route that applies the batches.
 
-Send content to a critique agent or multi-agent reviewer only when approved AI processing and reviewer access cover that packet. Pass the minimum necessary de-identified guide plus source excerpts—not complete source files by default. Otherwise run the mandatory self-contained baseline audit and disclose that the enhanced panel did not run.
+Send content to a critique agent or two-reviewer check only when approved AI processing and reviewer access cover that packet. Pass the minimum necessary de-identified guide plus source excerpts—not complete source files by default. Otherwise run the mandatory self-contained baseline audit and disclose that the enhanced panel did not run.
 
 Participant schedules, biographies, recording links, and session-summary links belong in a separately permissioned ResOps artifact. Never add them to the moderation guide by default.
 

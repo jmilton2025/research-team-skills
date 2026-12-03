@@ -37,7 +37,7 @@ For a real-study run, completion requires all gates 0–6:
 0. **The guide format has been chosen** — **Prototype / Usability** or **Interview (IDI-style)** — and the matching template reference has been loaded (`references/template-prototype-usability.md` or `references/template-interview.md`). This is the first Section 1 decision and it forks every downstream step (Section 1 parameters, Section 2 blocks, OUTPUT TEMPLATE). See Step 2a.
 1. Non-public sources are authorized for AI processing before access, participant-level data is excluded, and the minimum necessary de-identified inputs have been read. Follow `references/source-and-delivery-safety.md`.
 2. The researcher has approved every applicable **Section 1** parameter and every decision-bearing **Section 2** core block. Template-driven surrounding blocks are source-grounded, shown in the assembled draft, and included in the final review — the sequence depends on the chosen format (interview: Objectives → Introduction & Rapport → thematic deep-dives → Wrap-Up → optional Parking Lot; prototype: Objectives → Intro → Background → construct-matched stimulus/task phases → optional Comparisons/Recap → Wrap-Up → optional vendor back-matter).
-3. The mandatory baseline safety/method audit has passed. The enhanced multi-agent review has also run when the researcher opted in, with confirmed fixes folded in.
+3. The mandatory baseline safety/method audit has passed. The enhanced two-reviewer check has also run when the researcher opted in, with confirmed fixes folded in.
 4. The exact Google Drive destination, intended audience, effective permissions, and one authorized partial-artifact recovery path have been confirmed before creation.
 5. The guide has gone through the idempotent **create → revision-bound normalize → revision-bound format → readback → render → verify** pipeline. **Option 4 — Leadership** is the default; plain native Google Docs is only an approved and disclosed fallback.
 6. A working Google Doc link has been returned with a one-line pilot reminder and verification status.
@@ -52,12 +52,12 @@ For a real study, Markdown is an intermediate representation, not the completed 
 
 | Step | Work | Completion gate |
 |---|---|---|
-| **1** | Check connections and flag any that need sign-in → establish source authorization/minimization, then gather the de-identified plan, brief, approved notes, or free-form description → announce the 3-section structure | Missing connections flagged in the first message; inputs authorized and received; researcher understands the workflow |
+| **1** | Run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections and flag any that need sign-in → establish source authorization/minimization, then gather the de-identified plan, brief, approved notes, or free-form description → announce the 3-section structure | Missing connections flagged in the first message; inputs authorized and received; researcher understands the workflow |
 | **2** | Analyze inputs; prepare source-grounded Recommended options for Section 1; run the Say-Do Gap risk check | Recommendations and risk flag prepared for approval |
 | **3** | **Section 1 — Study Setup & Parameters:** the consolidated upfront batch of labeled pop-ups. **First question = guide format (Prototype/Usability vs Interview)**, then study title and the shared rows (moderation, duration, participants, profile, topics/tasks/flows, Say-Do, RACI [single confirm/revise]) + the **truly format-specific rows from the matching template reference** (prototype: prototype links/backup, device, experimental design, rating style, delivery model; interview: recruit source, blinded?, conditional blocks, horizon framing). Add Drive destination/audience, partial-artifact recovery, and delivery style only for real runs or explicitly requested test Docs. | Format and title chosen; all applicable parameters approved; real/test-Doc destination and recovery path confirmed or no-Drive demo branch locked; researcher says "Section 1 locked" |
 | **4** | **Section 2 — Guide Content:** show the template-driven surrounding content and obtain draft-first approval for each decision-bearing core block, using the matching template sequence | Core blocks approved; required template blocks present in the assembled draft |
 | **4.5** | **Section 3 —** always run the baseline safety/method audit; offer the enhanced two-reviewer panel; route meaning-changing fixes through the planned approval gate | Material fixes approved; affected audit rows pass; panel result folded in when selected |
-| **5** | Run the enhanced multi-agent review only when selected and authorized | Review complete or disclosed as skipped/unavailable; change control complete |
+| **5** | Run the enhanced two-reviewer check only when selected and authorized | Review complete or disclosed as skipped/unavailable; change control complete |
 | **6** | For a real study or requested test Doc, preflight capabilities and Drive ACL; create once; apply revision-bound Option 4 batches; read back content, parent, and permissions; render and verify. For a no-Drive demo, return labeled Markdown after Section 3. | Selected delivery branch passes its completion contract |
 
 ## Portable Google Docs contract
@@ -91,13 +91,21 @@ If native pop-ups are unavailable, state **"Inline fallback — native checklist
 
 ### Connection check — first, before any questions
 
-Start the run here. Check each connection the run depends on, with a quick authentication or metadata call rather than trusting the tool list (a listed tool can still ask for sign-in; Claude Code also reports servers that need authentication when the session starts). This connection check must not open or retrieve source content; content access starts only under the source-authorization gate below. If a connector's only tools return content (search or chat, as with most Glean servers), don't run a test query: use the session's sign-in report or its `/mcp` status, and treat the first authorized read as the live check.
+**Run the bundled Gohan + gws check first.** Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no document content.
+
+- **✅ both lines:** continue.
+- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the steps below that need no connection. The guide Doc can't be created until both lines are ✅; re-run the check before Step 6.
+- **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
+
+**The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after “signed in as” in the banner as the Responsible role (Row 9) and anywhere the guide names the researcher or moderator. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: “What name should I put as the researcher?”
+
+Then check each connection the run depends on, with a quick authentication or metadata call rather than trusting the tool list (a listed tool can still ask for sign-in; Claude Code also reports servers that need authentication when the session starts). This connection check must not open or retrieve source content; content access starts only under the source-authorization gate below. If a connector's only tools return content (search or chat, as with most Glean servers), don't run a test query: use the session's sign-in report or its `/mcp` status, and treat the first authorized read as the live check.
 
 | Connection | Needed for |
 |---|---|
 | Enterprise search (e.g., Glean) | Reading a shared internal plan or brief (Step 1) |
 | Google Drive / Docs | Reading shared docs (Step 1); creating and verifying the guide Doc for a real study or requested test Doc (Step 6) |
-| `multi-agent-check` skill | The optional enhanced reviewer panel (Step 5); check the live skill list |
+| `two-reviewer-agent-check` skill | The optional enhanced reviewer panel (Step 5); check the live skill list |
 | Slack | Shared threads; check only when a Slack link comes up |
 
 **Flag every missing or signed-out connection in your first message**, so the researcher can sign in while you gather inputs instead of finding out halfway through Section 1. That covers every row above except Slack. Name the connection, say what it's for, and give the sign-in steps. Glean is the one most often signed out; for any other connection, use the same steps with its name swapped in:
@@ -110,7 +118,7 @@ Start the run here. Check each connection the run depends on, with a quick authe
 >
 > Pick **glean** (if the list shows more than one Glean entry, such as `glean` and `glean_default`, do this for each one marked as needing sign-in), choose **Authenticate**, finish signing in on the browser tab that opens, then come back and say **done**. On claude.ai, connect it from your connector settings instead. Or say **skip Glean** to continue without it.
 
-Continue with the source-authorization gate and the request for inputs while the researcher signs in; neither needs a connection. When a new source type comes up later (a Slack thread, say), check that connection the moment it's mentioned and flag it the same way. Re-check right before reading a shared source: if its connection is still missing, wait for sign-in or an explicit skip; after a skip, ask for the minimum necessary content to be pasted instead. Missing Docs write access matters only for a real study or requested test Doc, which then ends with a blocked draft; missing `multi-agent-check` means the enhanced panel is unavailable, and the baseline audit still runs.
+Continue with the source-authorization gate and the request for inputs while the researcher signs in; neither needs a connection. When a new source type comes up later (a Slack thread, say), check that connection the moment it's mentioned and flag it the same way. Re-check right before reading a shared source: if its connection is still missing, wait for sign-in or an explicit skip; after a skip, ask for the minimum necessary content to be pasted instead. Missing Docs write access matters only for a real study or requested test Doc, which then ends with a blocked draft; missing `two-reviewer-agent-check` means the enhanced panel is unavailable, and the baseline audit still runs.
 
 ### Source authorization and inputs
 
@@ -249,7 +257,7 @@ The **Select** column says whether the pop-up is `multiSelect: true` (more than 
 | 6 | **Participant profile** | single | Extracted screen criterion | Looser / tighter alternatives |
 | 7 | **Key topics / tasks / flows** | multi only for 2–3 items; otherwise single confirm/revise | The complete extracted set | Remove/reorder · Add/reframe |
 | 8 | **Say-Do Gap module** | single | Include / Skip / Let Claude decide — Recommended depends on Step 2c risk flag (usually **Include** for interviews on stated behavior; usually **Skip** for prototype tests, which observe behavior) | The other two |
-| 9 | **Stakeholders (RACI)** | single confirm/revise | Confirm as shown: the complete assignment, using only names the researcher gave in this run; `[TBD — fill in]` for a role they leave blank | Add more people (corrections go in the comments field) |
+| 9 | **Stakeholders (RACI)** | single confirm/revise | Confirm as shown: the complete assignment, using only names the researcher gave in this run (Responsible defaults to the signed-in name from the connection check); `[TBD — fill in]` for a role they leave blank | Add more people (corrections go in the comments field) |
 | 10 | **Recording, observation, privacy, and incentive language** | single confirm/revise | Exact approved plan/ResOps protocol; `[TBD — confirm ResOps standard language]` for unknowns | No recording/observers · Revise approved protocol |
 | 11 | **Format-specific rows** — pull from the loaded template reference (Rows 7–10 are shared; don't re-ask them) | varies | **Prototype:** delivery model · prototype link(s) · backup · device · experimental design · rating style · feedback-then-task. **Interview:** recruit source · blinded? · conditional blocks · horizon framing | Each row's own alternatives, per the reference |
 | **FINAL-2** | **Drive destination + intended audience** | single confirm/revise | Exact authorized folder and audience | Choose another authorized folder · Brainstorm |
@@ -630,14 +638,14 @@ Applies especially when the guide includes structured rating questions or quant-
 
 ---
 
-## Step 5 — Section 3: Multi-Agent Review (before the Doc)
+## Step 5 — Section 3: Two-Reviewer Check (before the Doc)
 
-Run the multi-agent review only when the researcher selected the enhanced panel and reviewer access is authorized. The mandatory baseline audit already passed.
+Run the two-reviewer check only when the researcher selected the enhanced panel and reviewer access is authorized. The mandatory baseline audit already passed.
 
 - The panel decision must state its two lenses, minimum necessary sources, audience, and expected runtime. Use that as the single pre-flight approval; do not ask again per lens.
-- Say in chat: *"Running the multi-agent review now — researcher reviewers read the guide in parallel: an Evidence checker for rigor and consistency, and a Stakeholder reader reading it as [audience]."*
-- Check the live skill list, then invoke `/multi-agent-check` when installed. Pass the fixed guide and only approved de-identified excerpts—not complete source files by default.
-- If `multi-agent-check` is unavailable or reviewer access is not authorized, disclose that the enhanced panel did not run and proceed on the passed baseline audit.
+- Say in chat: *"Running the two-reviewer check now — researcher reviewers read the guide in parallel: an Evidence checker for rigor and consistency, and a Stakeholder reader reading it as [audience]."*
+- Check the live skill list, then invoke `/two-reviewer-agent-check` when installed. Pass the fixed guide and only approved de-identified excerpts—not complete source files by default.
+- If `two-reviewer-agent-check` is unavailable or reviewer access is not authorized, disclose that the enhanced panel did not run and proceed on the passed baseline audit.
 - Route panel fixes through Post-audit change control; never silently fold meaning-changing fixes into locked content.
 
 The sequence is **approved blocks → mandatory baseline audit/candidate fixes → optional panel/candidate fixes → material-change approval + affected-audit rerun → selected delivery branch.** Never claim the panel ran when it was skipped or unavailable.
@@ -687,7 +695,7 @@ Status updates are welcome (a one-line "Creating the doc… Applying [style]…"
 ## Tool Usage
 
 - **AskUserQuestion** — gather the Section 1 decisions, Section 2 core-block approvals, separate destination/audience, partial-recovery, style, and (when it applies) write-route confirmations, and the optional enhanced-panel choice.
-- **`/multi-agent-check`** — optional enhanced panel in Step 5; invoke only when selected and reviewer access is authorized.
+- **`/two-reviewer-agent-check`** — optional enhanced panel in Step 5; invoke only when selected and reviewer access is authorized.
 - **Google Docs / approved enterprise search (e.g., Glean)** — check sign-in at the start of Step 1 without reading content; read non-public plans only after the source-authorization gate.
 - **Connected Google Docs / Drive read tools** — read authorized non-public plans and fresh document structure, revisions, parents, and permissions after the applicable gates.
 - **Connected Google Docs / Drive tools** — create the guide in the confirmed folder, apply the batch operations from the Option 4 formatter (or native styles on the plain-native fallback), read it back to verify, and return the link. No personal script required.
