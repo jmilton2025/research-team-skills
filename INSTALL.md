@@ -17,7 +17,7 @@ cd ~/research-team-skills
 
 ```bash
 # From the cloned repo directory:
-for skill in research-plan mod-guide analysis report multi-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
+for skill in research-plan mod-guide analysis report two-reviewer-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
   ln -sf "$(pwd)/skills/$skill" "$HOME/.claude/skills/$skill"
 done
 ```
@@ -28,14 +28,20 @@ done
 - Python 3.9 or later. On a Mac, `/usr/bin/python3` works once Apple's Command Line Tools are installed (`xcode-select --install`). The skills' scripts use only the standard library.
 - For skills that deliver a Google Doc (such as `/research-plan` and `/mod-guide`): a Google Docs integration that can create, batch-update, and export a Doc. For `/research-plan`, the `gws` command-line tool also works.
 
+The interactive `/research-plan` review is included in the skill directory (`assets/section-review.html` and `scripts/review_page.py`). Keep the whole directory when installing; copying `SKILL.md` alone is not a complete install. A local browser is enough. No separate HTML skill, browser extension, or server is required.
+
 ## Verify
 
-Open Claude Code and type `/` — you should see `/research-plan`, `/mod-guide`, `/analysis`, `/report`, `/multi-agent-check`, and the 4 `/usertesting-*` skills in the skill list.
+Open Claude Code and type `/` — you should see `/research-plan`, `/mod-guide`, `/analysis`, `/report`, `/two-reviewer-agent-check`, and the 4 `/usertesting-*` skills in the skill list.
+
+## Updating
+
+After `git pull`, run `./install.sh` again so new or renamed skills get linked. The November 2026 update renamed `/multi-agent-check` to `/two-reviewer-agent-check`; if `ls -l ~/.claude/skills/multi-agent-check` shows a link into this repo, it now points nowhere and can be removed with `rm ~/.claude/skills/multi-agent-check` (that removes only the link, not any files). A `multi-agent-check` folder that is not a link is a personal skill; leave it alone.
 
 ## Uninstall
 
 ```bash
-for skill in research-plan mod-guide analysis report multi-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
+for skill in research-plan mod-guide analysis report two-reviewer-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
   rm "$HOME/.claude/skills/$skill"
 done
 ```

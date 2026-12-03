@@ -69,7 +69,7 @@ A run is complete only when all of the following are true:
 1. Report inputs have been gathered, and any referenced source material has been read (or the researcher has pasted it in).
 2. The primary-audience variant has been picked and the structure and style approved.
 3. The researcher has approved every applicable content item — each finding, each insight, each recommendation — one at a time (unless the whole-draft override was explicitly invoked).
-4. The critique pass (Report Critic self-critique) and the multi-agent review have both run, with fixes folded in.
+4. The critique pass (Report Critic self-critique) and the two-reviewer check have both run, with fixes folded in.
 5. The deliverable destination has been confirmed. **Polished markdown is a valid final deliverable here** — a Google Doc upload is offered, not required. If a Doc is created, the Drive destination is confirmed first.
 6. The final deliverable has been produced **last** — after both quality checks — and handed back: the polished markdown, and a working Google Doc link when upload was chosen, with verification status.
 
@@ -89,7 +89,7 @@ Markdown is a valid final deliverable — unlike a research plan, this skill doe
 | **4** | **Section 2 — Findings & Evidence**, **Section 3 — Insights**, **Section 4 — Recommendations & Business Case**: draft → approve → lock, one item at a time; transition announced after each lock | All content items approved across all three sections |
 | **5** | Assemble the approved content into the intermediate draft | Content complete; mock/test warning applied when relevant |
 | **6** | Auto-run the Report Critic self-critique (announced at end of Section 4) | Gaps fixed or explicitly accepted |
-| **7** | Auto-run the multi-agent review on the fixed content — before the deliverable | Review complete; confirmed fixes folded in |
+| **7** | Auto-run the two-reviewer check on the fixed content — before the deliverable | Review complete; confirmed fixes folded in |
 | **8** | Produce the final deliverable last: confirm destination, polished markdown, and — if chosen — a formatted Google Doc read back and verified | Deliverable returned with status |
 
 ## Interaction contract
@@ -184,7 +184,7 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 > **Section 4 — Recommendations & Business Case** *(now what)*
 > Prioritized, owned recommendations with business framing · Next Steps & Open Questions
 >
-> For each step I'll show you a draft — you can accept it, pick what to keep, or brainstorm with me to refine it. Once everything's approved, I'll run a critique pass and a multi-agent review, fold in the fixes, and only then produce your report.
+> For each step I'll show you a draft — you can accept it, pick what to keep, or brainstorm with me to refine it. Once everything's approved, I'll run a critique pass and a two-reviewer check, fold in the fixes, and only then produce your report.
 >
 > If you'd rather see the whole thing drafted at once instead of step-by-step, just say so.
 >
@@ -350,12 +350,12 @@ After Section 4 is locked, tell the researcher exactly what happens next so they
 > Everything's approved — I now have all the content I need. Here's what I'll do before I hand you the final report:
 >
 > 1. **Run it through the critique pass** — the Report Critic self-review (three personas: Staff Sparring Partner → PM → Senior Leadership) pressure-tests it for weak logic, unsupported claims, and audience-fit gaps.
-> 2. **Run it through the multi-agent review** — two researchers review it in parallel: an Evidence checker (is every claim true to the data?) and a Stakeholder reader (can your audience understand it and act on it?).
+> 2. **Run it through the two-reviewer check** — two researchers review it in parallel: an Evidence checker (is every claim true to the data?) and a Stakeholder reader (can your audience understand it and act on it?).
 > 3. **Then I'll produce your report** — the polished markdown, and (if you want it) a formatted Google Doc in your confirmed Drive folder.
 >
-> Running the critique and multi-agent checks now — I'll fold in any fixes before I produce the report.
+> Running the critique and two-reviewer checks now — I'll fold in any fixes before I produce the report.
 
-**Whole-draft override:** if the researcher explicitly asks to see the whole report drafted at once instead of item-by-item, skip the per-item approval loop but still show the complete draft for approval, then run the same critique → multi-agent → produce-deliverable sequence. The override changes *how content is approved*, not the quality gate or the deliverable steps.
+**Whole-draft override:** if the researcher explicitly asks to see the whole report drafted at once instead of item-by-item, skip the per-item approval loop but still show the complete draft for approval, then run the same critique → two-reviewer check → produce-deliverable sequence. The override changes *how content is approved*, not the quality gate or the deliverable steps.
 
 ---
 
@@ -621,7 +621,7 @@ Assemble every approved item — the locked BLUF, findings with their evidence, 
 
 ## Step 6: Report Critic Self-Critique (the critique half of the quality gate)
 
-This is the critique pass announced at the end of Section 4. Run the assembled draft (Step 5) through the Report Critic framework from the AIxUXR Playbook (Loosbrock & Venkatraman, 2025) — before the multi-agent review and before the final deliverable is produced. This is a structured self-review, the AI's equivalent of a peer review pass. Do this *silently* and surface only the items that fail or need researcher attention.
+This is the critique pass announced at the end of Section 4. Run the assembled draft (Step 5) through the Report Critic framework from the AIxUXR Playbook (Loosbrock & Venkatraman, 2025) — before the two-reviewer check and before the final deliverable is produced. This is a structured self-review, the AI's equivalent of a peer review pass. Do this *silently* and surface only the items that fail or need researcher attention.
 
 Adopt three personas in sequence (Staff/Sr Sparring Partner → Product Manager → Senior Leadership) and check the report against each dimension.
 
@@ -658,26 +658,26 @@ Borrowed from the AIxUXR Playbook's Prompts 1b, 2, and 3 (Loosbrock, 2025). Run 
 
 Fold clear fixes into the assembled draft; present genuine judgment calls to the researcher (Accept / Consider / Reject) and, if any checklist item fails or any persona question can't be answered from the report as written, flag it. For a single failure: *"Before you ship this, note: [failing item]. Want me to strengthen it?"* When 2+ items fail at once (routine when working from thin or incomplete inputs), don't compress them into one line — list each as its own bullet so the researcher sees the real scope of what's unresolved: *"Before you ship this, a few things to know: (1) [failing item], (2) [failing item], (3) [failing item]. Want me to strengthen these?"*
 
-Do not append this internal critique to the stakeholder report. Once fixes are folded in, move to the multi-agent review before producing the deliverable.
+Do not append this internal critique to the stakeholder report. Once fixes are folded in, move to the two-reviewer check before producing the deliverable.
 
 ---
 
-## Step 7: Multi-Agent Review
+## Step 7: Two-Reviewer Check
 
-Run the multi-agent review on the fixed report content — before the final deliverable is produced. This is automatic; do not ask permission. The researcher was already told this is coming (the end-of-Section-4 announcement).
+Run the two-reviewer check on the fixed report content — before the final deliverable is produced. This is automatic; do not ask permission. The researcher was already told this is coming (the end-of-Section-4 announcement).
 
-- Say in chat: *"Running the multi-agent review now — two researchers read the report in parallel: an Evidence checker against the data, and a Stakeholder reader reading it as [audience]."*
-- Check the live skill list, then invoke `/multi-agent-check` when it is installed. Pass it the fixed report, the source data, and the audience; called from here, it doesn't ask the researcher anything.
-- If `multi-agent-check` is not installed, disclose that the parallel review cannot run in this environment and proceed on the critique-only pass.
+- Say in chat: *"Running the two-reviewer check now — two researchers read the report in parallel: an Evidence checker against the data, and a Stakeholder reader reading it as [audience]."*
+- Check the live skill list, then invoke `/two-reviewer-agent-check` when it is installed. Pass it the fixed report, the source data, and the audience; called from here, it doesn't ask the researcher anything.
+- If `two-reviewer-agent-check` is not installed, disclose that the parallel review cannot run in this environment and proceed on the critique-only pass.
 - Fold any confirmed fixes into the assembled draft before producing the deliverable.
 
-The expected sequence is **approved content → assemble → critique → multi-agent → fixes → produce the deliverable → share**. Never describe the report as stakeholder-final before both checks have run.
+The expected sequence is **approved content → assemble → critique → two-reviewer check → fixes → produce the deliverable → share**. Never describe the report as stakeholder-final before both checks have run.
 
 ---
 
 ## Step 8: Produce the Final Deliverable
 
-This is the last step — the deliverable is produced only after the critique (Step 6) and multi-agent review (Step 7) have run and fixes are folded in. The polished markdown is a valid final deliverable; a Google Doc is offered, not required.
+This is the last step — the deliverable is produced only after the critique (Step 6) and two-reviewer check (Step 7) have run and fixes are folded in. The polished markdown is a valid final deliverable; a Google Doc is offered, not required.
 
 ### 8.1 Confirm the destination
 
@@ -724,7 +724,7 @@ Return the deliverable with status: the markdown and/or the Google Doc link, "co
 - **`mcp__glean__read_document` (Glean)** — read any Google Doc the researcher references (PRD, prior reports, analysis docs)
 - **google-docs:fetch-google-doc** — alternative Google Doc reader, if that skill is installed in this session (not guaranteed everywhere); if neither this nor Glean is available, fall back to asking the researcher to paste the content directly
 - **Read** — read pasted content or local files
-- **`/multi-agent-check`** — the automatic multi-agent review (Step 7); check the live skill list and invoke when installed, disclose and continue on critique-only if not.
+- **`/two-reviewer-agent-check`** — the automatic two-reviewer check (Step 7); check the live skill list and invoke when installed, disclose and continue on critique-only if not.
 - **Native Google Docs / Drive tools (default deliverable path)** — create, format with standard Docs styles, read back, and verify the Doc in the confirmed folder (Step 8.2). No personal template, script, or hardcoded folder.
 - **`gws` CLI + `style-gdoc-full.py` / `apply_jedida_reporting.py` (optional Instacart / Jedida variant only)** — create and style the Doc via Jedida's personal pipeline; use only on that setup when asked (Step 8.3), not as the default.
 - The polished markdown is a valid final deliverable — it must be polished enough to ship as-is whether or not a Doc upload follows.

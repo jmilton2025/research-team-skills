@@ -1,11 +1,11 @@
 ---
-name: multi-agent-check
+name: two-reviewer-agent-check
 description: Use before a research deliverable is shared or published (research plan, moderation guide, analysis, report, UserTesting script) to have two independent researcher reviewers check it in parallel — one against the evidence, one as the stakeholder who will read it — and return one merged fix list with a Ready or Fix-first verdict.
 ---
 
-# Multi-Agent Check
+# Two-Reviewer Agent Check
 
-> Invoke with `/multi-agent-check`
+> Invoke with `/two-reviewer-agent-check`
 
 Two other researchers read the draft before anyone else does. Each has one job and one point of view. They review independently and at the same time, then their notes are merged into one short fix list.
 
@@ -34,7 +34,7 @@ When another skill calls this one at its quality step (`/research-plan`, `/mod-g
 
 ### 2. Confirm (only when run on its own)
 
-When the researcher runs `/multi-agent-check` directly, confirm in one line before starting:
+When the researcher runs `/two-reviewer-agent-check` directly, confirm in one line before starting:
 
 > Two researchers will review **[draft]** for **[audience]**: an Evidence checker against [sources], and a Stakeholder reader reading as [audience]. Takes a few minutes. Start?
 

@@ -138,7 +138,7 @@ Apply only the row for the selected mode. Mark other modes `N/A` with the reason
 
 ## Independent review
 
-When an independent reviewer or multi-agent review is available inside the approved data environment, use it after researcher approval and before finalizing. Give the reviewer the approved scope, evidence ledger, draft, method, and deidentified source. Ask for:
+When an independent reviewer or two-reviewer check is available inside the approved data environment, use it after researcher approval and before finalizing. Give the reviewer the approved scope, evidence ledger, draft, method, and deidentified source. Ask for:
 
 - quote and locator verification;
 - scope and attribution errors;

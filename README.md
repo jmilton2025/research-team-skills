@@ -12,7 +12,7 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 | `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Option 4 Google Doc |
 | `/analysis` | Analysis | Thematic analysis, tagging, and pattern recognition for qualitative and quantitative data |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
-| `/multi-agent-check` | Multi-Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |
+| `/two-reviewer-agent-check` | Two-Reviewer Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |
 | `/usertesting-plan` | UserTesting Plan | Designs the study-level structure for an unmoderated UserTesting study — task count, ordering, coverage levels, stimulus type per task, synthesis tail |
 | `/usertesting-script` | UserTesting Script | Writes the question-level script handed to the UserTesting programmer — 4-way platform tagging, action ladders, choice-order rules, warm closing card |
 | `/usertesting-html` | UserTesting HTML | Builds the visual stimuli HTML — dual-phone / two-cart / single-row card patterns, design tokens, image labels, subtotal audit, image-quality QA |
@@ -22,15 +22,17 @@ All skills use collaborative approval gates: Claude recommends starting content,
 
 **`/research-plan` contract:**
 
-1. Audit the decision before reading prior evidence; stop or reframe when the answer is already closed.
-2. Authorize and discover existing evidence, then recommend the minimum valid research design.
-3. Approve the plan in three interactive sections: **Context & Foundation → Research Design → Outputs**. The final Google Doc assembles those approved rows into the four overview bands: **Key Information → Project Details → Deliverables & Next Steps → Appendix**.
-4. Confirm the exact Google Drive destination.
-5. Copyedit, create, normalize, apply the exact Option 4 layout, verify, render, and only then return the Google Doc link.
+**Target: about 15 minutes from kickoff to Google Doc.** The researcher stops twice: one kickoff pop-up and one review page.
+
+1. **Kickoff (one pop-up):** audit the decision (stop or reframe when the answer is already closed), authorize sources, pick the Drive folder, and choose whether to run `/two-reviewer-agent-check`. The RACI names come from the researcher in the same message.
+2. **Discover** existing evidence in parallel, time-boxed to about 2 minutes, and recommend the minimum valid research design.
+3. **Draft the whole plan at once** across the three sections: **Context & Foundation → Research Design → Outputs**.
+4. **Review section by section in HTML:** one standalone file opens with Background and its sources. Each objective has a separate keep control and editable text. **Approve & continue** preserves the current wording and selections; prior sections can be revisited. After all sections are approved, **Copy my review** passes those exact choices back to the skill. The HTML ships inside `/research-plan`; no plugin or web server is required.
+5. Critique plus the two-reviewer check, then copyedit, create, normalize, apply the exact Option 4 layout, verify, render, and only then return the Google Doc link. The final Doc assembles the approved rows into the four overview bands: **Key Information → Project Details → Deliverables & Next Steps → Appendix**.
 
 Every final plan uses **Option 4 — Leadership** automatically, with no styling question, and no personal default template is applied on top: pageless editing with landscape-letter export geometry, DM Serif Display/DM Sans typography, a separate at-a-glance Research Timeline, a pale-yellow test banner when applicable, and the two-column Project Plan Overview with white body cells and dark-green two-cell section bands. The bundled formatter and verifier make this consistent for colleagues without requiring access to a private reference Doc. Final delivery requires a write-capable Google Docs integration that can apply native batch updates, return raw document structure, and export/render the result; `gws` is the documented command-line path. If the exact contract cannot be applied and rendered, the skill blocks completion instead of returning a downgraded document. Project Details remains adaptive: **Method & approach**, **What does success look like?**, and **Dependencies & guardrails** are core; fields such as **Sample & evaluators** and **Measures & analysis** appear only when the study needs them. The Appendix contains only **Additional UXR documents** and **Resources from XFN**.
 
-A run is a test only when the researcher says so (for example, “this is a mock test”); otherwise it's treated as a real study, with no question asked. Test runs keep artifacts out of Drive unless the tester explicitly asks for a test document, and always carry a test banner: **TEST ARTIFACT** for invented inputs, **TEST RUN** for any other test, including one on real, authorized inputs. The multi-agent review is offered once before the Doc is created; a researcher can skip it, and the returned Doc then states that the run was critique-only and why.
+A run is a test only when the researcher says so (for example, “this is a mock test”); otherwise it's treated as a real study, with no question asked. Test runs keep artifacts out of Drive unless the tester explicitly asks for a test document, and always carry a test banner: **TEST ARTIFACT** for invented inputs, **TEST RUN** for any other test, including one on real, authorized inputs. The two-reviewer check is offered once before the Doc is created; a researcher can skip it, and the returned Doc then states that the run was critique-only and why.
 
 The bundled scripts need Python 3.9 or later (the macOS `/usr/bin/python3` from Apple's Command Line Tools works) and nothing beyond the standard library.
 
@@ -61,6 +63,7 @@ Before changing `/research-plan`, run its contract test:
 ```bash
 python3 skills/research-plan/tests/validate_contract.py
 python3 skills/research-plan/tests/test_option4_layout.py
+python3 skills/research-plan/tests/test_review_page.py
 ```
 
 Behavioral pressure scenarios, the Option 4 fixture, and the exact visual-contract test are documented in `skills/research-plan/tests/README.md`.
@@ -76,7 +79,9 @@ The current template fixtures, revision/idempotency regressions, and behavioral 
 
 ## Credits
 
-Built by **[Jedida Milton](https://github.com/jmilton2025)** for the Research team.
+Published by **[Jedida Milton](https://github.com/jmilton2025)** for the Research team.
+
+This credit lives only here. The skills themselves never use the publisher's name: every plan, guide and analysis names the researcher who runs it, taken from their signed-in Google account.
 
 Methodology grounded in the published work of the following researchers and organizations. Click any name to go directly to their work:
 

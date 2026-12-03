@@ -27,7 +27,7 @@ FILES = {
     "readme": REPO_ROOT / "README.md",
     "test_readme": TEST_DIR / "README.md",
     "behavior_gate": TEST_DIR / "behavioral-release-gate.md",
-    "example": SKILL_DIR / "examples" / "multi-agent-review-example.md",
+    "example": SKILL_DIR / "examples" / "two-reviewer-check-example.md",
     "fixture": TEST_DIR / "fixtures" / "leadership-plan.md",
 }
 
@@ -142,7 +142,7 @@ for name in ("skill", "rules"):
 
 # Workflow must confirm destination before creating and run the exact pipeline.
 for term in (
-    "Confirm the Google Drive Destination",
+    "### Drive destination check",
     "Read the document back as text",
     "structure-inspection tool",
     "Open the verified Google Doc in the browser",
@@ -153,24 +153,25 @@ for term in (
 for retired in ("get_doc_as_markdown", "inspect_doc_structure"):
     forbid("skill", retired)
 require_regex("skill", r"private, non-repository working directory.{0,120}not `/tmp`", "private persistent working folder rule")
-require_regex("skill", r"### Connection check.{0,1200}multi-agent-check", "connection check before discovery")
+require_regex("skill", r"### Connection check.{0,3500}two-reviewer-agent-check", "connection check before discovery")
+require_regex("skill", r"### Connection check.{0,400}python3 scripts/check_connections\.py", "bundled Gohan + gws check runs first")
+require_regex("skill", r"researcher's name comes from this check", "researcher name comes from the signed-in account")
 require_regex("skill", r"Flag every missing or signed-out connection in your first message", "immediate sign-in flag")
 require_regex("skill", r"Glean isn't signed in.{0,400}/mcp.{0,200}Authenticate", "Glean sign-in instructions")
 require_regex("skill", r"only tools return content.{0,200}don't run a test query", "no content-returning connection probe")
 require_regex("safety", r"Connection checks run at the start of Step 1, before this gate", "connection check placed before the source gate")
 forbid("safety", "Connection tests after this gate")
-require_regex("skill", r"multi-agent review has run when it is installed.{0,120}critique-only", "critique-only fallback")
+require_regex("skill", r"two-reviewer check has run when it is installed.{0,120}critique-only", "critique-only fallback")
 require_regex("skill", r"Check each fix's wording against the sources", "fix-wording check before applying review fixes")
-require("skill", "examples/multi-agent-review-example.md")
+require("skill", "examples/two-reviewer-check-example.md")
 require("example", "fully synthetic demonstration")
 require("example", "not a recorded study")
 forbid("example", "one real run")
 forbid("example", "prior internal studies")
 require_regex("skill", r"auto-draft.{0,300}title.{0,300}date.{0,300}Topic", "auto-drafted opening")
-require_regex("skill", r"Ask the researcher for the RACI instead of looking people up", "researcher-confirmed RACI")
-require_order("skill", ("Key people first", "Confirm the opening once", "Then offer more people"), "key RACI before extra people")
-require("skill", "Add more people")
-require_regex("skill", r"Add more people.{0,400}finishes the same opening approval", "added people finish the one opening approval")
+require_regex("skill", r"Ask for the \*\*RACI\*\* in the same chat message, before the pop-up", "researcher-confirmed RACI at kickoff")
+require_regex("skill", r"Pre-fill a role only with a name the researcher has given in this run", "RACI names only from the researcher")
+require_regex("skill", r"Don't run a people or directory search", "no people search for RACI")
 require("rules", "RACI names come from the researcher in this run")
 for name in ("skill", "rules"):
     forbid(name, "people/directory search tool")
@@ -179,7 +180,7 @@ for name in ("skill", "rules"):
 require_order(
     "skill",
     (
-        "## Step 3.5: Confirm the Google Drive Destination",
+        "### Drive destination check",
         "### 6.1 Final copyedit and manifest",
         "### 6.2 Create in the confirmed folder",
         "### 6.3 Normalize and apply the exact Option 4 layout",
@@ -219,7 +220,8 @@ require_order(
         "### Connection check",
         "### Decision audit — before discovery",
         "### Source-use authorization gate",
-        "## Step 1.5: Discover existing context before logistics",
+        "### Kickoff pop-up",
+        "## Step 2: Discover existing context — time-boxed",
     ),
     "connection check first, then decision and source-use authorization before discovery",
 )
@@ -227,7 +229,7 @@ require_order(
     "skill",
     (
         "### Source-use authorization gate",
-        "## Step 1.5: Discover existing context before logistics",
+        "## Step 2: Discover existing context — time-boxed",
         "authorized design link",
     ),
     "design-content fallback after source authorization",
@@ -263,9 +265,8 @@ for term in (
     "Don't ask about the run type.",
     "A run is a test only when the person starting it says so",
     "Test on invented inputs",
-    "or the researcher already asked to skip the review",
+    "or already asked to skip the review",
     "Never answer a factual question for the researcher",
-    "Step 5: Multi-agent review",
     "Run the review (Recommended)",
     "Skip review (critique-only)",
     "python3 scripts/option4_layout.py timeline",
@@ -280,18 +281,18 @@ for term in (
 ):
     require("skill", term)
 for status in (
-    "multi-agent review complete",
+    "two-reviewer check complete",
     "self-review only — independent reviewers unavailable here",
-    "critique-only review — multi-agent review skipped at researcher's request",
-    "critique-only review — multi-agent-check not installed",
+    "critique-only review — two-reviewer check skipped at researcher's request",
+    "critique-only review — two-reviewer-agent-check not installed",
     "critique-only review — reviewer processing not authorized",
-    "critique-only review — multi-agent review failed",
+    "critique-only review — two-reviewer check failed",
 ):
     require("skill", status)
 for retired in (
     "ask twice",
     "two researchers review it in parallel",
-    "Auto-run multi-agent review",
+    "Auto-run two-reviewer check",
     "labeled **“Run type”**",
     "“Simulated test”",
 ):
@@ -300,7 +301,7 @@ for retired in (
 # 2026-10-05: layout default, no run-type question, explicit recovery limits and blocked result.
 for term in (
     "This layout is the default, not a choice.",
-    "labeled **“Decision audit”**",
+    "**“Kickoff: Decision audit”**",
     "stays out of the plan, Appendix included",
     "rerun only the failed reviewer, once",
     "never change sharing yourself",
@@ -429,7 +430,8 @@ for term in SCENARIOS:
 require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenarios")
 
 # Cross-file guidance must agree with the active contract.
-require("readme", "three interactive sections")
+require("readme", "Draft the whole plan at once")
+require("readme", "Review section by section in HTML")
 require_order("readme", ("Context & Foundation", "Research Design", "Outputs"), "three interactive approval sections")
 require("methodology", "broad, project-level question")
 require("methodology", "do not belong in the research plan")
@@ -641,6 +643,38 @@ for label in ("Method & approach", "Measures & analysis", "Deliverables", "Timel
         rf"\| \*\*{re.escape(label)}\*\* \| .*?<br>- ",
         f"multiple fixture bullets for {label!r}",
     )
+
+# 2026-11-16: one kickoff pop-up and one review page replace the row-by-row pop-ups (15-minute target).
+for term in (
+    "**“Kickoff: Sources”**",
+    "**“Kickoff: Drive destination”**",
+    "**“Kickoff: Two-reviewer check”**",
+    "python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json",
+    "python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md",
+    "Copy my review",
+    "Inline fallback — review page unavailable in this environment",
+    "Review: Build the Doc",
+    "skip this pop-up and go straight on",
+    "Target: about 15 minutes from kickoff to the returned Doc",
+    "time-boxed to about 2 minutes",
+    "Start it alongside the critique",
+    "with a file-writing tool (never on a command line)",
+):
+    require("skill", term)
+for retired in (
+    "Section 1 > Step 1 of 3",
+    "Section 2 > Step 1 of 4",
+    "Section 3 > Step 3 of 4",
+    "Label: **“Step 5: Two-reviewer check”**",
+    "whole-draft approval override",
+    "installs differ",
+):
+    forbid("skill", retired)
+for required in ("scripts/review_page.py", "assets/section-review.html"):
+    if not (SKILL_DIR / required).is_file():
+        failures.append(f"{required} must ship with the skill")
+for term in ("one section at a time", "Do not reinsert rejected objectives", "same choices file"):
+    require("skill", term)
 
 if failures:
     print(f"FAIL: {len(failures)} research-plan contract check(s) failed")

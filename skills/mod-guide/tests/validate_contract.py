@@ -30,7 +30,6 @@ REMOVED_PERSONAL_ASSETS = (
     SKILL_DIR / "references" / "canonical-template-spec.md",
     SKILL_DIR / "scripts" / "apply_canonical_template.py",
     SKILL_DIR / "scripts" / "apply_custom_template.py",
-    SKILL_DIR / "scripts" / "apply_jedida_reporting.py",
     SKILL_DIR / "scripts" / "font_and_widths.py",
     SKILL_DIR / "scripts" / "rebold_col1.py",
 )
@@ -90,7 +89,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
 
     def test_shared_review_distinguishes_instruments_from_evidence_quotations(self) -> None:
         shared_review = (
-            SKILL_DIR.parent / "multi-agent-check" / "SKILL.md"
+            SKILL_DIR.parent / "two-reviewer-agent-check" / "SKILL.md"
         ).read_text(encoding="utf-8")
         self.assertIn("Two other researchers", shared_review)
         self.assertIn("Classify quotation purpose", shared_review)
@@ -280,7 +279,9 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertRegex(self.skill, r"only tools return content.{0,200}don't run a test query")
         self.assertIn("Connection checks run at the start of Step 1, before this gate", self.safety)
         section = self.skill[connection:self.skill.index("### Source authorization and inputs")]
-        self.assertNotIn("gws", section)
+        self.assertIn("python3 scripts/check_connections.py", section)
+        self.assertIn("signed in as", section)
+        self.assertTrue((SKILL_DIR / "scripts" / "check_connections.py").is_file())
 
     def test_tool_contract_names_only_connected_or_packaged_readers(self) -> None:
         self.assertNotIn("download-gdoc.py", self.skill)
