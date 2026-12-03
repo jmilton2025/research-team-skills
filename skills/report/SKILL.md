@@ -117,7 +117,6 @@ This skill must work for any researcher, with or without a personal Google Docs 
 - **Polished markdown is a valid final deliverable.** Upload is offered, not required — if the researcher declines a Doc, the markdown is the finished output.
 - **Confirm the Drive destination before creating any Doc.** Never write to a hardcoded folder.
 - For the default path, do not depend on a personal template, custom font, custom palette, private reference document, hardcoded folder ID, local styling script, command-line utility, or researcher-specific authentication.
-- **Optional Instacart / Jedida variant (preserved, not required):** Jedida's personal pipeline — the `gws`/Gohan CLI, `style-gdoc-full.py` / `apply_jedida_reporting.py`, and the CLAUDE.md project-folder routing table — is available as a clearly-labeled alternative for that specific environment. Use it only when the researcher is on that setup and asks for it; otherwise use the native default. Full steps are preserved in Step 8.
 - If no write-capable Docs integration is available and a Doc was requested, preserve the approved markdown and report that the upload is blocked. The markdown still stands as the deliverable.
 
 ## System instructions
@@ -210,7 +209,7 @@ Executive and Product-PM readouts often start life as slide decks or end up need
 | Scenario | Convert to | Why |
 |----------|-----------|-----|
 | Researcher has a slide deck, audience now wants a durable doc | **Reference Guide format** (this skill's default) | Slides are ephemeral; a reference guide becomes a source-of-truth for future PMs, ENG, and onboarding new researchers. Distill, don't recap slide-by-slide. |
-| Researcher has this markdown report, audience is a live exec review | **Slide deck** (same optional `gws` CLI pattern as Step 8.3's Google Docs upload, targeting the Slides API instead of Docs — no dedicated slide-export script exists in this skill yet, so verify the exact subcommand before relying on it) | Execs in live meetings scan visuals, not paragraphs. Keep BLUF as slide 1, one finding per slide, rec table as appendix. |
+| Researcher has this markdown report, audience is a live exec review | **Slide deck** (create it with the connected Google Slides tools — no dedicated slide-export script exists in this skill yet) | Execs in live meetings scan visuals, not paragraphs. Keep BLUF as slide 1, one finding per slide, rec table as appendix. |
 | Mixed audience (live exec review + durable doc for PM team) | **Generate both** | The report is the canonical artifact; the deck is a derivative. Never let the deck become the source of truth — it loses nuance and evidence trail. |
 
 When converting slide content → reference doc, apply the Playbook rules: (1) distill, don't summarize slide-by-slide; (2) extract frameworks prominently; (3) clarify Finding vs. Insight; (4) standardize messy workshop examples into clean "Example A / B" format; (5) authoritative tone, no conversational filler.
@@ -693,25 +692,7 @@ Ask what the researcher wants and, if a Doc, confirm where:
 
 Use the Google Docs / Drive tools connected in the current session to create the document in the confirmed folder with the approved stakeholder-facing title, apply standard Google Docs styles (native Title/heading/body styles, a standard Docs font, 2-column tables, preserved emoji and hyperlinks), read it back, verify it against every approved item and source link, correct any issues, and return the shareable link with verification status. This is the portable path and does not depend on any personal template, script, CLI, or hardcoded folder.
 
-### 8.3 Optional — Instacart / Jedida variant (preserved, use only on that setup when asked)
-
-For Jedida's personal environment specifically, her pipeline is preserved as an alternative to the native default. Use it only when the researcher is on that setup and asks for it:
-
-1. Create the doc via the `gws` CLI (full path `~/.config/gohan/bin/gws` if it isn't on $PATH):
-   ```bash
-   cd <directory containing the report .md>
-   gws drive files create \
-     --upload <report.md> \
-     --upload-content-type 'text/markdown' \
-     --json '{"name":"<Report Title>","parents":["<project folder ID>"],"mimeType":"application/vnd.google-apps.document"}'
-   ```
-   This both creates the doc and files it in the right Drive folder in one call (`parents` takes the folder ID directly) — capture the returned `DOCUMENT_ID`. Pick the folder ID from CLAUDE.md's project routing table (P1–P10 + Recipe-Licensing, matched to the study's subject matter, not the newest project) rather than assuming Project 1/2/3.
-   If `gws` isn't available or the call fails, don't stall — fall back to the native path in 8.2, or hand off the polished markdown as the deliverable.
-2. **Fix subscript formatting (MANDATORY)** — `<br>` handling in the upload pipeline creates SUBSCRIPT runs that shrink text. After upload, scan the doc via Docs API for `baselineOffset == 'SUBSCRIPT'` and reset to `'NONE'`. Do this BEFORE styling.
-3. Apply `~/Documents/Claude/Productivity/Google-Docs/style-gdoc-full.py <DOCUMENT_ID>` (or `apply_jedida_reporting.py` for her HITL/pipeline deliverables) to get Instacart styling: dark-green section bars, RACI chips, 2-col table widths, 6pt spaceBelow + 120% lineSpacing in table cells, 36pt above H2/H3, emoji preserved.
-4. Share the Google Doc link with the researcher.
-
-### 8.4 Return
+### 8.3 Return
 
 Return the deliverable with status: the markdown and/or the Google Doc link, "content complete, formatting checked, links checked," any verification limitation, and — per the authorship check — the note that the named Responsible researcher should review and sign off before this ships as final when someone else supplied the inputs.
 
@@ -726,18 +707,7 @@ Return the deliverable with status: the markdown and/or the Google Doc link, "co
 - **Read** — read pasted content or local files
 - **`/two-reviewer-agent-check`** — the automatic two-reviewer check (Step 7); check the live skill list and invoke when installed, disclose and continue on critique-only if not.
 - **Native Google Docs / Drive tools (default deliverable path)** — create, format with standard Docs styles, read back, and verify the Doc in the confirmed folder (Step 8.2). No personal template, script, or hardcoded folder.
-- **`gws` CLI + `style-gdoc-full.py` / `apply_jedida_reporting.py` (optional Instacart / Jedida variant only)** — create and style the Doc via Jedida's personal pipeline; use only on that setup when asked (Step 8.3), not as the default.
 - The polished markdown is a valid final deliverable — it must be polished enough to ship as-is whether or not a Doc upload follows.
-
----
-
-## Differentiation from `jedida-reporting`
-
-`jedida-reporting` is Jedida's personal failure-analysis and pipeline-metrics reporting skill, scoped to her specific HITL/golden-dataset projects with canonical metrics, palette, and Slack formatting rules. It is Jedida-only.
-
-`/report` is the team-facing, audience-aware research report generator for the whole Instacart Research team. It enforces the NNG/Sharon/Portigal methodology canon and the finding→insight→recommendation discipline. It does not carry Jedida-specific metrics, links, or Slack rules. Use `/report` for any stakeholder readout; use `jedida-reporting` only for Jedida's HITL pipeline deliverables.
-
-**Status note:** `jedida-reporting` is not present in the active skills directory as of this writing — only in an older backup snapshot. If invoking it comes back as unavailable, don't guess at reconstructing it: use `/report`'s Product/PM variant and layer Jedida's HITL-specific metrics/format on top manually, or flag to Jedida that the skill may need reinstalling.
 
 ---
 

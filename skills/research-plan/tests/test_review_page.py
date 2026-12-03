@@ -27,11 +27,15 @@ def full_review(text, choices, tweak=None):
         if info["kind"] == "row":
             entry["checks"] = {str(i): True for i in range(len(info["lines"]))}
         if info["kind"] == "timeline":
-            entry["checks"] = {str(i): True for i in range(4)}
+            entry["checks"] = {str(i): True for i in range(len(info["lines"]))}
+        if info["kind"] == "raci":
+            entry["fields"] = dict(info["initial"])
         review[bid] = entry
     if tweak:
         tweak(review)
-    return f"PLAN REVIEW\n{rp.BEGIN}\n" + json.dumps({"version": 3, "digest": rp.digest(text, choices), "review": review}) + f"\n{rp.END}\n"
+    data, _ = rp.screens(text, choices)
+    visited = [i for i, s in enumerate(data["steps"]) if not s.get("finish")]
+    return f"PLAN REVIEW\n{rp.BEGIN}\n" + json.dumps({"version": 3, "digest": rp.digest(text, choices), "visited": visited, "review": review}) + f"\n{rp.END}\n"
 
 
 class ReviewPageTest(unittest.TestCase):
@@ -79,14 +83,14 @@ class ReviewPageTest(unittest.TestCase):
         self.assertIn("COMMENT: Objectives: Shorten objective 2", r.stdout)
         self.assertIn("LEFT OUT: Background", r.stdout)
 
-    def test_required_row_with_nothing_checked_is_flagged_and_kept(self):
+    def test_required_row_with_nothing_checked_keeps_label_not_text(self):
         choices = rp.read_choices(str(self.tmp / "choices.json"))
         def tweak(rv):
             rv["row:Objectives:0"]["checks"] = {}
         (self.tmp / "review.txt").write_text(full_review(self.text, choices, tweak))
         r = self.cli("apply", FIXTURE, self.tmp / "review.txt", self.tmp / "APPROVED.md", "--choices", self.tmp / "choices.json")
         self.assertIn("RULE: Objectives is required", r.stdout)
-        self.assertIn("Establish whether customers notice", (self.tmp / "APPROVED.md").read_text())
+        self.assertNotIn("Establish whether customers notice", (self.tmp / "APPROVED.md").read_text())
 
     def test_rejects_review_from_another_draft(self):
         choices = rp.read_choices(str(self.tmp / "choices.json"))

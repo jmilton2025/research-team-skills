@@ -1,18 +1,32 @@
-// Walk a Maze preview link headless, beginning to end, with no browser approvals.
-// Usage (sandbox off): node maze_walk.js <maze-preview-url> <out.md> [persona-picks]
+// Walk a Maze PREVIEW link headless, beginning to end, with no browser approvals.
+// Usage: echo "<maze-preview-url>" | node maze_walk.js <out.md> [persona-picks]
+//   The link is read from standard input (or the MAZE_PREVIEW_URL environment variable), never from
+//   the command line, because Maze preview links can carry access tokens. It is never written to the report.
 //   persona-picks = comma list of option indexes to choose per multiple-choice block, e.g. "0,1,2"
 //   (cycles if shorter than the number of choice blocks; default "0" = always the first option).
+// Safety: before its first click, check, or keystroke the walker confirms the link is on a Maze host
+//   AND the loaded page says it is a preview. Anything else (a live study link, another site) exits 3
+//   without interacting, so it can never submit answers to a real study.
 // Output: every block's full participant-facing text + options, in order, and a last line
 //   "WALKED <n> of <m> blocks" (m = blocks in the Maze outline). Exit 2 if n < m.
-// Built 2026-11-19 after 3 chats waited ~34 min on readPage/screenshot approval pop-ups and a
-// "ready to field" verdict was given without clicking through ("the browser is on the first question").
-const { chromium } = require(process.env.HOME + '/.claude/skills/playwright-skill/node_modules/playwright');
+// Needs Node and Playwright (`npm install playwright`, then `npx playwright install chromium`).
+let chromium;
+try { ({ chromium } = require('playwright')); }
+catch (e) { console.error('Playwright is not installed. Run: npm install playwright && npx playwright install chromium'); process.exit(1); }
 const fs = require('fs');
 
-const [url, out, picksArg] = process.argv.slice(2);
-if (!url || !out) { console.error('usage: node maze_walk.js <maze-preview-url> <out.md> [picks]'); process.exit(1); }
+const [out, picksArg] = process.argv.slice(2);
+const stdinUrl = (() => { try { return fs.readFileSync(0, 'utf8').split('\n')[0].trim(); } catch (e) { return ''; } })();
+const url = (process.env.MAZE_PREVIEW_URL || stdinUrl || '').trim();
+if (!url || !out || /^https?:/i.test(out)) {
+  console.error('usage: echo "<maze-preview-url>" | node maze_walk.js <out.md> [picks]   (the link comes from standard input)');
+  process.exit(1);
+}
 const picks = (picksArg || '0').split(',').map(Number);
 const STEP_TIMEOUT_MS = 8000, MAX_STEPS = 60;
+const PREVIEW_TEXT = /this is a preview|preview of your study|preview mode|you'?re previewing/i;
+const mazeHost = (() => { try { const h = new URL(url).hostname; return h === 'maze.co' || h.endsWith('.maze.co'); } catch (e) { return false; } })();
+if (!mazeHost) { console.error('Not a Maze link; stopping before any interaction.'); process.exit(3); }
 
 (async () => {
   const browser = await chromium.launch({ headless: true, args: [
@@ -23,6 +37,11 @@ const STEP_TIMEOUT_MS = 8000, MAX_STEPS = 60;
   page.setDefaultTimeout(STEP_TIMEOUT_MS);
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForTimeout(5000);
+  const firstText = await page.evaluate(() => document.body.innerText).catch(() => '');
+  if (!PREVIEW_TEXT.test(firstText)) {
+    console.error('This page does not say it is a Maze preview; stopping before any click so no answers reach a live study.');
+    await browser.close(); process.exit(3);
+  }
 
   // Outline from the left rail: alternating "title / block type" lines before the welcome text.
   const body = await page.evaluate(() => document.body.innerText);
@@ -31,7 +50,7 @@ const STEP_TIMEOUT_MS = 8000, MAX_STEPS = 60;
   const lines = body.split('\n').map(s => s.trim()).filter(Boolean);
   const outline = [];
   for (let i = 1; i < lines.length; i++) if (types.includes(lines[i])) outline.push({ title: lines[i - 1], type: lines[i] });
-  const md = [`# Maze walk: ${url}`, `Walked ${new Date().toISOString()} · picks ${picks.join(',')}`, '',
+  const md = ['# Maze walk (preview link omitted)', `Walked ${new Date().toISOString()} · picks ${picks.join(',')}`, '',
     `## Outline (${outline.length} blocks)`, ...outline.map((b, i) => `${i + 1}. ${b.title} _(${b.type})_`), '', '## Walk'];
 
   // Start screen.

@@ -83,9 +83,7 @@ class TeamLayoutTest(unittest.TestCase):
                "body": {"content": [run("x", person="a@b.c"), overview, timeline, appendix]}}
         problems = tl.verify(doc, FIXTURE)
         self.assertTrue(any("not clickable" in p for p in problems))
-        appendix_ok = table([[[run("Appendix")], [run("")]], [[run("Additional UXR docs")], [run("x", rich="https://docs.google.com/d")]]])
-        doc["body"]["content"][3] = appendix_ok
-        self.assertEqual(tl.verify(doc, FIXTURE), [])
+        # A full passing Doc, and the Codex counterexample, live in test_layout_regressions.py.
 
 
 if __name__ == "__main__":
