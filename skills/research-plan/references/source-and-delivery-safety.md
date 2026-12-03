@@ -14,6 +14,8 @@ Read this reference whenever a run uses non-public material or creates a Google 
 
 Record the authorization basis available for the study, such as a researcher attestation with role and project context, an approved protocol or data-use policy, or source-owner/data-governance confirmation. Mark unavailable provenance fields as unavailable. Never infer permission from technical access.
 
+**Researcher-shared PRD basis (the one standing basis for reading a PRD without asking).** The researcher running this study shares the PRD or brief in this run for this study; it opens with their own signed-in account; and it is an internal product document, not participant data, a partner's confidential material, or a restricted-label file. When all three hold, record the basis as "researcher-shared PRD" and read it. It covers using the PRD in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers, which still need the audience, disclosure, and reviewer rules in this section and §2. When any of the three doesn't hold, treat the PRD like any other source below.
+
 If any required authorization is unknown, stop before reading that source. Ask the researcher to confirm it or skip the source. A skipped source remains unverified, cannot support a claim, and stays out of the plan, including its link in the Appendix. An authorization given later in the run counts from then on; record it like the others.
 
 Connection checks run at the start of Step 1, before this gate, so they must be non-content-bearing authentication, capability, or metadata checks. Do not retrieve source content merely to test a connector; when a connector's only tools return content, rely on its sign-in status instead.

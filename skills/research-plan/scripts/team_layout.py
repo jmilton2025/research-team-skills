@@ -170,7 +170,7 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
 def inline(text: str) -> str:
     out = H.escape(text, quote=False)
     out = out.replace("&lt;u&gt;", "<u>").replace("&lt;/u&gt;", "</u>")
-    out = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f'<a href="{H.escape(m[2])}">{m[1]}</a>', out)
+    out = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: f'<a href="{H.escape(m[2])}">{m[1]}</a>', out)
     out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out)
     out = re.sub(r"(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?![*\w])", r"<i>\1</i>", out)
     return out
@@ -301,9 +301,9 @@ def resolve_gws(explicit: str | None) -> str:
     raise LayoutError("gws not found on PATH or at ~/.config/gohan/bin/gws; pass --gws PATH")
 
 
-def gws(binary: str, *args: str, body: dict | None = None) -> dict:
+def gws(binary: str, *args: str, body: dict | None = None, cwd: str | None = None) -> dict:
     cmd = [binary, *args] + (["--json", json.dumps(body)] if body is not None else [])
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, cwd=os.getcwd())
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180, cwd=cwd or os.getcwd())
     if r.returncode:
         raise LayoutError("gws failed: " + r.stderr.strip()[-400:])
     return json.loads(r.stdout[r.stdout.index("{"):]) if "{" in r.stdout else {}
@@ -372,9 +372,14 @@ def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[s
 
 def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str) -> dict:
     people = json.loads(Path(people_path).read_text()) if people_path else {}
-    created = gws(binary, "drive", "files", "create", "--upload", Path(html_path).name, "--upload-content-type", "text/html",
+    source = Path(html_path).expanduser().resolve()
+    if not source.is_file():
+        raise LayoutError(f"HTML file not found: {source}; nothing was created")
+    # gws uploads only files in its working folder, so run it from the file's own folder: the file
+    # uploaded is always the one named here, never a same-named file wherever the caller stands.
+    created = gws(binary, "drive", "files", "create", "--upload", source.name, "--upload-content-type", "text/html",
                   "--params", json.dumps({"fields": "id,webViewLink"}),
-                  body={"name": name, "mimeType": "application/vnd.google-apps.document", "parents": [folder]})
+                  body={"name": name, "mimeType": "application/vnd.google-apps.document", "parents": [folder]}, cwd=str(source.parent))
     doc_id = created["id"]
     def fetch():
         return gws(binary, "docs", "documents", "get", "--params", json.dumps({"documentId": doc_id}))
@@ -387,38 +392,109 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
     return {"id": doc_id, "url": created.get("webViewLink"), "chips": len(reqs) // 2, "names_without_email": missing}
 
 
-def verify(doc: dict, markdown: str) -> list[str]:
+def _cell_text(cell: dict) -> str:
+    return "".join(x.get("textRun", {}).get("content", "") for e in cell.get("content", [])
+                   for x in e.get("paragraph", {}).get("elements", [])).strip()
+
+
+def _destinations(cell: dict) -> list[str]:
+    out = []
+    for e in cell.get("content", []):
+        for x in e.get("paragraph", {}).get("elements", []):
+            uri = x.get("richLink", {}).get("richLinkProperties", {}).get("uri") or x.get("textRun", {}).get("textStyle", {}).get("link", {}).get("url")
+            if uri:
+                out.append(_norm_url(uri))
+    return out
+
+
+def _norm_url(url: str) -> str:
+    m = re.search(r"https://(?:docs|drive)\.google\.com/.*?/d/([A-Za-z0-9_-]+)", url)
+    return "gdoc:" + m[1] if m else url.rstrip("/")
+
+
+def _green(cell: dict) -> bool:
+    rgb = cell.get("tableCellStyle", {}).get("backgroundColor", {}).get("color", {}).get("rgbColor", {})
+    return bool(rgb) and rgb != {"red": 1, "green": 1, "blue": 1}
+
+
+def raci_names(raci_lines: list[str]) -> list[str]:
+    names = []
+    for line in raci_lines:
+        m = re.match(r"\*\*(.+?):\*\*\s*(.*)$", line)
+        if not m or "TBD" in m[2] and not re.sub(r"\[TBD[^\]]*\]", "", m[2]).strip(" ,"):
+            continue
+        rest = re.sub(r"\[TBD[^\]]*\]", "", m[2])
+        for chunk, _team in re.findall(r"([^()]+?)(?:\s*\(([^)]*)\))?(?:,\s*|$)", rest):
+            names += [n.strip() for n in chunk.split(",") if n.strip()]
+    return names
+
+
+def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
+    """Compare the Doc with the approved plan: rows, timeline periods, RACI people, Appendix destinations."""
     p = parse(markdown); problems = []
-    style = doc.get("documentStyle", {})
-    if round(style.get("pageSize", {}).get("width", {}).get("magnitude", 0)) != PAGE_W:
+    if round(doc.get("documentStyle", {}).get("pageSize", {}).get("width", {}).get("magnitude", 0)) != PAGE_W:
         problems.append("Pages are not landscape letter")
-    tables = [e for e in doc["body"]["content"] if "table" in e]
+    content = doc["body"]["content"]
+    tables = [e for e in content if "table" in e]
     if len(tables) != 3:
-        problems.append(f"Expected 3 tables (overview, timeline, appendix); found {len(tables)}")
-    text = "".join(x.get("textRun", {}).get("content", "") for _, x in walk_runs(doc["body"]["content"]))
-    for band in BANDS.values():
-        if band not in text:
-            problems.append(f"Missing band: {band}")
-    for label in REQUIRED:
-        if label not in text:
-            problems.append(f"Missing row: {label}")
-    if len(tables) == 3:
-        rows = tables[1]["table"]["tableRows"]
-        if len(rows) - 1 != len(p["milestones"]):
-            problems.append(f"Timeline has {len(rows) - 1} phase rows; expected {len(p['milestones'])}")
-        for row in tables[2]["table"]["tableRows"][1:]:
-            for e in row["tableCells"][-1]["content"]:
-                para = e.get("paragraph")
-                if not para:
-                    continue
-                els = para["elements"]
-                words = "".join(x.get("textRun", {}).get("content", "") for x in els).strip()
-                ok = any("richLink" in x or x.get("textRun", {}).get("textStyle", {}).get("link") for x in els)
-                if not ok and words and not words.upper().startswith("TBD"):
-                    problems.append(f"Appendix item is not clickable: {words[:70]!r}")
-    people = sum(1 for _, x in walk_runs(doc["body"]["content"]) if "person" in x)
-    if people == 0:
-        problems.append("No people chips in the RACI")
+        return problems + [f"Expected 3 tables (overview, timeline, appendix); found {len(tables)}"]
+    first_table = content.index(tables[0])
+    # RACI: people chips only in the opening, matching the approved names (or their work emails)
+    opening_people = [x["person"]["personProperties"] for e in content[:first_table]
+                      for x in e.get("paragraph", {}).get("elements", []) if "person" in x]
+    expected = raci_names(p["raci"])
+    if people:
+        want = [people[n].lower() for n in expected if n in people]
+        got = [pp.get("email", "").lower() for pp in opening_people]
+    else:
+        want = [n.lower() for n in expected]
+        got = [pp.get("name", "").lower() for pp in opening_people]
+    if got != want:
+        problems.append(f"RACI people chips don't match the approved plan: expected {want}; found {got}")
+    elsewhere = sum(1 for _, x in walk_runs(content[first_table:]) if "person" in x)
+    if elsewhere:
+        problems.append(f"{elsewhere} person chip(s) outside the RACI")
+    # Overview: every row label in order, with bands
+    want_rows, band = [], ""
+    for r in p["rows"]:
+        if r["band"] == "APPENDIX" or r["label"] == "Timeline":
+            continue
+        if r["band"] and r["band"] != band:
+            band = r["band"]; want_rows.append(BANDS[band])
+        want_rows.append(r["label"])
+    got_rows = [_cell_text(row["tableCells"][0]) for row in tables[0]["table"]["tableRows"]]
+    if got_rows != want_rows:
+        problems.append(f"Overview rows don't match the approved plan: expected {want_rows}; found {got_rows}")
+    # Timeline: header, phase names, and which periods are green
+    unit, cols, phases = weeks(p["milestones"])
+    trows = tables[1]["table"]["tableRows"]
+    header = [_cell_text(c) for c in trows[0]["tableCells"]]
+    if header != ["Phase"] + [f"{unit} {c}" for c in cols]:
+        problems.append(f"Timeline header doesn't match: {header}")
+    if len(trows) - 1 != len(phases):
+        problems.append(f"Timeline has {len(trows) - 1} phase rows; expected {len(phases)}")
+    for k, ((name, span, _), row) in enumerate(zip(phases, trows[1:]), 1):
+        cells_ = row["tableCells"]
+        green = {c for c, cl in zip(cols, cells_[1:]) if _green(cl)}
+        if _cell_text(cells_[0]) != name or green != span:
+            problems.append(f"Timeline row {k}: expected {name!r} in {sorted(span)}; found {_cell_text(cells_[0])!r} in {sorted(green)}")
+    # Appendix: labels, destinations in order, and every item clickable
+    want_app = [r for r in p["rows"] if r["band"] == "APPENDIX"]
+    arows = tables[2]["table"]["tableRows"][1:]
+    if [_cell_text(r["tableCells"][0]) for r in arows] != [r["label"] for r in want_app]:
+        problems.append("Appendix rows don't match the approved plan")
+    for r, row in zip(want_app, arows):
+        want_urls = [_norm_url(u) for l in r["lines"] for u in re.findall(r"\]\((https?://[^)\s]+)\)", l)]
+        if _destinations(row["tableCells"][-1]) != want_urls:
+            problems.append(f"Appendix {r['label']}: destinations don't match the approved links")
+        for e in row["tableCells"][-1]["content"]:
+            para = e.get("paragraph")
+            if not para:
+                continue
+            words = "".join(x.get("textRun", {}).get("content", "") for x in para["elements"]).strip()
+            ok = any("richLink" in x or x.get("textRun", {}).get("textStyle", {}).get("link") for x in para["elements"])
+            if not ok and words and not words.upper().startswith("TBD"):
+                problems.append(f"Appendix item is not clickable: {words[:70]!r}")
     return problems
 
 
@@ -429,7 +505,7 @@ def main() -> int:
     s = sub.add_parser("html"); s.add_argument("plan"); s.add_argument("out")
     s = sub.add_parser("publish"); s.add_argument("html"); s.add_argument("--name", required=True)
     s.add_argument("--folder", required=True); s.add_argument("--people"); s.add_argument("--gws")
-    s = sub.add_parser("verify"); s.add_argument("doc_json"); s.add_argument("plan")
+    s = sub.add_parser("verify"); s.add_argument("doc_json"); s.add_argument("plan"); s.add_argument("--people")
     a = ap.parse_args()
     try:
         if a.cmd == "lint":
@@ -445,7 +521,8 @@ def main() -> int:
         if a.cmd == "publish":
             result = publish(a.html, a.name, a.folder, a.people, resolve_gws(a.gws))
             print(json.dumps(result)); return 0
-        problems = verify(json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text())
+        people = json.loads(Path(a.people).read_text()) if a.people else None
+        problems = verify(json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text(), people)
         for pr in problems: print("FAIL:", pr)
         print("PASS: team template layout, chips, timeline, and clickable Appendix" if not problems else f"verify: {len(problems)} problem(s)")
         return 1 if problems else 0

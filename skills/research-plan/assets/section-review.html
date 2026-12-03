@@ -49,33 +49,44 @@ pre{white-space:pre-wrap;word-break:break-word;background:#f3f5f6;border:1px sol
 <footer><div class="foot"><span class="count" id="count"></span><button class="back" id="back">Back</button><button class="next" id="next">Next →</button></div></footer>
 <script>
 const DATA=__DATA__;
-const SECTIONS=DATA.sections;
-const STEPS=DATA.steps;
-document.getElementById("ptitle").textContent=DATA.title;document.getElementById("psub").textContent=DATA.subtitle;
-const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries((b.fields||[]).map(f=>[f[0],f[1]])),comment:""}));
-let i=0;const $=s=>document.querySelector(s);
-function nav(){const el=$("#sections");el.innerHTML="";SECTIONS.forEach((n,k)=>{const b=document.createElement("button");const cur=STEPS[i].s;b.className="sec"+(cur>k?" done":"");if(cur===k)b.setAttribute("aria-current","step");b.textContent=`${k+1}. ${n}${cur>k?" ✓":""}`;b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};el.appendChild(b)})}
-function block(b){const s=st[b.id];let h=`<section class="block"><h2>${b.h}<span class="hint">${b.hint||"(check whichever you want to approve)"}</span></h2>`;
- if(b.type==="check")h+=b.items.map((it,k)=>`<label class="row"><input type="checkbox" data-b="${b.id}" data-k="${k}" ${s.checks[k]?"checked":""}><span>${it[0]}</span></label>`).join("");
- if(b.type==="choice")h+=b.groups.map((g,gi)=>(g[0]?`<div class="q">${g[0]}</div>`:"")+g[1].map((o,oi)=>`<label class="row"><input type="radio" name="${b.id}-${gi}" data-b="${b.id}" data-g="${gi}" data-o="${oi}" ${s.picks[gi]===oi?"checked":""}><span><b>${o[0]}</b>${o[2]?'<span class="rec">(Recommended)</span>':""}${o[1]?`<small>${o[1]}</small>`:""}</span></label>`).join("")).join("");
- if(b.type==="fields")h+=b.fields.map(([k])=>`<div class="field"><label for="f-${k}">${k}</label><input class="txt" id="f-${k}" data-b="${b.id}" data-f="${k}" value="${(s.fields[k]||"").replace(/"/g,"&quot;")}" placeholder="[TBD, fill in]"></div>`).join("");
- h+=`<div class="cm"><label for="c-${b.id}">Comment for Claude to edit</label><textarea id="c-${b.id}" data-b="${b.id}" data-c="1">${s.comment}</textarea></div></section>`;return h}
-function render(){const x=STEPS[i];nav();$("#back").disabled=i===0;
+const SECTIONS=DATA.sections, STEPS=DATA.steps;
+const $=s=>document.querySelector(s);
+function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else e.setAttribute(k,v)}for(const k of kids)if(k!=null)e.append(k);return e}
+// Item text is built by review_page.py from the plan: every character escaped, then only b, i, u and
+// http(s) links added. Everything else (headings, labels, fields, comments) is set as plain text.
+function itemSpan(markup){const s=el("span");s.innerHTML=markup;return s}
+$("#ptitle").textContent=DATA.title;$("#psub").textContent=DATA.subtitle;document.title="Review: "+DATA.title;
+const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries(b.fields||[]),comment:""}));
+const visited=new Set();let i=0;
+const screenIds=STEPS.map((x,k)=>x.finish?null:k).filter(k=>k!==null);
+function nav(){const box=$("#sections");box.replaceChildren();SECTIONS.forEach((n,k)=>{const cur=STEPS[i].s;const done=screenIds.filter(q=>STEPS[q].s===k).every(q=>visited.has(q));
+ const b=el("button",{class:"sec"+(cur>k&&done?" done":""),text:`${k+1}. ${n}${cur>k&&done?" ✓":""}`});if(cur===k)b.setAttribute("aria-current","step");
+ b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};box.append(b)})}
+function block(b){const s=st[b.id];const sec=el("section",{class:"block"});
+ sec.append(el("h2",{},b.h,el("span",{class:"hint",text:b.hint||"(check whichever you want to approve)"})));
+ if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};sec.append(el("label",{class:"row"},cb,itemSpan(it[0])))});
+ if(b.type==="choice")b.groups.forEach((g,gi)=>{if(g[0])sec.append(el("div",{class:"q",text:g[0]}));g[1].forEach((o,oi)=>{const r=el("input",{type:"radio",name:b.id+"-"+gi});r.checked=s.picks[gi]===oi;r.onchange=()=>{s.picks[gi]=oi};
+  const lab=el("span",{},el("b",{text:o[0]}),o[2]?el("span",{class:"rec",text:"(Recommended)"}):null,o[1]?el("small",{text:o[1]}):null);sec.append(el("label",{class:"row"},r,lab))})});
+ if(b.type==="fields")b.fields.forEach(([k])=>{const inp=el("input",{class:"txt",id:"f-"+k,placeholder:"[TBD — fill in]"});inp.value=s.fields[k]||"";inp.oninput=()=>{s.fields[k]=inp.value};sec.append(el("div",{class:"field"},el("label",{for:"f-"+k,text:k}),inp))});
+ const ta=el("textarea",{id:"c-"+b.id});ta.value=s.comment;ta.oninput=()=>{s.comment=ta.value};
+ sec.append(el("div",{class:"cm"},el("label",{for:"c-"+b.id,text:"Comment for Claude to edit"}),ta));return sec}
+function render(){const x=STEPS[i];if(!x.finish)visited.add(i);nav();$("#back").disabled=i===0;
  const secCount=STEPS.filter(y=>y.s===x.s).length,pos=STEPS.filter((y,k)=>y.s===x.s&&k<=i).length;
  $("#count").textContent=x.finish?"Review complete":`${SECTIONS[x.s]}${secCount>1?` · part ${pos} of ${secCount}`:""}`;
  const nextIsNewSec=STEPS[i+1]&&STEPS[i+1].s!==x.s;
  $("#next").textContent=x.finish?"Copy my review":nextIsNewSec?`Approve ${SECTIONS[x.s]} →`:"Next →";
- if(x.finish){const picked=Object.entries(st).map(([id,v])=>{const n=Object.values(v.checks).filter(Boolean).length;return n||Object.keys(v.picks).length||v.comment?`<li>${id}: ${n?n+" checked":""}${Object.keys(v.picks).length?" choice made":""}${v.comment?" · comment":""}</li>`:""}).join("");
-  $("#main").innerHTML=`<section class="block"><h2>All set</h2><p>Press <b>Copy my review</b> and paste it into the Claude chat. Anything you didn't check is left out of the plan. Any choice you skipped uses the Recommended option.</p><ul class="summary">${picked||"<li>Nothing checked yet</li>"}</ul><pre id="out" hidden></pre></section>`}
- else $("#main").innerHTML=x.blocks.map(block).join("");
- window.scrollTo(0,0);
- document.querySelectorAll("#main input[type=checkbox]").forEach(c=>c.onchange=()=>st[c.dataset.b].checks[c.dataset.k]=c.checked);
- document.querySelectorAll("#main input[type=radio]").forEach(r=>r.onchange=()=>st[r.dataset.b].picks[r.dataset.g]=+r.dataset.o);
- document.querySelectorAll("#main input[data-f]").forEach(f=>f.oninput=()=>st[f.dataset.b].fields[f.dataset.f]=f.value);
- document.querySelectorAll("#main textarea[data-c]").forEach(t=>t.oninput=()=>st[t.dataset.b].comment=t.value);}
+ const main=$("#main");main.replaceChildren();
+ if(x.finish){const missing=screenIds.filter(k=>!visited.has(k));const box=el("section",{class:"block"},el("h2",{text:missing.length?"A few screens left":"All set"}));
+  if(missing.length){box.append(el("p",{text:"Open these screens before copying your review: "+missing.map(k=>"screen "+(screenIds.indexOf(k)+1)+" ("+SECTIONS[STEPS[k].s]+")").join(", ")+"."}))}
+  else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan. Any choice you skipped uses the Recommended option."}));
+  if(DATA.off_page&&DATA.off_page.length)box.append(el("p",{class:"hint",text:"Claude will ask you to approve these in chat: "+DATA.off_page.join(", ")+"."}));
+  box.append(el("pre",{id:"out",hidden:""}));main.append(box)}
+ else x.blocks.forEach(b=>main.append(block(b)));
+ window.scrollTo(0,0)}
 $("#back").onclick=()=>{if(i>0){i--;render()}};
 $("#next").onclick=async()=>{if(!STEPS[i].finish){i++;render();return}
- const text="PLAN REVIEW — "+DATA.title+"\n"+DATA.begin+"\n"+JSON.stringify({version:3,digest:DATA.digest,review:st})+"\n"+DATA.end;
+ const missing=screenIds.filter(k=>!visited.has(k));if(missing.length){i=missing[0];render();return}
+ const text="PLAN REVIEW — "+DATA.title+"\n"+DATA.begin+"\n"+JSON.stringify({version:3,digest:DATA.digest,visited:[...visited].sort((a,b)=>a-b),review:st})+"\n"+DATA.end;
  const out=$("#out");out.hidden=false;out.textContent=text;try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
 const q=new URLSearchParams(location.search).get("step");if(q)i=+q;
 render();

@@ -124,7 +124,9 @@ Continue with the inputs, decision audit, and source-use gate while the research
 
 ### Read the PRD right away
 
-A pasted PRD or brief link means the request has started and the researcher is authorized to use that document: open and read it immediately (use `gws` to export it as text, or the connected Docs tool; Glean's document reader often can't open Drive links). Don't ask for a description, a list of materials, or the RACI first.
+A pasted PRD or brief link means the request has started. Read it immediately under the **researcher-shared PRD** basis (defined once in `references/source-and-delivery-safety.md` §1): the researcher running this study shared it in this run for this study, it opens with their own signed-in account, and it is an internal product document (not participant data, a partner's confidential material, or a restricted-label file). Record that basis, then read it (use `gws` to export it as text, or the connected Docs tool; Glean's document reader often can't open Drive links). Don't ask for a description, a list of materials, or the RACI first.
+
+This basis covers reading the PRD and using it in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers. Quoting it to a wider audience, linking it where the audience can't open it, or handing extracts to the multi-agent check follows the kickoff Sources answer and the reviewer rules in the safety reference. If any of these doesn't hold, stop before reading the PRD and ask the researcher.
 
 From the PRD, draft the decision, the RACI (Responsible is the signed-in researcher; Accountable is the product owner the PRD names; Consulted are the other named partners; Informed stays `[TBD — fill in]` unless named), and the project's Drive folder (the folder the PRD lives in). Ask only for what the PRD doesn't give and the plan can't do without; anything else becomes a visible `[TBD — fill in]`.
 
@@ -146,7 +148,7 @@ If the requester still insists, after that choice, that research justify a close
 
 ### Source-use authorization gate
 
-The PRD the researcher shared is authorized by sharing it. For every other non-public source, read `references/source-and-delivery-safety.md` and complete its authorization gate before accessing it. **Connector access is not requester authorization.** Record the authorization basis, approved AI processing, intended audience and source ACL, quote/link disclosure, minimum necessary de-identification, and provenance. The kickoff source question records the researcher's attestation as the authorization basis; if anything the safety reference requires is still unknown for a particular source, stop before reading that source and ask about it or skip it. A skipped source remains unverified, cannot support a claim, and stays out of the plan, Appendix included. An authorization the researcher gives later in the run counts from then on; record it with the others.
+The PRD is read under the researcher-shared PRD basis above. For every other non-public source, read `references/source-and-delivery-safety.md` and complete its authorization gate before accessing it. **Connector access is not requester authorization.** Record the authorization basis, approved AI processing, intended audience and source ACL, quote/link disclosure, minimum necessary de-identification, and provenance. The kickoff source question records the researcher's attestation as the authorization basis; if anything the safety reference requires is still unknown for a particular source, stop before reading that source and ask about it or skip it. A skipped source remains unverified, cannot support a claim, and stays out of the plan, Appendix included. An authorization the researcher gives later in the run counts from then on; record it with the others.
 
 ### Kickoff pop-up — the researcher's first stop
 
