@@ -127,3 +127,14 @@ Before release, save the independent results in `behavioral-release-gate.md`. Re
 - the two permitted Appendix categories.
 
 It is a structural fixture, not a real study or a source of findings.
+
+## Team research plan template (2026-12-03)
+
+New runs build the Doc with `scripts/team_layout.py` (`lint`, `html`, `publish`, `verify`) and review the plan on the step-by-step page built by `scripts/review_page.py`. Their tests:
+
+- `python3 tests/test_team_layout.py` — lint rules, HTML structure, people and file chip requests, and the clickable-Appendix check, on the synthetic `tests/fixtures/team-plan.md`.
+- `python3 tests/test_review_page.py` — the six-screen page data, unchecked items, Recommended only on choices, and the `apply` round trip (left-out items, redraft notes, comments, RACI fields, required-row rule).
+- `node tests/test_section_review_browser.cjs` — optional real-browser click-through (needs Node, Playwright and Chrome; researchers don't).
+
+`scripts/option4_layout.py` and `tests/test_option4_layout.py` stay as the legacy Option 4 builder and its tests; SKILL.md no longer uses them.
+

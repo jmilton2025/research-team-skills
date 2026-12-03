@@ -1,22 +1,23 @@
 # Content Rules — Research Plan
 
-This file is the content source of truth for `/research-plan`. Every final Google Doc uses the exact **Option 4 — Leadership** hierarchy: concise opening, separate leadership timeline, and the two-column Project Plan Overview.
+This file is the content source of truth for `/research-plan`. Every final Google Doc uses the team's standard research plan template design (bundled in `scripts/team_layout.py`): opening with RACI people chips, the two-column Project Plan Overview, a Phase × Week Research Timeline, and an Appendix with file chips.
 
-**Current contract: 2026-10-02.** It preserves the research rigor added in the June team workshops—decision audit before discovery, sourced existing insights, and minimum evidence to move the decision—while enforcing the verified Option 4 visual system for every researcher.
+**Current contract: 2026-12-03.** It preserves the research rigor added in the June team workshops—decision audit before discovery, sourced existing insights, and minimum evidence to move the decision—in the team's research plan template.
 
 ## Canonical order
 
-1. Opening block: breadcrumb, title, last-updated date, RACI roles (Responsible, Accountable, Consulted, Informed), a warning banner when applicable, and an optional short context note.
-2. **Research Timeline** heading, five-row leadership timeline, and one-sentence timing note.
-3. **Project Plan Overview** heading.
-4. Topic.
-5. TL;DR summary of findings: *“To be filled out at the end of the study.”*
-6. **Key Information**.
-7. **Project Details**.
-8. **Deliverables & Next Steps**.
-9. **Appendix**.
+1. Opening block: breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, last-updated date, RACI roles (Responsible, Accountable, Consulted, Informed), and a warning banner when applicable.
+2. **Project Plan Overview** heading, then Topic and TL;DR Summary of findings: *“To be filled out at the end of the study.”*
+3. **Key Information** band: Background, Existing insights, Objectives, Key research questions, Hypotheses, What decisions will be made with this research?
+4. **Project Details** band: Method & approach, conditional rows, What does success look like?, Dependencies & guardrails, Deliverable format, Next steps.
+5. **Research Timeline** heading and the Phase × Week table, with an italic note.
+6. **Appendix** band: Additional UXR docs, Resources from XFN.
 
-The four named overview sections must stay in that order. The leadership timeline summarizes the approved detailed Timeline row; it never imports dates or week labels from an older study. The interactive approval walk in `SKILL.md` approves each row once, grouped by section (context first, then design, then outputs); assembly puts every row back in this canonical order.
+In the draft Markdown (`tests/fixtures/team-plan.md`), the Appendix rows sit at the end of the overview table under an `APPENDIX` band and the timeline follows the table; the builder places the timeline before the Appendix.
+
+### Emphasis
+
+Bold only the left-column labels, the sub-heads inside a cell (**Business context**, **Motivation for research**, **Leading hypotheses**), the underlined `In scope for now:` line, and hypothesis IDs (`**H1 —**`). Underline lead-in words instead of bolding them (`<u>Why now:</u>`, `<u>The problem:</u>`, `<u>Task success:</u>`). No bold in Existing insights or Objectives.
 
 ## Source-use, disclosure, and provenance boundary
 
@@ -32,7 +33,7 @@ Keep a provenance record for every source used: canonical URL or file ID, owner/
 
 Auto-draft the title and current date. Ask for one simple confirmation rather than asking the researcher to compose each field.
 
-Get RACI names from the researcher, not from a people or directory search. Pre-fill a role only with a name the researcher has supplied in this run (brief, PRD, kickoff notes, or their answers), ask in chat for any key role still missing, and then offer to add more people after the key four are confirmed.
+Draft RACI names from the PRD and the signed-in researcher. Pre-fill a role only with a name supplied in this run (the PRD, brief, kickoff notes, or the researcher's answers); the researcher corrects them at kickoff or on the review page. The company directory is used only to find each named person's work email, so the name becomes a people chip; never to add people.
 
 Order:
 
@@ -50,7 +51,7 @@ Always include all four roles. Unknown names use `[TBD — fill in]`.
 - **Consulted:** partners whose expertise shapes the decision.
 - **Informed:** people who need the outcome but do not make the decision.
 
-If a person listed as Consulted is actually the decision owner, confirm the role and place that person in Accountable instead of leaving the ownership ambiguous. Never carry names over from an older plan or from memory; RACI names come from the researcher in this run.
+If a person listed as Consulted is actually the decision owner, confirm the role and place that person in Accountable instead of leaving the ownership ambiguous. Never carry names over from an older plan or from memory; RACI names come from the PRD and the researcher in this run.
 
 A plan carries a banner only when the person starting the run calls it a test (a mock test, test, demo, pressure scenario, or regression run); otherwise it's a real study with no banner, and nobody is asked which it is. A test on invented inputs (a made-up brief, sample scenario, or fixture) is simulated and includes this prominent line:
 
@@ -76,17 +77,14 @@ At planning time, insert exactly:
 
 Do not ask the researcher to predict findings before the study.
 
-## 3. Leadership timeline
+## 3. Research Timeline
 
-Every plan includes a separate at-a-glance timeline above Project Plan Overview:
+Every plan has a Research Timeline after the Project Plan Overview, built from four phases:
 
-- exactly two columns and five rows: the header `Timing | Leadership milestone` plus four study-specific milestones;
-- left labels that start with their timing, then a short name (`Week 1: Setup & rubric`, `Weeks 2–3: Calibration`, `Week 4: Decision readout`), each short enough to stay on one line: at most 134pt wide in bold DM Sans 10pt, which the parser measures (usually 24 to 27 characters, depending on the letters; shorten an over-width label and tell the researcher); use `Day N:` or `Month N:` only when the study runs in days or months;
-- one-sentence leadership summaries in the right column, each short enough to stay on one line: at most 544.4pt wide in DM Sans 10pt (bold words measured at bold width), which the parser measures (usually about 110–120 characters; 160 characters is a hard cap);
-- milestones derived from the approved detailed Timeline row, never copied from a reference study; two milestones may share a week, and the week numbers must match the detailed row;
-- an italic one-sentence timing note immediately below the table.
-
-The four milestones should cover the study's meaningful leadership checkpoints, such as setup, fieldwork or evaluation, synthesis or validation, and decision/readout. Keep detailed dependencies, dates, and contingencies in the Timeline row. Run the `timeline` check (`scripts/option4_layout.py timeline`) before the Timeline approval; it measures every label and milestone, and a row that fails it must be shortened before the researcher sees it. If the rendered table still splits across pages, tighten the opening and the timing note first, then the RACI lines, without changing the approved detailed timeline.
+- each phase is `Week N: Short name | one-sentence milestone` (use `Weeks N–M:` for a span, and `Day N:` or `Month N:` only when the study runs in days or months);
+- the Doc shows one row per phase (`Phase 1: Short name` …), one column per week, and a green bar in each phase's period, with the milestone in its first green cell;
+- an italic note follows the table: the main timing dependency, then the legend “Green = target dates.”;
+- milestones are study-specific, never copied from another study; detailed dependencies belong in Dependencies & guardrails.
 
 ## 4. Key Information
 
@@ -101,9 +99,9 @@ Use these rows in this order:
 
 ### Background
 
-Write 3–6 true bullet paragraphs. Each bullet uses a short bold lead-in plus one concise explanation. With more than six facts, merge related ones or move in-flight work to Dependencies & guardrails. Check these rules before the Background pop-up; the `lint` check flags a count outside 3–6 or a missing Why now. Cover the problem, current state, evidence gap, and relevant product context. Keep implementation detail only when it changes scope or interpretation.
+Write 3–6 true bullet paragraphs under two sub-heads, **Business context** and **Motivation for research**. Each bullet uses a short underlined lead-in plus one concise explanation. With more than six facts, merge related ones or move in-flight work to Dependencies & guardrails. Check these rules before the Background pop-up; the `lint` check flags a count outside 3–6 or a missing Why now. Cover the problem, current state, evidence gap, and relevant product context. Keep implementation detail only when it changes scope or interpretation.
 
-Open with a **Why now** bullet: the sourced reason this study matters at this moment. When no source gives one, write `**Why now:** [TBD — fill in]` rather than inventing a reason. End that bullet with `**Strategic fit:** [TBD — fill in] (the H2 / OKR priority this supports)` unless a source names the priority, in which case state it and cite it.
+Open Motivation for research with a **Why now** bullet: the sourced reason this study matters at this moment. When no source gives one, write `<u>Why now:</u> [TBD — fill in]` rather than inventing a reason. End that bullet with `<u>Strategic fit:</u> [TBD — fill in] (the H2 / OKR priority this supports)` unless a source names the priority, in which case state it and cite it.
 
 Every material claim must cite its source: a link, or the source name and date when no link exists (`Source: kickoff notes, 2026-10-02.`). If a background statement is an interpretation rather than a direct fact, label it as such.
 
@@ -111,21 +109,21 @@ Every material claim must cite its source: a link, or the source name and date w
 
 Include up to five findings that materially shape this study; include fewer when fewer relevant findings exist. Each item must contain:
 
-- one plainly stated insight, with its scope and caveats in the bold heading itself (for example, “(preliminary, one week)” or “(denominator assumed to be all tagged orders)”);
+- one plainly stated insight, not bold, with its scope and caveats in parentheses right after it (for example, “(preliminary, one week)” or “(denominator assumed to be all tagged orders)”);
 - a clickable source link, or the source name and date when no link exists; and
 - a verbatim supporting quote when the finding rests on a specific line.
 
 Quote marks mean word for word from the cited source artifact (the report, transcript, product requirements document, or doc itself), opened in this run. Never quote internal notes, memory, summaries, trackers, or session notes, and never put quote marks around a paraphrase. Paraphrase and cite instead; if a line can't be checked against its source, paraphrase it. The `lint` check lists every quote of four or more words for confirmation.
 
-A reader who sees only the bold headings should still know which figures are preliminary and what each figure is a share of.
+A reader who reads only the first sentence of each insight should still know which figures are preliminary and what each figure is a share of.
 
 Do not treat an in-flight adjacent project as a completed insight. Put it in Background or Dependencies & guardrails as coordination context. If no relevant prior research exists, state: *“No prior user research on [topic] — this is net-new territory.”*
 
 ### Objectives
 
-Objectives are statements, not questions. Use a true bulleted list; each objective contains:
+Objectives are statements, not questions. Use a numbered list, with no bold; each objective contains:
 
-- a short bold statement of what the study must establish; and
+- a short statement of what the study must establish; and
 - at most one sentence explaining what is missing and what decision the objective unlocks.
 
 Do not force exactly three. Use the minimum complete set, usually 2–4. Every objective must pass Anderson’s test: “I need [information] to make [decision] that affects [goal].”
@@ -149,7 +147,7 @@ Do not combine hypotheses with a second category of stakeholder questions. If no
 
 Use true bullet paragraphs. Each item must be a real fork: a different finding produces a different action. Name the owner or affected decision when useful. If the answer cannot change behavior, sharpen or remove the item.
 
-Define each decision outcome once, in this row, as a bold-led bullet: `**Proposed definitions, to confirm with the decision owner in Week 1:** go = …; narrow = …; no-go = …`. Use the study's own outcome names when they differ. Reuse those exact terms, unchanged, in Topic, Key research questions, What does success look like?, Deliverables, the Timeline, and Next steps; do not introduce synonyms such as “fund” or “drop” elsewhere.
+Define each decision outcome once, in this row, as a bullet with an underlined lead-in: `<u>Proposed definitions, to confirm with the decision owner in Week 1:</u> go = …; narrow = …; no-go = …`. Use the study's own outcome names when they differ. Reuse those exact terms, unchanged, in Topic, Key research questions, What does success look like?, Deliverables, the Timeline, and Next steps; do not introduce synonyms such as “fund” or “drop” elsewhere.
 
 Do not add a research-priorities or themes row.
 
@@ -189,17 +187,18 @@ Prevent conditional-row duplication by keeping each fact in one primary row. Cov
 
 ## 6. Deliverables & Next Steps
 
-Use these rows in this order:
+Use these rows, at the end of Project Details:
 
-1. Deliverables.
-2. Timeline.
-3. Next steps.
+1. Deliverable format.
+2. Next steps.
 
-### Deliverables
+The timeline is the separate Research Timeline (section 3), not a row.
 
-Name what stakeholders will receive, not merely a file type. Put each artifact in its own true Google Docs bullet paragraph and connect it to the decision or objective it serves.
+### Deliverable format
 
-Use **Deliverables** as the label.
+Open with the underlined bold `In scope for now:` line. Name what stakeholders will receive, not merely a file type. Put each artifact in its own true Google Docs bullet paragraph and connect it to the decision or objective it serves.
+
+Use **Deliverable format** as the label.
 
 ### Timeline
 
@@ -219,10 +218,10 @@ List immediate actions required to start the study, each as a true bullet paragr
 
 The Appendix contains exactly two rows:
 
-1. **Additional UXR documents** (“UXR” means UX research).
+1. **Additional UXR docs** (“UXR” means UX research).
 2. **Resources from XFN** (“XFN” means cross-functional partners).
 
-### Additional UXR documents
+### Additional UXR docs
 
 Include prior studies and research-owned artifacts such as the research brief, moderation guide, screener, survey instrument, analysis workspace, consent language, and final report. Prune the list to the approved method. Do not invent placeholder artifacts the study will never use.
 
@@ -230,7 +229,7 @@ Include prior studies and research-owned artifacts such as the research brief, m
 
 “XFN” means cross-functional partners. Include partner-owned inputs such as the product requirements document, design files, technical framework, scorecard, experiment plan, requirements, and kickoff notes.
 
-Auto-carry every relevant document surfaced in the kickoff inputs into one of these two rows. Existing documents use real clickable links. A source with no link, such as a pasted draft, is listed once here with its date and “(pasted; no link exists)”. Future artifacts may be plain text marked “to be created”; do not create fake links.
+Auto-carry every relevant document surfaced in the kickoff inputs into one of these two rows. Every item must be clickable: Google files become file chips, everything else is a blue, underlined link. Only an item that starts with “TBD” may have no link. A source with no link, such as a pasted draft, is listed once here with its date and “(pasted; no link exists)”. Future artifacts may be plain text marked “to be created”; do not create fake links.
 
 Nothing follows these two Appendix rows.
 
@@ -258,20 +257,19 @@ Nothing follows these two Appendix rows.
 | **Mixed method** | Separate sample and analysis logic by strand; state when and how the evidence is integrated. |
 | **Human/model evaluation** | Evaluator independence, calibration versus blind validation, adjudication, coverage, and decision-specific success evidence. |
 
-## 10. Option 4 — Leadership visual contract
+## 10. Team template visual contract
 
-Every final Google Doc must match [`option4-leadership-style.md`](option4-leadership-style.md) and pass the machine-readable contract in [`option4-style-contract.json`](option4-style-contract.json):
+Every final Google Doc is built by `scripts/team_layout.py` (`html` → `publish` → `verify`):
 
-- pageless editing mode with landscape-letter export geometry and one-inch print margins;
-- DM Serif Display breadcrumb, title, headings, and section bands;
-- DM Sans body, RACI, labels, timeline, and table content;
-- a separate five-row Research Timeline headed `Timing | Leadership milestone` and a Project Plan Overview table, both with fixed 144pt / 554.4pt columns;
-- pale-yellow full-paragraph warning banner (TEST ARTIFACT or TEST RUN) when applicable;
-- white ordinary cells and dark-green `#003D29` two-cell section bands;
-- Topic as the first visible overview row, with no generic conversion header;
-- true native bullet paragraphs, active links, and restrained emphasis.
+- landscape letter pages, fixed column widths, and a little space after every section;
+- gray DM Serif Display breadcrumb, dark-green DM Serif Display title, DM Sans body;
+- RACI in smaller text with a bold role label and every person as a Google people chip;
+- pale-yellow warning banner (TEST ARTIFACT or TEST RUN) when applicable;
+- dark-green title-case bands (Key Information, Project Details, Appendix) and a bold label column;
+- the Phase × Week Research Timeline with green bars and a legend note;
+- Appendix items as file chips or blue links, every one clickable except “TBD” items.
 
-Use `scripts/option4_layout.py` to parse, normalize, format, and verify the document. The historical private Option 4 reference is an audit source only; colleagues do not need access to it. If the connected Google Docs environment cannot apply or verify the exact contract, **block completion** and preserve the approved draft for retry. A standard-font, one-table, generic-color, merged-band, or structural-only fallback is not a finished research plan.
+If the connected Google Docs environment can't apply or verify this layout, **block completion** and preserve the approved draft for retry.
 
 ## Source history
 
@@ -284,3 +282,4 @@ Use `scripts/option4_layout.py` to parse, normalize, format, and verify the docu
 - 2026-10-02 (same-day revision, after review of the approved Doc): the 24-character label cap would have rejected the approved Doc's own 27-character first label, which fit on one line. The parser now measures printed width (134pt maximum) instead of counting characters. The researcher now confirms the key RACI people and can add more, replacing the directory search. The connection check moved to the start of the run so that a signed-out connection, such as Glean, is flagged immediately.
 - 2026-10-03 (live test run on real, authorized inputs): a TEST RUN banner joined the TEST ARTIFACT banner, chosen by a run-type question asked only for tests. Timeline milestones are now measured against the 544.4pt cell width, and a `timeline` check runs before the Timeline approval instead of at Doc creation. Background and hypothesis rules are checked before each pop-up and again by a `lint` check at assembly, and a Background with no sourced reason for the timing opens with `**Why now:** [TBD — fill in]`; quote marks now require the source artifact itself, never internal notes. The multi-agent review is offered once, with a skip option and a standard critique-only disclosure. A `send` helper applies Google Docs batches through `gws` without putting them in a shell command, and the manifest now fails if the skill files change mid-run.
 - 2026-10-05: the run-type question was removed; a run is a test only when the person starting it says so, and the banner follows from that. The Option 4 — Leadership layout is stated as the automatic default for every final Doc, never replaced by a researcher's personal default template. Recovery rules gained explicit limits: one rerun of a failed reviewer, one re-import after a malformed import, three correction rounds, then a standard blocked result.
+- 2026-12-03 (live teammate-view test on a real PRD): a shared PRD counts as authorized and is read right away; the kickoff drops the Drive question (the Doc goes in the PRD's folder) and names the multi-agent check's two agents; the review page became six short screens with unchecked checkboxes, Recommended only on methodology and timeline choices, and a comment box per block; after the review, Claude shows only the corrections for approval; the final Doc moved from the Option 4 layout to the team's research plan template, with people chips, file chips, a four-phase timeline, underlined lead-ins, and a clickable-Appendix check.

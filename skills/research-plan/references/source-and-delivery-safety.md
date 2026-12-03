@@ -38,6 +38,8 @@ Run a separate critique agent or `two-reviewer-agent-check` only when both appro
 
 ## 3. Confirm the destination boundary
 
+The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own or is shared more broadly than the plan's audience.
+
 Confirm the **destination ACL** and **intended audience before any write or creation**, along with the exact folder. Perform a fresh permissions read that covers effective Drive permissions, inherited access, group access when visible, and link-sharing scope. The destination must be no broader than the permitted source and plan audience.
 
 If permissions cannot be read, or access is broader, stop before writing. Ask for a compliant destination, or for the folder's owner to narrow its sharing. Never change sharing yourself or inherit a broader link-sharing policy. Assembly, critique, and review don't depend on the destination and may continue; only creation waits.
