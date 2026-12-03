@@ -1,256 +1,265 @@
 #!/usr/bin/env python3
-"""Build a standalone section review, then apply the completed review to its exact draft.
+"""Build the step-by-step review page from a draft plan, then apply the researcher's pasted review.
 
   review_page.py build DRAFT.md review.html [--choices choices.json]
   review_page.py apply DRAFT.md review.txt APPROVED.md [--choices choices.json]
 
+The page shows one short step at a time. Every bullet is a small checkbox that starts unchecked:
+the researcher checks what to keep. "(Recommended)" appears only on method, sample and timeline
+choices. Each block has its own "Comment for Claude to edit" box. `apply` keeps only checked
+items, applies choices and RACI fields, and prints every rule conflict, non-recommended choice
+and comment, so Claude can show one short "Here are the corrections" list before building the Doc.
 Use the same choices file for both commands. No plugin, server, or third-party package.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
-import html
+import html as H
 import json
 import re
 import sys
 from pathlib import Path
 
-TEMPLATE = Path(__file__).resolve().parents[1] / 'assets' / 'section-review.html'
-TIMELINE, OVERVIEW = '# Research Timeline', '# Project Plan Overview'
-BEGIN, END = '-----BEGIN REVIEW-----', '-----END REVIEW-----'
-BANDS = ('KEY INFORMATION', 'PROJECT DETAILS', 'DELIVERABLES & NEXT STEPS', 'APPENDIX')
-SECTIONS = [
-    ('s1', 'Section 1 — Context & Foundation', 'Review the background and its sources.'),
-    ('s2', 'Section 2 — Research Design', 'Choose the objectives and review the design.'),
-    ('s3', 'Section 3 — Outputs', 'Confirm deliverables, next steps and resources.'),
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from team_layout import LayoutError, cell_lines, cells, inline, is_subhead, parse, plain  # noqa: E402
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "section-review.html"
+BEGIN, END = "-----BEGIN REVIEW-----", "-----END REVIEW-----"
+SECTIONS = ["Background & Context", "Research Methodology", "Outputs"]
+PAGE_LABEL = {"Existing insights": "Prior insights", "Deliverable format": "Deliverable format"}
+# (section, rows shown on that screen); choices attach to the row named in their "row" field
+SCREENS = [
+    (0, ["Background", "Existing insights", "Hypotheses"]),
+    (1, ["Objectives", "Key research questions"]),
+    (1, ["Method & approach"]),
+    (1, ["Sample & evaluators", "Stimuli & protocol", "Measures & analysis", "Data sources & coverage",
+         "Recruitment & incentives", "Platforms & tools"]),
+    (2, ["Dependencies & guardrails", "Deliverable format"]),
+    (2, ["Timeline", "RACI"]),
 ]
-CORE = {
-    'Topic': 's1', 'Background': 's1', 'Existing insights': 's1', 'Hypotheses': 's1',
-    'Objectives': 's2', 'Key research questions': 's2', 'What decisions will be made with this research?': 's2',
-    'Method & approach': 's2', 'What does success look like?': 's3', 'Dependencies & guardrails': 's3',
-    'Deliverables': 's3', 'Timeline': 's3', 'Next steps': 's3', 'Additional UXR documents': 's3',
-    'Resources from XFN': 's3',
-}
+REQUIRED = {"Background", "Objectives", "Key research questions", "Method & approach", "Dependencies & guardrails",
+            "Deliverable format"}
 
 
 class ReviewError(ValueError):
     pass
 
 
-def cells(line):
-    return [s.strip().replace(r'\|', '|') for s in re.split(r'(?<!\\)\|', line.strip()[1:-1])]
-
-
-def cell_text(value):
-    return re.sub(r'\s*<br\s*/?>\s*', '\n', value).strip()
-
-
-def encode_cell(text):
-    return '<br>'.join(s.rstrip() for s in text.splitlines() if s.strip()).replace('|', r'\|')
-
-
-def read_draft(text):
-    lines = text.splitlines()
-    try:
-        t = lines.index(TIMELINE)
-        o = lines.index(OVERVIEW, t + 1)
-    except ValueError as exc:
-        raise ReviewError('Expected Research Timeline and Project Plan Overview headings in that order') from exc
-    pre = lines[:t]
-    banner = next((s for s in pre if re.match(r'^\s*(?:>\s*)?⚠️', s)), None)
-    comments = [s for s in pre if s.lstrip().startswith('<!--')]
-    opening = '\n'.join(s for s in pre if s != banner and s not in comments).strip('\n')
-    title = next((s[2:] for s in opening.splitlines() if s.startswith('# ')), 'Research plan')
-    milestones = []
-    for s in lines[t+1:o]:
-        if s.strip().startswith('|'):
-            pair = cells(s)
-            if pair[0] == 'Timing' or re.fullmatch(r':?-{3,}:?', pair[0]):
-                continue
-            if len(pair) != 2:
-                raise ReviewError('Expected two timeline columns')
-            milestones.append(' | '.join(pair))
-        elif s.strip().startswith('*'):
-            milestones.append(s.strip())
-    blocks = []
-    band, indices = '', {}
-    for i in range(o+1, len(lines)):
-        if not lines[i].strip().startswith('|'):
-            continue
-        pair = cells(lines[i])
-        label = pair[0].strip('*').strip()
-        if label in BANDS:
-            band = label
-        elif label not in ('Section / element', 'TL;DR summary of findings') and not re.fullmatch(r':?-{3,}:?', label):
-            if len(pair) != 2 or label in indices:
-                raise ReviewError(f'Invalid or duplicate overview row: {label}')
-            indices[label] = i
-            blocks.append(dict(key='row:' + label, label=label, text=cell_text(pair[1]), removable=label not in CORE,
-                               section=CORE.get(label, 's2' if band == 'PROJECT DETAILS' else 's3')))
-    if not {'Objectives', 'Background'} <= indices.keys():
-        raise ReviewError('Expected Background and Objectives in the overview')
-    # Review context before logistics. This changes presentation order, not the Doc template.
-    order = ['Background', 'Existing insights', 'Hypotheses', 'Topic', 'Objectives']
-    blocks.sort(key=lambda b: order.index(b['label']) if b['label'] in order else len(order))
-    blocks.extend([dict(key='opening', label='Title, date & RACI', section='s1', text=opening, removable=False),
-                   dict(key='timeline', label='Leadership timeline', section='s3', text='\n'.join(milestones), removable=False)])
-    return dict(lines=lines, t=t, o=o, blocks=blocks, indices=indices, banner=banner, comments=comments, title=title)
-
-
 def read_choices(path):
-    choices = json.loads(Path(path).read_text(encoding='utf-8')) if path else []
+    choices = json.loads(Path(path).read_text(encoding="utf-8")) if path else []
     if not isinstance(choices, list):
-        raise ReviewError('Choices must be a list')
+        raise ReviewError("Choices must be a list")
     ids = set()
     for c in choices:
-        if not isinstance(c, dict) or not all(isinstance(c.get(k), str) and c[k].strip() for k in ('id', 'question')):
-            raise ReviewError('Each choice needs an id and question')
-        opts = c.get('options')
-        if c['id'] in ids or not isinstance(opts, list) or not 1 <= len(opts) <= 4:
-            raise ReviewError('Use unique choice IDs and one to four options per choice')
-        ids.add(c['id'])
-        if not all(isinstance(x, dict) and isinstance(x.get('label'), str) and x['label'].strip() for x in opts):
-            raise ReviewError('Each option needs a label')
-        if len({x['label'] for x in opts}) != len(opts):
-            raise ReviewError('Choice labels must be unique within a decision')
-        if not isinstance(c.get('affects', []), list) or not all(isinstance(x, str) for x in c.get('affects', [])):
-            raise ReviewError('Choice affects must be a list of row labels')
+        if not isinstance(c, dict) or not all(isinstance(c.get(k), str) and c[k].strip() for k in ("id", "question")):
+            raise ReviewError("Each choice needs an id and question")
+        opts = c.get("options")
+        if c["id"] in ids or not isinstance(opts, list) or not 1 <= len(opts) <= 4:
+            raise ReviewError("Use unique choice IDs and one to four options per choice")
+        ids.add(c["id"])
+        if sum(1 for o in opts if o.get("recommended")) != 1:
+            raise ReviewError(f"Choice {c['id']} needs exactly one recommended option")
+        if len({o.get("label") for o in opts}) != len(opts) or not all(isinstance(o.get("label"), str) and o["label"].strip() for o in opts):
+            raise ReviewError("Each option needs a unique label")
+        c.setdefault("row", (c.get("affects") or ["Method & approach"])[0])
     return choices
 
 
 def digest(text, choices):
     if choices:
-        text += '\0' + json.dumps(choices, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+        text += "\0" + json.dumps(choices, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def build(text, plan, choices, output):
-    data = dict(version=2, digest=digest(text, choices), title=plan['title'], banner=plan['banner'], blocks=plan['blocks'],
-                choices=choices, sections=SECTIONS, begin=BEGIN, end=END)
-    substitutions = {'__DATA__': json.dumps(data, ensure_ascii=False).replace('<', r'\u003c'),
-                     '__TITLE__': html.escape(plan['title'])}
-    page = re.sub(r'__DATA__|__TITLE__', lambda m: substitutions[m[0]], TEMPLATE.read_text(encoding='utf-8'))
-    output.write_text(page, encoding='utf-8')
-    print(f'PASS: standalone review page written -> {output}')
+def row_blocks(row: dict) -> list[dict]:
+    """Split a row into blocks: one per sub-head group (Background) or one for the whole row."""
+    groups, current = [], {"h": PAGE_LABEL.get(row["label"], row["label"]), "lines": []}
+    for line in row["lines"]:
+        if is_subhead(line) and row["label"] == "Background":
+            if current["lines"]:
+                groups.append(current)
+            current = {"h": plain(line), "lines": []}
+        elif not is_subhead(line):
+            current["lines"].append(line)
+    if current["lines"]:
+        groups.append(current)
+    return groups
+
+
+def item_html(line: str) -> str:
+    return inline(re.sub(r"^(?:-|\d+\.)\s+", "", line))
+
+
+def screens(text: str, choices: list) -> tuple[dict, list]:
+    p = parse(text)
+    rows = {r["label"]: r for r in p["rows"]}
+    steps, index = [], {}
+    for section, labels in SCREENS:
+        blocks = []
+        for label in labels:
+            for c in [c for c in choices if c["row"] == label]:
+                bid = "choice:" + c["id"]
+                blocks.append({"id": bid, "h": c["question"], "hint": "(pick one; Recommended is used if you skip)", "type": "choice",
+                               "groups": [["", [[o["label"], o.get("detail", ""), 1 if o.get("recommended") else 0] for o in c["options"]]]]})
+                index[bid] = {"kind": "choice", "choice": c}
+            if label == "RACI":
+                fields = [[plain(r).split(":")[0], re.sub(r"^\*\*[^*]+:\*\*\s*", "", r).strip()] for r in p["raci"]]
+                blocks.append({"id": "raci", "h": "Team (RACI)", "hint": "(fill in or correct)", "type": "fields",
+                               "fields": [[k, "" if "TBD" in v else v] for k, v in fields]})
+                index["raci"] = {"kind": "raci"}
+                continue
+            if label == "Timeline":
+                if any(c["row"] == "Timeline" for c in choices):
+                    continue
+                bid = "timeline"
+                blocks.append({"id": bid, "h": "Timeline", "type": "check",
+                               "items": [[H.escape(m["label"]) + ": " + inline(m["text"])] for m in p["milestones"]]})
+                index[bid] = {"kind": "timeline"}
+                continue
+            if label not in rows:
+                continue
+            for k, g in enumerate(row_blocks(rows[label])):
+                bid = f"row:{label}:{k}"
+                blocks.append({"id": bid, "h": g["h"] if label != "Sample & evaluators" or not any(c["row"] == label for c in choices) else "Who to recruit",
+                               "type": "check", "items": [[item_html(l)] for l in g["lines"]]})
+                index[bid] = {"kind": "row", "label": label, "group": k, "lines": g["lines"]}
+        if blocks:
+            steps.append({"s": section, "blocks": blocks})
+    steps.append({"s": 3, "finish": 1})
+    return {"title": p["title"], "subtitle": p["crumb"] + (" · " + p["updated"] if p["updated"] else ""),
+            "sections": SECTIONS, "steps": steps}, index
+
+
+def build(text, choices, output):
+    data, _ = screens(text, choices)
+    data.update(digest=digest(text, choices), begin=BEGIN, end=END)
+    page = TEMPLATE.read_text(encoding="utf-8")
+    page = page.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("<", r"<")).replace("__TITLE__", H.escape(data["title"]))
+    output.write_text(page, encoding="utf-8")
+    print(f"PASS: review page written -> {output}")
 
 
 def read_review(path):
-    lines = Path(path).read_text(encoding='utf-8').splitlines()
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
     if lines.count(BEGIN) != 1 or lines.count(END) != 1 or lines.index(END) <= lines.index(BEGIN):
-        raise ReviewError('Missing review boundary; press Copy my review again')
-    result = json.loads('\n'.join(lines[lines.index(BEGIN)+1:lines.index(END)]))
-    if not isinstance(result, dict):
-        raise ReviewError('Expected a completed review')
+        raise ReviewError("Missing review boundary; press Copy my review again and paste the whole text")
+    result = json.loads("\n".join(lines[lines.index(BEGIN) + 1:lines.index(END)]))
+    if not isinstance(result, dict) or result.get("version") != 3 or not isinstance(result.get("review"), dict):
+        raise ReviewError("This is not a completed review from the current page; reopen it and copy again")
     return result
 
 
-def validate(review, text, plan, choices):
-    if review.get('digest') != digest(text, choices):
-        raise ReviewError('This review is from a different draft or choices file; reopen the current review')
-    if review.get('version') != 2 or review.get('unreviewed') != []:
-        raise ReviewError('A completed section review is required; rebuild older pages and approve every section')
-    sections = review.get('approvedSections')
-    expected = {s[0] for s in SECTIONS}
-    if not isinstance(sections, list) or not all(isinstance(s, str) for s in sections) or len(sections) != len(expected) or set(sections) != expected:
-        raise ReviewError('Approve each section before applying the review')
-    selected = review.get('choices')
-    possible = {c['id']: {o['label'] for o in c['options']} for c in choices}
-    if not isinstance(selected, dict) or selected.keys() != possible.keys() or any(not isinstance(v, str) or v not in possible[k] for k,v in selected.items()):
-        raise ReviewError('Missing or unknown decision; rebuild with the same choices file')
-    keys = {b['key']: b for b in plan['blocks']}
-    rows = review.get('rows')
-    if not isinstance(rows, dict) or not rows.keys() <= keys.keys():
-        raise ReviewError('Review names a part outside the draft')
-    for key, r in rows.items():
-        if not isinstance(r, dict) or not isinstance(r.get('comment',''), str) or r.get('status') not in (None,'keep','edit','remove'):
-            raise ReviewError(f'Invalid review entry: {key}')
-        if r.get('status') == 'remove' and not keys[key]['removable']:
-            raise ReviewError(f'{key} is a required row and cannot be removed')
-        if 'text' in r and r.get('status') != 'edit':
-            raise ReviewError(f'Unapplied edit for {key}; use the current page to export again')
-        if r.get('status') == 'edit':
-            if not isinstance(r.get('text'),str) or not r['text'].strip():
-                raise ReviewError(f'Edited {key} is empty')
-            if key == 'row:Objectives' and not all(re.fullmatch(r'\s*[-•]\s+\S.*', x) for x in r['text'].splitlines()):
-                raise ReviewError('Keep at least one nonempty objective, one bullet per line')
-    return rows
-
-
-def apply(text, plan, choices, review_path, output):
+def apply(text, choices, review_path, output):
     review = read_review(review_path)
-    rows = validate(review, text, plan, choices)
-    lines = list(plan['lines'])
-    drop = set()
-    messages = []
-    for label, i in plan['indices'].items():
-        item = rows.get('row:' + label, {})
-        if item.get('status') == 'remove':
-            drop.add(i)
-            messages.append(f'REMOVED: {label}')
-        if item.get('status') == 'edit':
-            lines[i] = f'| **{label}** | {encode_cell(item["text"])} |'
-            messages.append(f'EDITED: {label}')
-    lines = [line for i,line in enumerate(lines) if i not in drop]
-    t, o = plan['t'], plan['o']
-    if rows.get('timeline', {}).get('status') == 'edit':
-        body = []
-        note = next((s.strip() for s in lines[t+1:o] if s.strip().startswith('*')), '')
-        for line in rows['timeline']['text'].splitlines():
-            if not line.strip():
+    if review.get("digest") != digest(text, choices):
+        raise ReviewError("This review is from a different draft or choices file; reopen the current review page")
+    _, index = screens(text, choices)
+    answers = review["review"]
+    unknown = set(answers) - set(index)
+    if unknown:
+        raise ReviewError(f"Review names parts outside the draft: {sorted(unknown)}")
+    p = parse(text)
+    kept: dict[str, list[list[str]]] = {}
+    notes, choice_lines, comments = [], [], []
+    for bid, info in index.items():
+        a = answers.get(bid, {})
+        if a.get("comment", "").strip():
+            comments.append(f"COMMENT: {bid.split(':')[1] if ':' in bid else bid}: {a['comment'].strip()}")
+        if info["kind"] == "row":
+            checks = {int(k) for k, v in (a.get("checks") or {}).items() if v}
+            keep = [l for i, l in enumerate(info["lines"]) if i in checks]
+            dropped = [l for i, l in enumerate(info["lines"]) if i not in checks]
+            kept.setdefault(info["label"], []).append(keep)
+            for l in dropped:
+                notes.append(f"LEFT OUT: {info['label']}: {plain(l)[:90]}")
+        elif info["kind"] == "choice":
+            c = info["choice"]; picks = a.get("picks") or {}
+            pick = c["options"][int(picks["0"])] if "0" in picks else next(o for o in c["options"] if o.get("recommended"))
+            if pick.get("recommended"):
+                choice_lines.append(f"CHOICE: {c['id']} = {pick['label']} (Recommended)")
+            else:
+                choice_lines.append(f"REDRAFT: {c['id']} = {pick['label']} (not Recommended) — redraft: {', '.join(c.get('affects') or [c['row']])}")
+        elif info["kind"] == "timeline":
+            checks = {int(k) for k, v in (a.get("checks") or {}).items() if v}
+            if len(checks) != len(p["milestones"]):
+                notes.append("RULE: Timeline needs all 4 phases; keep them or tell Claude what to change")
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not line.strip().startswith("|"):
+            continue
+        pair = cells(line)
+        label = pair[0].strip("*").strip()
+        if label not in kept:
+            continue
+        original = cell_lines(pair[1])
+        groups = kept[label]
+        new, g, seen_items = [], 0, False
+        for l in original:
+            if is_subhead(l):
+                if label == "Background":
+                    if seen_items:
+                        g += 1
+                    if g < len(groups) and groups[g]:
+                        new.append(l)
+                    seen_items = False
+                else:
+                    new.append(l)
+            else:
+                seen_items = True
+                if l in (groups[g] if g < len(groups) else []):
+                    new.append(l)
+        if not [x for x in new if not is_subhead(x)]:
+            if label in REQUIRED:
+                notes.append(f"RULE: {label} is required but nothing was kept; the draft stays until the researcher says otherwise")
                 continue
-            if line.startswith('*') and ' | ' not in line:
-                note = line
-                continue
-            if ' | ' not in line:
-                raise ReviewError('Timeline needs a timing label and milestone separated by |')
-            timing, milestone = line.split(' | ', 1)
-            body.append(f'| {encode_cell(timing)} | {encode_cell(milestone)} |')
-        lines[t:o] = [TIMELINE, '', '| Timing | Leadership milestone |', '|---|---|', *body, '', *([note,''] if note else []), '---', '']
-        messages.append('EDITED: Leadership milestones')
-    if rows.get('opening', {}).get('status') == 'edit':
-        opening = rows['opening']['text'].strip().splitlines()
-        if plan['banner']:
-            last = max((i + 1 for i, s in enumerate(opening) if s.startswith('- **')), default=len(opening))
-            opening[last:last] = ['', plan['banner']]
-        lines[:t] = plan['comments'] + ([''] if plan['comments'] else []) + opening + ['']
-        messages.append('EDITED: Title, date & RACI')
-    output.write_text('\n'.join(lines).rstrip('\n') + '\n', encoding='utf-8')
-    for message in messages or ['NO CHANGES: approved as drafted']:
-        print(message)
-    for key, value in review['choices'].items():
-        print(f'CHOICE: {key} = {value}')
-    for b in plan['blocks']:
-        comment = rows.get(b['key'], {}).get('comment')
-        if comment:
-            print(f'COMMENT: {b["label"]}: {comment}')
-    print(f'PASS: approved plan written -> {output}')
+            notes.append(f"REMOVED ROW: {label}")
+            lines[i] = ""
+            continue
+        lines[i] = f"| **{label}** | " + "<br>".join(new) + " |"
+    raci = answers.get("raci", {}).get("fields") or {}
+    for i, line in enumerate(lines):
+        m = re.match(r"^- \*\*(Responsible|Accountable|Consulted|Informed):\*\*", line)
+        if m and m[1] in raci:
+            value = raci[m[1]].strip() or "[TBD — fill in]"
+            lines[i] = f"- **{m[1]}:** {value}"
+    out = "\n".join(l for l in lines if l != "" or True)
+    out = re.sub(r"\n(?=\n\| )", "\n", out)
+    output.write_text(out.rstrip("\n") + "\n", encoding="utf-8")
+    try:
+        from team_layout import lint
+        failures, flags, _ = lint(output.read_text())
+        notes += [f"RULE: {f}" for f in failures + flags]
+    except LayoutError as e:
+        notes.append(f"RULE: {e}")
+    for line in choice_lines + notes + comments or ["NO CHANGES: approved as drafted"]:
+        print(line)
+    print(f"PASS: approved plan written -> {output}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('build', 'apply'):
-        p = sub.add_parser(name)
-        p.add_argument('draft', type=Path)
-        if name == 'apply':
-            p.add_argument('review')
-        p.add_argument('out', type=Path)
-        p.add_argument('--choices')
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    for name in ("build", "apply"):
+        s = sub.add_parser(name)
+        s.add_argument("draft", type=Path)
+        if name == "apply":
+            s.add_argument("review")
+        s.add_argument("out", type=Path)
+        s.add_argument("--choices")
+    a = ap.parse_args()
     try:
-        text = args.draft.read_text(encoding='utf-8')
-        plan = read_draft(text)
-        choices = read_choices(args.choices)
-        if args.command == 'build':
-            build(text, plan, choices, args.out)
+        text = a.draft.read_text(encoding="utf-8")
+        choices = read_choices(a.choices)
+        if a.command == "build":
+            build(text, choices, a.out)
         else:
-            apply(text, plan, choices, args.review, args.out)
-    except (ValueError, OSError) as e:
-        print(f'FAIL: {e}', file=sys.stderr)
+            apply(text, choices, a.review, a.out)
+    except (ValueError, OSError, KeyError, IndexError) as e:
+        print(f"FAIL: {e}", file=sys.stderr)
         return 1
     return 0
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

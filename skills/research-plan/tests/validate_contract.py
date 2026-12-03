@@ -62,24 +62,24 @@ def require_order(name: str, needles: tuple[str, ...], label: str) -> None:
 required_sections = (
     "Key Information",
     "Project Details",
-    "Deliverables & Next Steps",
+    "Research Timeline",
     "Appendix",
 )
 for name in ("skill", "rules", "readme"):
     for heading in required_sections:
         require_regex(name, re.escape(heading), f"{heading} section")
-    if name != "skill":
-        require_order(name, required_sections, "four-part overview structure")
-    require(name, "Option 4 — Leadership")
+    if name == "rules":
+        require_order(name, ("**Key Information** band", "**Project Details** band", "**Research Timeline** heading", "**Appendix** band"), "four-part plan structure")
+    require(name, "research plan template")
 
 for name in ("skill", "rules"):
     for label in (
         "Method & approach",
         "What does success look like?",
         "Dependencies & guardrails",
-        "Deliverables",
+        "Deliverable format",
         "Next steps",
-        "Additional UXR documents",
+        "Additional UXR docs",
         "Resources from XFN",
     ):
         require(name, label)
@@ -94,11 +94,6 @@ for name in ("skill", "rules"):
         "conditional Measures & analysis guidance",
     )
     require_regex(name, r"(true|actual|native) Google Docs bullet", "native bullet requirement")
-    require_regex(
-        name,
-        r"Topic.{0,160}first visible.{0,160}(no generic|remove.*generic)",
-        "headerless final overview requirement",
-    )
     require_regex(
         name,
         r"((duplicate|duplication).{0,300}conditional[- ]row|conditional[- ]row.{0,300}(duplicate|duplication))",
@@ -133,7 +128,7 @@ for term in (
     "full-paragraph",
 ):
     require("style", term)
-require_regex("skill", r"five-row leadership timeline", "five-row leadership timeline")
+require_regex("skill", r"one row per phase \(four phases\)", "four-phase timeline table")
 require_regex("skill", r"raw.{0,120}verif.{0,120}render|verif.{0,120}render", "machine plus visual verification gate")
 require_regex("skill", r"not researcher-.{0,80}leadership-waivable", "non-waivable visual gate")
 for name in ("skill", "rules"):
@@ -142,11 +137,11 @@ for name in ("skill", "rules"):
 
 # Workflow must confirm destination before creating and run the exact pipeline.
 for term in (
-    "### Drive destination check",
+    "### Drive destination — the PRD's folder",
     "Read the document back as text",
-    "structure-inspection tool",
+    "python3 scripts/team_layout.py verify",
     "Open the verified Google Doc in the browser",
-    "scripts/option4_layout.py",
+    "scripts/team_layout.py",
 ):
     require("skill", term)
 # Read-back and inspection stay tool-agnostic so any connected Docs integration works.
@@ -169,10 +164,10 @@ require("example", "not a recorded study")
 forbid("example", "one real run")
 forbid("example", "prior internal studies")
 require_regex("skill", r"auto-draft.{0,300}title.{0,300}date.{0,300}Topic", "auto-drafted opening")
-require_regex("skill", r"Ask for the \*\*RACI\*\* in the same chat message, before the pop-up", "researcher-confirmed RACI at kickoff")
-require_regex("skill", r"Pre-fill a role only with a name the researcher has given in this run", "RACI names only from the researcher")
-require_regex("skill", r"Don't run a people or directory search", "no people search for RACI")
-require("rules", "RACI names come from the researcher in this run")
+require_regex("skill", r"draft the decision, the RACI \(Responsible is the signed-in researcher", "RACI drafted from the PRD")
+require_regex("skill", r"company directory is used only to find the work emails for people chips", "directory used only for chip emails")
+require("rules", "RACI names come from the PRD and the researcher in this run")
+require("rules", "never to add people")
 for name in ("skill", "rules"):
     forbid(name, "people/directory search tool")
     forbid(name, "current directory information")
@@ -180,14 +175,14 @@ for name in ("skill", "rules"):
 require_order(
     "skill",
     (
-        "### Drive destination check",
-        "### 6.1 Final copyedit and manifest",
-        "### 6.2 Create in the confirmed folder",
-        "### 6.3 Normalize and apply the exact Option 4 layout",
-        "### 6.4 Verify and visually inspect",
+        "### Drive destination — the PRD's folder",
+        "python3 scripts/team_layout.py html",
+        "python3 scripts/team_layout.py publish",
+        "python3 scripts/team_layout.py verify",
+        "### Write safety — create, update, and recover",
         "### 6.5 Return the verified document",
     ),
-    "destination plus Option 4 delivery pipeline",
+    "destination plus team template delivery pipeline",
 )
 
 # Decision and safety contracts: audit the decision before reading authorized sources.
@@ -236,7 +231,7 @@ require_order(
 )
 for term in ("Reopen or reframe", "Measure implementation risk", "Document the decision as closed", "refuse that framing"):
     require("skill", term)
-for term in ("metadata and links only", "not to paste, upload, or expose non-public content"):
+for term in ("### Read the PRD right away", "A pasted PRD or brief link means the request has started", "Don't ask for a description, a list of materials, or the RACI first."):
     require("skill", term)
 require_regex(
     "skill",
@@ -269,15 +264,11 @@ for term in (
     "Never answer a factual question for the researcher",
     "Run the review (Recommended)",
     "Skip review (critique-only)",
-    "python3 scripts/option4_layout.py timeline",
-    "python3 scripts/option4_layout.py lint",
-    "python3 scripts/option4_layout.py send",
-    "Skill files changed since this manifest was generated",
+    "python3 scripts/team_layout.py lint",
     "Keep my picks as they are",
     "recorded as an accepted exception",
     "Step 5: Reviewer questions",
-    "re-read the changed skill files",
-    "I'll fold in any fixes before I draft your Google Doc",
+    "I'll fold in any fixes before I build your Google Doc",
 ):
     require("skill", term)
 for status in (
@@ -300,7 +291,7 @@ for retired in (
 
 # 2026-10-05: layout default, no run-type question, explicit recovery limits and blocked result.
 for term in (
-    "This layout is the default, not a choice.",
+    "Don't ask which style to use",
     "**“Kickoff: Decision audit”**",
     "stays out of the plan, Appendix included",
     "rerun only the failed reviewer, once",
@@ -431,8 +422,9 @@ require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenari
 
 # Cross-file guidance must agree with the active contract.
 require("readme", "Draft the whole plan at once")
-require("readme", "Review section by section in HTML")
-require_order("readme", ("Context & Foundation", "Research Design", "Outputs"), "three interactive approval sections")
+require("readme", "Review on a short step-by-step HTML page")
+require_order("readme", ("Background & Context", "Research Methodology", "Outputs"), "three interactive approval sections")
+require("readme", "Here are the corrections")
 require("methodology", "broad, project-level question")
 require("methodology", "do not belong in the research plan")
 require("methodology", "researcher running the study as Responsible")
@@ -647,14 +639,19 @@ for label in ("Method & approach", "Measures & analysis", "Deliverables", "Timel
 # 2026-11-16: one kickoff pop-up and one review page replace the row-by-row pop-ups (15-minute target).
 for term in (
     "**“Kickoff: Sources”**",
-    "**“Kickoff: Drive destination”**",
-    "**“Kickoff: Two-reviewer check”**",
+    "**“Kickoff: Multi-agent check”**",
+    "Don't ask where the Doc goes: it goes in the same Drive folder as the PRD.",
+    "an Evidence checker, who checks every claim against its source, and a Stakeholder reader",
     "python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json",
     "python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md",
     "Copy my review",
     "Inline fallback — review page unavailable in this environment",
-    "Review: Build the Doc",
-    "skip this pop-up and go straight on",
+    "Review: Approve the corrections",
+    "**“Here are the corrections.”**",
+    "Everything the researcher already approved stays approved",
+    "starts **unchecked**",
+    "“(Recommended)” appears only on the methodology and timeline choices",
+    "**“Comment for Claude to edit”**",
     "Target: about 15 minutes from kickoff to the returned Doc",
     "time-boxed to about 2 minutes",
     "Start it alongside the critique",
@@ -662,6 +659,10 @@ for term in (
 ):
     require("skill", term)
 for retired in (
+    "**“Kickoff: Drive destination”**",
+    "Kickoff: Two-reviewer check",
+    "metadata and links only",
+    "Option 4 — Leadership Google Docs contract",
     "Section 1 > Step 1 of 3",
     "Section 2 > Step 1 of 4",
     "Section 3 > Step 3 of 4",
@@ -670,10 +671,10 @@ for retired in (
     "installs differ",
 ):
     forbid("skill", retired)
-for required in ("scripts/review_page.py", "assets/section-review.html"):
+for required in ("scripts/review_page.py", "assets/section-review.html", "scripts/team_layout.py", "tests/fixtures/team-plan.md", "tests/test_team_layout.py"):
     if not (SKILL_DIR / required).is_file():
         failures.append(f"{required} must ship with the skill")
-for term in ("one section at a time", "Do not reinsert rejected objectives", "same choices file"):
+for term in ("one short screen at a time", "Do not reinsert rejected objectives", "same choices file"):
     require("skill", term)
 
 if failures:
@@ -682,4 +683,4 @@ if failures:
         print(f"- {failure}")
     sys.exit(1)
 
-print("PASS: Option 4 — Leadership research-plan content and visual contracts are internally consistent")
+print("PASS: team research plan template content and visual contracts are internally consistent")

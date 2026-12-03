@@ -1213,7 +1213,7 @@ class Option4ContractTest(unittest.TestCase):
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
         rules = (SKILL_DIR / "references" / "content-rules.md").read_text(encoding="utf-8")
         for text in (skill, rules):
-            self.assertIn("Option 4 — Leadership", text)
+            self.assertIn("research plan template", text)  # Option 4 is kept only as a legacy builder
             self.assertIn("DM Serif Display", text)
             self.assertIn("DM Sans", text)
             self.assertIn("Research Timeline", text)

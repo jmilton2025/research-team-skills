@@ -1,298 +1,82 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Review: __TITLE__</title>
 <style>
-:root{color-scheme:light;--ink:#1f2328;--muted:#505d65;--line:#d5dce1;--paper:#fff;--bg:#f6f8fa;--green:#003d29;--link:#0756a5}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
-header{background:var(--paper);border-bottom:1px solid var(--line)}header>div,main{max-width:920px;margin:auto;padding:16px 24px}main{padding-bottom:64px}
-h1,h2,h3,p{margin:0}h1{font-size:1.18rem}h2{font-size:1.35rem;color:var(--green)}h3,legend{font-size:1rem;font-weight:650}.sub,.hint,.step{color:var(--muted);font-size:.88rem}.hint,.step{margin:4px 0}.progress,.actions,nav,.controls,.heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.progress{margin-top:6px}.progress progress{width:8rem;height:8px;accent-color:var(--green)}
-button,input,textarea{font:inherit;color:inherit}button{border:1px solid #aab5bc;background:#fff;padding:6px 12px;border-radius:6px;cursor:pointer}button:hover:not(:disabled){background:#edf2f4}button:disabled{color:#636d75;background:#f5f6f7;border-color:var(--line);cursor:default}button.primary:not(:disabled){color:#fff;background:var(--green);border-color:var(--green)}button.primary:hover:not(:disabled){background:#14533e}
-:focus-visible{outline:3px solid #2174c2;outline-offset:3px}a{color:var(--link);text-underline-offset:.15em}nav{margin:12px 0 22px}nav button{font-size:.85rem}nav [aria-current="step"]{border:2px solid var(--green);padding:5px 11px;background:#eef6f1;color:var(--green)}
-.card,fieldset.decision,.export{min-width:0;margin:12px 0;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:8px}.card[data-status="approved"]{border-left:3px solid #27753c}.card[data-status="edited"]{border-left:3px solid #8a6309}.card[data-status="removed"]{border-left:3px solid #ae3942}.badge{background:#eef1f4;padding:1px 7px;border-radius:4px;font-size:.77rem;color:var(--muted)}.body{margin:8px 0}.body p,.body ul{margin:4px 0}.body ul{padding-left:1.4em}.body p,.body li{white-space:pre-wrap}.actions{margin:12px 0}.controls{margin:18px 0}.control-label{display:block;font-size:.88rem;margin:8px 0 3px}.text,.comment{width:100%;border:1px solid #aab5bc;border-radius:5px;padding:7px 9px;background:var(--paper)}textarea{display:block;resize:vertical}.row-editor{min-height:8rem;font:14px/1.5 ui-monospace,monospace}.objective{margin:10px 0}.objective label,.option{display:flex;gap:8px;align-items:baseline}.objective textarea{min-height:3.4rem;margin-top:4px}.option{padding:5px 0;cursor:pointer}.option small{display:block;color:var(--muted)}input[type=checkbox],input[type=radio]{accent-color:var(--green)}.error{color:#93242d;font-weight:600}.notice{color:#775318}.export textarea{margin-top:6px}.export p{margin:4px 0 10px}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}
-@media(max-width:560px){header>div,main{padding:12px 14px}.card,fieldset.decision,.export{padding:12px}.actions button,.controls button,nav button{min-height:42px}.text,.comment{font-size:16px}nav{gap:6px}}
-</style>
-</head>
+:root{--ink:#1f2328;--muted:#5b6670;--line:#e3e7ea;--bg:#f6f8f9;--paper:#fff;--green:#003d29;--green-2:#0b5a3f;--tint:#eef5f1;--amber:#8a5a00;--amber-bg:#fff6e0;--link:#0756a5}
+*{box-sizing:border-box}html,body{margin:0}body{font:14px/1.55 Inter,"DM Sans",-apple-system,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--link);text-underline-offset:.15em}
+header{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.bar{max-width:720px;margin:0 auto;padding:16px 20px 12px}
+.title{font:600 18px/1.3 Inter,"DM Sans",system-ui,sans-serif;margin:0}
+.sub{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+.sections{display:flex;gap:6px}
+.sec{flex:1;font-size:12.5px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:#fff;text-align:left;cursor:pointer}
+.sec[aria-current="step"]{border-color:var(--green);color:var(--green);background:var(--tint);font-weight:600}
+.sec.done{color:var(--green)}
+main{max-width:720px;margin:0 auto;padding:18px 20px 120px}
+.block{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 20px 14px;margin:0 0 14px}
+h2{font:600 15px/1.35 Inter,"DM Sans",system-ui,sans-serif;margin:0 0 6px}
+.hint{color:var(--muted);font-weight:400;font-size:12.5px;margin-left:4px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row input{margin-top:4px;width:14px;height:14px;accent-color:var(--green);flex:none}
+.row small{display:block;color:var(--muted);font-size:12px}
+.rec{font-size:11px;font-weight:600;color:var(--green);margin-left:6px}
+.q{font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 2px}
+.q:first-of-type{margin-top:2px}
+.tbd{color:var(--amber);background:var(--amber-bg);padding:0 4px;border-radius:3px}
+.field{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;padding:5px 0}
+.field label{font-size:13px;color:var(--muted)}
+input.txt,textarea{width:100%;font:inherit;font-size:13px;border:1px solid #c9d1d7;border-radius:6px;padding:6px 9px;background:#fff}
+textarea{height:34px;min-height:34px;resize:vertical}
+.cm{margin-top:10px}.cm label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line)}
+.foot{max-width:720px;margin:0 auto;padding:12px 20px;display:flex;gap:12px;align-items:center}
+.count{font-size:12.5px;color:var(--muted);margin-right:auto}
+.back{font:inherit;padding:11px 16px;border-radius:8px;border:1px solid #c9d1d7;background:#fff;cursor:pointer}.back:disabled{opacity:.4;cursor:default}
+.next{font:600 15px/1 Inter,system-ui,sans-serif;padding:15px 28px;min-width:200px;border-radius:8px;border:0;background:var(--green);color:#fff;cursor:pointer}.next:hover{background:var(--green-2)}
+.summary{margin:0;padding-left:18px}.summary li{margin:3px 0}
+pre{white-space:pre-wrap;word-break:break-word;background:#f3f5f6;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;max-height:160px;overflow:auto}
+:focus-visible{outline:3px solid #2174c2;outline-offset:2px}
+</style></head>
 <body>
-<header><div><h1 id="title">Research plan review</h1><div class="progress"><progress id="progress" aria-label="Sections approved"></progress><span id="count" class="sub"></span></div></div></header>
-<main>
-<p id="banner" class="notice" hidden></p>
-<p>Review one section at a time. <strong>Approve &amp; continue</strong> accepts the whole section with your edits. You can come back and change it before copying your review.</p>
-<p id="storage-warning" class="notice" hidden>This browser can’t save your place. Keep this page open until you copy your review.</p>
-<nav id="nav" aria-label="Review sections"></nav>
-<section id="section" aria-labelledby="section-title"></section>
-<div class="controls"><button id="back" type="button">Back</button><button id="continue" type="button" class="primary">Approve &amp; continue</button></div>
-<div class="export"><h2>Finish your review</h2><p id="export-hint" class="sub"></p><button id="copy" type="button" aria-describedby="export-hint" disabled>Copy my review</button>
-<div id="manual" hidden><label class="control-label" for="out">Copy the selected review, including its BEGIN and END lines, and paste it into the chat.</label><textarea id="out" class="text" rows="6" readonly></textarea></div></div>
-<p id="message" role="status" aria-live="polite"></p><noscript>Enable JavaScript in this browser to review the plan.</noscript>
-</main>
-<script type="application/json" id="data">__DATA__</script>
+<header><div class="bar">
+  <p class="title" id="ptitle"></p>
+  <p class="sub" id="psub"></p>
+  <nav class="sections" id="sections" aria-label="Sections"></nav>
+</div></header>
+<main id="main" aria-live="polite"></main>
+<footer><div class="foot"><span class="count" id="count"></span><button class="back" id="back">Back</button><button class="next" id="next">Next →</button></div></footer>
 <script>
-(() => {
-'use strict';
-const $ = id => document.getElementById(id);
-const D = JSON.parse($('data').textContent);
-const el = (tag, text, cls) => {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (cls) node.className = cls;
-  return node;
-};
-function button(label, action) {
-  const node = el('button', label);
-  node.type = 'button'; node.addEventListener('click', action);
-  return node;
-}
-// Render just the Markdown used in plan rows. Unsupported markup remains literal text.
-function inline(parent, text, depth = 0) {
-  if (depth > 3) { parent.append(text); return; }
-  const tokens = /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()<>]|\([^()\s<>]*\))+)\)|\*\*(.+?)\*\*|\*([^*\n]+)\*/gi;
-  let end = 0, match;
-  while ((match = tokens.exec(text))) {
-    parent.append(text.slice(end, match.index)); end = tokens.lastIndex;
-    if (match[1] !== undefined) {
-      let url;
-      try { url = new URL(match[2]); } catch { /* Keep malformed links as text. */ }
-      if (!url || !['http:', 'https:'].includes(url.protocol)) { parent.append(match[0]); continue; }
-      const a = el('a', match[1]); a.href = url.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; parent.append(a);
-    } else {
-      const bold = match[3] !== undefined, span = el(bold ? 'strong' : 'em');
-      inline(span, bold ? match[3] : match[4], depth + 1); parent.append(span);
-    }
-  }
-  parent.append(text.slice(end));
-}
-function preview(text) {
-  const box = el('div', undefined, 'body'); let list = null;
-  for (const line of text.split('\n')) {
-    const bullet = line.match(/^\s*[-*+•]\s+(.*)$/);
-    if (bullet) {
-      if (!list) { list = el('ul'); box.append(list); }
-      const li = el('li'); inline(li, bullet[1]); list.append(li);
-    } else {
-      list = null;
-      if (line) { const p = el('p'); inline(p, line.replace(/^#+\s+/, '')); box.append(p); }
-    }
-  }
-  return box;
-}
-const sections = D.sections, ids = sections.map(([id]) => id);
-const blocks = D.blocks, choices = D.choices || [];
-const belongs = id => blocks.filter(b => b.section === id);
-if (!ids.length || new Set(ids).size !== ids.length || blocks.some(b => !ids.includes(b.section)) ||
-    new Set(blocks.map(b => b.key)).size !== blocks.length || new Set(choices.map(c => c.id)).size !== choices.length ||
-    choices.some(c => !c.options.length)) {
-  $('message').textContent = 'This draft has missing or duplicate review items. Rebuild the review page before approving it.';
-  $('continue').disabled = $('back').disabled = true; return;
-}
-const first = blocks.find(b => b.key === 'row:Background')?.section || ids[0];
-const objective = b => b.key === 'row:Objectives';
-function objectiveTexts(text) {
-  const result = [];
-  for (const line of text.split('\n')) {
-    const bullet = line.match(/^\s*[-*+•](?:[ \t]+(.*)|$)/);
-    if (bullet) result.push(bullet[1] || '');
-    else if (/^\s/.test(line) && result.length) result[result.length - 1] += '\n' + line;
-    else if (line) result.push(line);
-  }
-  return result.length ? result : [''];
-}
-const key = 'rp-review-v2-' + D.digest;
-// Also bind restored decisions to the exact section layout and options.
-const contract = JSON.stringify([sections, choices, blocks.map(b => [b.key, b.section, b.removable])]);
-let saved = {};
-try {
-  const value = JSON.parse(localStorage.getItem(key));
-  if (value?.digest === D.digest && value.contract === contract) saved = value;
-} catch { $('storage-warning').hidden = false; }
-let active = ids.includes(saved.active) ? saved.active : first;
-const approved = new Set(ids.filter(id => Array.isArray(saved.approved) && saved.approved.includes(id)));
-const rows = new Map(), selections = new Map(), scopes = new Map();
-for (const b of blocks) {
-  const v = saved.rows?.[b.key] || {};
-  const r = {text:typeof v.text === 'string' ? v.text : b.text, comment:typeof v.comment === 'string' ? v.comment : '',
-    removed:b.removable && v.removed === true, reviewed:v.reviewed === true, editing:v.editing === true};
-  if (objective(b)) r.items = objectiveTexts(b.text).map((original, i) => {
-    const item = v.items?.[i];
-    return {original, text:typeof item?.text === 'string' ? item.text : original, selected:item?.selected !== false};
-  });
-  rows.set(b.key, r);
-}
-for (const c of choices) {
-  const stored = saved.choices?.[c.id];
-  selections.set(c.id, c.options.find(o => o.label === stored)?.label ?? (c.options.find(o => o.recommended) || c.options[0]).label);
-  const affects = Array.isArray(c.affects) ? c.affects : [];
-  const scope = ids.filter(id => affects.includes(id) || belongs(id).some(b => affects.includes(b.label) || affects.includes(b.key)));
-  // Legacy decisions without a matching row are still visible, once, in the first section.
-  scopes.set(c.id, scope.length ? scope : [first]);
-}
-function persist() {
-  try { localStorage.setItem(key, JSON.stringify({digest:D.digest, contract, active, approved:[...approved], rows:Object.fromEntries(rows), choices:Object.fromEntries(selections)})); }
-  catch { $('storage-warning').hidden = false; }
-}
-function rowText(b) {
-  const r = rows.get(b.key);
-  if (!objective(b)) return r.text;
-  if (r.items.every(i => i.selected && i.text === i.original)) return b.text;
-  return r.items.filter(i => i.selected).map(i => '- ' + i.text).join('\n');
-}
-function errorFor(b) {
-  const r = rows.get(b.key);
-  if (r.removed) return '';
-  if (objective(b)) {
-    if (!r.items.some(i => i.selected)) return 'Keep at least one objective before approving.';
-    if (r.items.some(i => i.selected && !i.text.trim())) return 'Write something for each checked objective, or uncheck the empty one.';
-    if (r.items.some(i => i.selected && /[\r\n]/.test(i.text))) return 'Keep each checked objective on one line in its own field.';
-  } else if (r.text !== b.text && !r.text.trim()) return 'Add text before approving, or restore the draft wording.';
-  return '';
-}
-const ready = () => ids.every(id => approved.has(id)) && blocks.every(b => !errorFor(b));
-const navButtons = new Map(), cards = new Map();
-function summary() {
-  $('progress').max = ids.length; $('progress').value = approved.size;
-  $('count').textContent = `${approved.size} of ${ids.length} sections approved`;
-  sections.forEach(([id, title]) => {
-    const node = navButtons.get(id);
-    node.textContent = title + (approved.has(id) ? ' · Approved' : '');
-    if (id === active) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current');
-  });
-  $('back').disabled = ids.indexOf(active) === 0;
-  $('copy').disabled = !ready();
-  $('export-hint').textContent = ready() ? 'All sections approved. Copy your review and paste it into the chat.' : 'Copy becomes available after you approve every section.';
-}
-function invalidate(scope) {
-  for (const id of scope) approved.delete(id);
-  $('manual').hidden = true; $('out').value = ''; $('message').textContent = '';
-  persist(); summary();
-}
-function markRow(b, card) {
-  const r = rows.get(b.key), changed = rowText(b) !== b.text;
-  const status = r.removed ? 'Removed' : changed ? 'Edited' : r.reviewed ? 'Approved' : 'Not reviewed';
-  card.dataset.status = status.toLowerCase(); card.querySelector('.badge').textContent = changed && r.reviewed && !r.removed ? 'Approved with edits' : status;
-}
-function dirty(b, card) {
-  rows.get(b.key).reviewed = false;
-  card.querySelector('.error').textContent = ''; markRow(b, card); invalidate([b.section]);
-}
-function showError(b) {
-  const card = cards.get(b.key), message = card.querySelector('.error');
-  message.textContent = errorFor(b); message.focus();
-}
-function makeCard(b, index) {
-  const r = rows.get(b.key), card = el('article', undefined, 'card'); cards.set(b.key, card);
-  const prefix = 'row-' + index, heading = el('div', undefined, 'heading'), h3 = el('h3', b.label);
-  h3.id = prefix + '-title'; card.setAttribute('aria-labelledby', h3.id);
-  heading.append(h3, el('span', '', 'badge')); if (b.removable) heading.append(el('span', 'Optional row', 'sub'));
-  card.append(heading); const error = el('p', '', 'error'); error.tabIndex = -1; error.setAttribute('role', 'alert');
-  const actions = el('div', undefined, 'actions');
-  function redraw(focus) {
-    const replacement = makeCard(b, index); card.replaceWith(replacement);
-    replacement.querySelector(focus)?.focus();
-  }
-  if (r.removed) card.append(el('p', 'This row will be left out. Restore it to keep or edit it.', 'hint'));
-  else if (objective(b)) {
-    card.append(el('p', 'Keep the objectives you need and edit their wording here. Approving this section accepts all checked objectives.', 'hint'));
-    r.items.forEach((item, i) => {
-      const box = el('div', undefined, 'objective'), label = el('label'), check = el('input'), ta = el('textarea');
-      const name = 'Objective ' + (i + 1); check.type = 'checkbox'; check.checked = item.selected;
-      label.append(check, 'Keep ' + name.toLowerCase()); ta.className = 'text'; ta.rows = 2; ta.value = item.text;
-      ta.setAttribute('aria-label', name + ' text');
-      check.onchange = () => { item.selected = check.checked; dirty(b, card); };
-      ta.oninput = () => { item.text = ta.value; dirty(b, card); };
-      box.append(label, ta); card.append(box);
-    });
-  } else if (r.editing) {
-    const label = el('label', 'Edit ' + b.label, 'control-label'), ta = el('textarea', undefined, 'text row-editor');
-    ta.id = prefix + '-edit'; label.htmlFor = ta.id; ta.value = r.text;
-    ta.oninput = () => { r.text = ta.value; dirty(b, card); };
-    card.append(label, ta, el('p', b.key === 'timeline' ? 'Keep each milestone on its own line: timing | milestone.' : 'Keep the Markdown you want in the plan, including bullet markers and source links.', 'hint'));
-  } else card.append(preview(r.text));
-  if (!r.removed) {
-    actions.append(button('Approve', () => {
-      if (errorFor(b)) { showError(b); return; }
-      r.reviewed = true; r.editing = false; persist(); redraw('.actions button');
-    }), button('Edit', () => {
-      r.editing = true; persist(); redraw('textarea');
-    }));
-  }
-  if (b.removable) actions.append(button(r.removed ? 'Restore' : 'Remove', () => {
-    r.removed = !r.removed; r.reviewed = false; invalidate([b.section]); redraw('.actions button');
-  }));
-  const label = el('label', 'Comment (optional)', 'control-label'), comment = el('input', undefined, 'comment');
-  label.htmlFor = comment.id = prefix + '-comment'; comment.type = 'text'; comment.value = r.comment;
-  comment.setAttribute('aria-label', 'Comment on ' + b.label);
-  comment.oninput = () => { r.comment = comment.value; invalidate([b.section]); };
-  card.append(error, actions, label, comment); markRow(b, card); return card;
-}
-function decision(c, index) {
-  const box = el('fieldset', undefined, 'decision'); box.append(el('legend', c.question));
-  if (c.affects?.length) box.append(el('p', 'Affects: ' + c.affects.join(', '), 'hint'));
-  c.options.forEach(o => {
-    const label = el('label', undefined, 'option'), input = el('input'), text = el('span', o.label + (o.recommended ? ' (recommended)' : ''));
-    input.type = 'radio'; input.name = 'decision-' + index; input.checked = selections.get(c.id) === o.label;
-    if (o.detail) text.append(el('small', o.detail));
-    input.onchange = () => { selections.set(c.id, o.label); invalidate(scopes.get(c.id)); };
-    label.append(input, text); box.append(label);
-  });
-  return box;
-}
-function render() {
-  cards.clear(); const section = $('section'), index = ids.indexOf(active), [,title,sub] = sections[index];
-  const h2 = el('h2', title); h2.id = 'section-title'; h2.tabIndex = -1;
-  section.replaceChildren(el('p', `Section ${index + 1} of ${ids.length}`, 'step'), h2, el('p', sub || '', 'sub'));
-  const items = belongs(active).sort((a,b) => Number(b.key === 'row:Background') - Number(a.key === 'row:Background'));
-  items.forEach((b,i) => section.append(makeCard(b,i)));
-  const local = choices.filter(c => scopes.get(c.id).includes(active));
-  if (local.length) {
-    section.append(el('h3', 'Decisions for this section'));
-    local.forEach((c,i) => section.append(decision(c,i)));
-  }
-  if (!items.length && !local.length) section.append(el('p', 'No draft rows in this section. Approve it to confirm you’ve reviewed it.', 'hint'));
-  summary();
-}
-function go(id) { active = id; persist(); $('message').textContent = ''; render(); $('section-title').focus(); }
-for (const [id, title] of sections) {
-  const node = button(title, () => go(id)); navButtons.set(id, node); $('nav').append(node);
-}
-$('back').onclick = () => { const i = ids.indexOf(active); if (i > 0) go(ids[i - 1]); };
-$('continue').onclick = () => {
-  const items = belongs(active), bad = items.find(b => errorFor(b));
-  if (bad) { showError(bad); return; }
-  for (const b of items) { const r = rows.get(b.key); r.reviewed = true; r.editing = false; }
-  approved.add(active); persist();
-  if (ready()) { render(); $('copy').focus(); $('message').textContent = 'All sections approved. Your review is ready to copy.'; }
-  else go(ids[ids.indexOf(active) + 1] || ids.find(id => !approved.has(id)));
-};
-function exportText() {
-  const changed = new Map();
-  for (const b of blocks) {
-    const r = rows.get(b.key), text = rowText(b), entry = {};
-    if (r.removed) entry.status = 'remove';
-    else if (text !== b.text) { entry.status = 'edit'; entry.text = text; }
-    if (r.comment) entry.comment = r.comment;
-    if (Object.keys(entry).length) changed.set(b.key, entry);
-  }
-  const payload = {version:2, digest:D.digest, approvedSections:[...ids], unreviewed:[], choices:Object.fromEntries(selections), rows:Object.fromEntries(changed)};
-  return ['PLAN REVIEW — ' + D.title, D.begin, JSON.stringify(payload), D.end].join('\n');
-}
-$('copy').onclick = async () => {
-  if (!ready()) return;
-  const text = exportText();
-  try {
-    await navigator.clipboard.writeText(text);
-    if (ready() && text === exportText()) $('message').textContent = 'Copied. Paste your review into the chat.';
-  } catch {
-    if (!ready() || text !== exportText()) return;
-    $('manual').hidden = false; $('out').value = text; $('out').focus(); $('out').select();
-    $('message').textContent = 'Automatic copying isn’t available. Use your browser’s Copy command on the selected text.';
-  }
-};
-$('title').textContent = D.title;
-if (D.banner) { inline($('banner'), D.banner.replace(/^\s*>\s*/, '')); $('banner').hidden = false; }
+const DATA=__DATA__;
+const SECTIONS=DATA.sections;
+const STEPS=DATA.steps;
+document.getElementById("ptitle").textContent=DATA.title;document.getElementById("psub").textContent=DATA.subtitle;
+const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries((b.fields||[]).map(f=>[f[0],f[1]])),comment:""}));
+let i=0;const $=s=>document.querySelector(s);
+function nav(){const el=$("#sections");el.innerHTML="";SECTIONS.forEach((n,k)=>{const b=document.createElement("button");const cur=STEPS[i].s;b.className="sec"+(cur>k?" done":"");if(cur===k)b.setAttribute("aria-current","step");b.textContent=`${k+1}. ${n}${cur>k?" ✓":""}`;b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};el.appendChild(b)})}
+function block(b){const s=st[b.id];let h=`<section class="block"><h2>${b.h}<span class="hint">${b.hint||"(check whichever you want to approve)"}</span></h2>`;
+ if(b.type==="check")h+=b.items.map((it,k)=>`<label class="row"><input type="checkbox" data-b="${b.id}" data-k="${k}" ${s.checks[k]?"checked":""}><span>${it[0]}</span></label>`).join("");
+ if(b.type==="choice")h+=b.groups.map((g,gi)=>(g[0]?`<div class="q">${g[0]}</div>`:"")+g[1].map((o,oi)=>`<label class="row"><input type="radio" name="${b.id}-${gi}" data-b="${b.id}" data-g="${gi}" data-o="${oi}" ${s.picks[gi]===oi?"checked":""}><span><b>${o[0]}</b>${o[2]?'<span class="rec">(Recommended)</span>':""}${o[1]?`<small>${o[1]}</small>`:""}</span></label>`).join("")).join("");
+ if(b.type==="fields")h+=b.fields.map(([k])=>`<div class="field"><label for="f-${k}">${k}</label><input class="txt" id="f-${k}" data-b="${b.id}" data-f="${k}" value="${(s.fields[k]||"").replace(/"/g,"&quot;")}" placeholder="[TBD, fill in]"></div>`).join("");
+ h+=`<div class="cm"><label for="c-${b.id}">Comment for Claude to edit</label><textarea id="c-${b.id}" data-b="${b.id}" data-c="1">${s.comment}</textarea></div></section>`;return h}
+function render(){const x=STEPS[i];nav();$("#back").disabled=i===0;
+ const secCount=STEPS.filter(y=>y.s===x.s).length,pos=STEPS.filter((y,k)=>y.s===x.s&&k<=i).length;
+ $("#count").textContent=x.finish?"Review complete":`${SECTIONS[x.s]}${secCount>1?` · part ${pos} of ${secCount}`:""}`;
+ const nextIsNewSec=STEPS[i+1]&&STEPS[i+1].s!==x.s;
+ $("#next").textContent=x.finish?"Copy my review":nextIsNewSec?`Approve ${SECTIONS[x.s]} →`:"Next →";
+ if(x.finish){const picked=Object.entries(st).map(([id,v])=>{const n=Object.values(v.checks).filter(Boolean).length;return n||Object.keys(v.picks).length||v.comment?`<li>${id}: ${n?n+" checked":""}${Object.keys(v.picks).length?" choice made":""}${v.comment?" · comment":""}</li>`:""}).join("");
+  $("#main").innerHTML=`<section class="block"><h2>All set</h2><p>Press <b>Copy my review</b> and paste it into the Claude chat. Anything you didn't check is left out of the plan. Any choice you skipped uses the Recommended option.</p><ul class="summary">${picked||"<li>Nothing checked yet</li>"}</ul><pre id="out" hidden></pre></section>`}
+ else $("#main").innerHTML=x.blocks.map(block).join("");
+ window.scrollTo(0,0);
+ document.querySelectorAll("#main input[type=checkbox]").forEach(c=>c.onchange=()=>st[c.dataset.b].checks[c.dataset.k]=c.checked);
+ document.querySelectorAll("#main input[type=radio]").forEach(r=>r.onchange=()=>st[r.dataset.b].picks[r.dataset.g]=+r.dataset.o);
+ document.querySelectorAll("#main input[data-f]").forEach(f=>f.oninput=()=>st[f.dataset.b].fields[f.dataset.f]=f.value);
+ document.querySelectorAll("#main textarea[data-c]").forEach(t=>t.oninput=()=>st[t.dataset.b].comment=t.value);}
+$("#back").onclick=()=>{if(i>0){i--;render()}};
+$("#next").onclick=async()=>{if(!STEPS[i].finish){i++;render();return}
+ const text="PLAN REVIEW — "+DATA.title+"\n"+DATA.begin+"\n"+JSON.stringify({version:3,digest:DATA.digest,review:st})+"\n"+DATA.end;
+ const out=$("#out");out.hidden=false;out.textContent=text;try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
+const q=new URLSearchParams(location.search).get("step");if(q)i=+q;
 render();
-})();
-</script>
-</body>
-</html>
+</script></body></html>

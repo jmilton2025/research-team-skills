@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Regression tests for scripts/review_page.py (the one-page plan review)."""
+"""Tests for scripts/review_page.py (step-by-step review page, v3 review format). No browser needed."""
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import sys
@@ -12,122 +11,102 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "scripts" / "review_page.py"
-LAYOUT = SKILL_DIR / "scripts" / "option4_layout.py"
-FIXTURE = SKILL_DIR / "tests" / "fixtures" / "leadership-plan.md"
-BEGIN, END = "-----BEGIN REVIEW-----", "-----END REVIEW-----"
+FIXTURE = SKILL_DIR / "tests" / "fixtures" / "team-plan.md"
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
+import review_page as rp  # noqa: E402
+
+CHOICES = [{"id": "method", "question": "Method", "row": "Method & approach", "affects": ["Method & approach"],
+            "options": [{"label": "Unmoderated test", "detail": "fast", "recommended": True}, {"label": "Moderated sessions", "detail": "deep"}]}]
 
 
-def run(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, *args], capture_output=True, text=True, check=False)
+def full_review(text, choices, tweak=None):
+    _, index = rp.screens(text, choices)
+    review = {}
+    for bid, info in index.items():
+        entry = {"checks": {}, "picks": {}, "fields": {}, "comment": ""}
+        if info["kind"] == "row":
+            entry["checks"] = {str(i): True for i in range(len(info["lines"]))}
+        if info["kind"] == "timeline":
+            entry["checks"] = {str(i): True for i in range(4)}
+        review[bid] = entry
+    if tweak:
+        tweak(review)
+    return f"PLAN REVIEW\n{rp.BEGIN}\n" + json.dumps({"version": 3, "digest": rp.digest(text, choices), "review": review}) + f"\n{rp.END}\n"
 
 
-def review_text(payload: dict) -> str:
-    return f"PLAN REVIEW — test\n{BEGIN}\n{json.dumps(payload)}\n{END}\n"
-
-
-class ReviewPageTests(unittest.TestCase):
-    def setUp(self) -> None:
+class ReviewPageTest(unittest.TestCase):
+    def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.digest = hashlib.sha256(FIXTURE.read_text(encoding="utf-8").encode()).hexdigest()[:16]
-        self.complete = {"version": 2, "approvedSections": ["s1", "s2", "s3"],
-                         "digest": self.digest, "choices": {}, "rows": {}, "unreviewed": []}
+        self.text = FIXTURE.read_text()
+        (self.tmp / "choices.json").write_text(json.dumps(CHOICES))
 
-    def test_build_is_self_contained(self) -> None:
-        out = self.tmp / "review.html"
-        choices = self.tmp / "choices.json"
-        choices.write_text(json.dumps([{"id": "method", "question": "Method direction", "options": [
-            {"label": "A", "detail": "lean", "recommended": True}, {"label": "B"}]}]), encoding="utf-8")
-        result = run(str(SCRIPT), "build", str(FIXTURE), str(out), "--choices", str(choices))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        page = out.read_text(encoding="utf-8")
-        for needle in ("Copy my review", "Section 1 — Context & Foundation", "Section 2 — Research Design",
-                       "Section 3 — Outputs", "Leadership timeline", "Method direction"):
-            self.assertIn(needle, page)
-        for forbidden in ("<script src=", "<link ", "https://fonts", "fetch("):
-            self.assertNotIn(forbidden, page)
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True)
 
-    def test_more_than_four_options_rejected(self) -> None:
-        choices = self.tmp / "choices.json"
-        choices.write_text(json.dumps([{"id": "x", "question": "q", "options": [{"label": str(i)} for i in range(5)]}]))
-        result = run(str(SCRIPT), "build", str(FIXTURE), str(self.tmp / "r.html"), "--choices", str(choices))
-        self.assertNotEqual(result.returncode, 0)
+    def test_build_is_self_contained_and_starts_with_business_context(self):
+        r = self.cli("build", FIXTURE, self.tmp / "r.html", "--choices", self.tmp / "choices.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page = (self.tmp / "r.html").read_text()
+        self.assertNotIn("__DATA__", page)
+        self.assertNotIn("<script src", page)
+        data = json.loads(page.split("const DATA=", 1)[1].split(";\n", 1)[0])
+        first = data["steps"][0]["blocks"][0]
+        self.assertEqual(first["h"], "Business context")
+        self.assertEqual([b["h"] for b in data["steps"][0]["blocks"]][1:], ["Motivation for research", "Prior insights", "Hypotheses"])
+        self.assertEqual(len([s for s in data["steps"] if not s.get("finish")]), 6)
 
-    def test_apply_round_trip_passes_layout_checks(self) -> None:
-        review = self.tmp / "review.txt"
-        review.write_text(review_text({
-            **self.complete,
-            "rows": {
-                "row:Objectives": {"status": "edit", "text": "- **Objective one.** Edited.\n- **Objective two.** Kept."},
-                "row:Measures & analysis": {"status": "remove"},
-                "row:Hypotheses": {"comment": "check H2"},
-                "timeline": {"status": "edit", "text": "Week 1: Setup & rubric | Confirm the rubric.\n"
-                             "Weeks 2–3: Calibration | Score the set.\nWeek 4: Blind validation | Validate.\n"
-                             "Week 4: Decision readout | Decide."},
-            },
-            "unreviewed": [],
-        }), encoding="utf-8")
-        approved = self.tmp / "APPROVED.md"
-        result = run(str(SCRIPT), "apply", str(FIXTURE), str(review), str(approved))
-        self.assertEqual(result.returncode, 0, result.stderr)
-        for line in ("EDITED: Objectives", "REMOVED: Measures & analysis", "EDITED: Leadership milestones",
-                     "COMMENT: Hypotheses: check H2"):
-            self.assertIn(line, result.stdout)
-        text = approved.read_text(encoding="utf-8")
-        self.assertIn("| **Objectives** | - **Objective one.** Edited.<br>- **Objective two.** Kept. |", text)
-        self.assertNotIn("Measures & analysis", text)
-        self.assertIn("TEST ARTIFACT", text)
-        manifest = run(str(LAYOUT), "manifest", str(approved), str(self.tmp / "manifest.json"))
-        self.assertEqual(manifest.returncode, 0, manifest.stderr + manifest.stdout)
+    def test_recommended_only_on_choices(self):
+        data, _ = rp.screens(self.text, rp.read_choices(str(self.tmp / "choices.json")))
+        checks = [b for s in data["steps"] for b in s.get("blocks", []) if b["type"] == "check"]
+        self.assertTrue(checks)
+        self.assertFalse(any("Recommended" in json.dumps(b) for b in checks))
 
-    def test_rejects_review_from_another_draft(self) -> None:
-        review = self.tmp / "review.txt"
-        review.write_text(review_text({"digest": "0" * 16, "rows": {}}), encoding="utf-8")
-        result = run(str(SCRIPT), "apply", str(FIXTURE), str(review), str(self.tmp / "A.md"))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("different draft", result.stderr)
+    def test_apply_keeps_only_checked_and_reports(self):
+        choices = rp.read_choices(str(self.tmp / "choices.json"))
+        def tweak(rv):
+            rv["row:Background:1"]["checks"]["2"] = False          # drop Evidence gap
+            rv["choice:method"]["picks"] = {"0": 1}                # non-recommended pick
+            rv["row:Objectives:0"]["comment"] = "Shorten objective 2"
+            rv["raci"]["fields"] = {"Responsible": "Example Researcher (UX Research)", "Accountable": "Example Owner (Product)",
+                                    "Consulted": "Example Engineer (Engineering)", "Informed": "Example Lead (Research)"}
+        (self.tmp / "review.txt").write_text(full_review(self.text, choices, tweak))
+        r = self.cli("apply", FIXTURE, self.tmp / "review.txt", self.tmp / "APPROVED.md", "--choices", self.tmp / "choices.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = (self.tmp / "APPROVED.md").read_text()
+        self.assertNotIn("Evidence gap", out)
+        self.assertIn("**Informed:** Example Lead (Research)", out)
+        self.assertIn("REDRAFT: method = Moderated sessions", r.stdout)
+        self.assertIn("COMMENT: Objectives: Shorten objective 2", r.stdout)
+        self.assertIn("LEFT OUT: Background", r.stdout)
 
-    def test_required_row_cannot_be_removed(self) -> None:
-        review = self.tmp / "review.txt"
-        review.write_text(review_text({**self.complete, "rows": {"row:Background": {"status": "remove"}}}))
-        result = run(str(SCRIPT), "apply", str(FIXTURE), str(review), str(self.tmp / "A.md"))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("required row", result.stderr)
+    def test_required_row_with_nothing_checked_is_flagged_and_kept(self):
+        choices = rp.read_choices(str(self.tmp / "choices.json"))
+        def tweak(rv):
+            rv["row:Objectives:0"]["checks"] = {}
+        (self.tmp / "review.txt").write_text(full_review(self.text, choices, tweak))
+        r = self.cli("apply", FIXTURE, self.tmp / "review.txt", self.tmp / "APPROVED.md", "--choices", self.tmp / "choices.json")
+        self.assertIn("RULE: Objectives is required", r.stdout)
+        self.assertIn("Establish whether customers notice", (self.tmp / "APPROVED.md").read_text())
 
-    def test_incomplete_or_old_review_never_writes_approved_file(self) -> None:
-        for delta in ({"approvedSections": ["s1"]}, {"unreviewed": ["Objectives"]}, {"version": 1},
-                      {"rows": {"row:Objectives": {"status": "edit", "text": "- "}}}):
-            with self.subTest(delta=delta):
-                review = self.tmp / "review.txt"
-                out = self.tmp / "not-approved.md"
-                review.write_text(review_text({**self.complete, **delta}))
-                result = run(str(SCRIPT), "apply", str(FIXTURE), str(review), str(out))
-                self.assertNotEqual(result.returncode, 0)
-                self.assertFalse(out.exists())
+    def test_rejects_review_from_another_draft(self):
+        choices = rp.read_choices(str(self.tmp / "choices.json"))
+        (self.tmp / "review.txt").write_text(full_review(self.text + "\n", choices))
+        r = self.cli("apply", FIXTURE, self.tmp / "review.txt", self.tmp / "APPROVED.md", "--choices", self.tmp / "choices.json")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("different draft", r.stderr)
+        self.assertFalse((self.tmp / "APPROVED.md").exists())
 
-    def test_choices_bound_to_draft_and_validated_before_apply(self) -> None:
-        import re
-        choices = self.tmp / 'choices.json'
-        opts = [{'id':'method', 'question':'Which method?', 'affects':['Method & approach'],
-                 'options':[{'label':'Interviews'},{'label':'Diary'}]}]
-        choices.write_text(json.dumps(opts))
-        out = self.tmp / 'review.html'
-        self.assertEqual(run(str(SCRIPT), 'build', str(FIXTURE), str(out), '--choices', str(choices)).returncode, 0)
-        page_data = json.loads(re.search(r'<script\b[^>]*id="data"[^>]*>(.*?)</script>', out.read_text(), re.S).group(1))
-        review = self.tmp / 'review.txt'; approved = self.tmp / 'approved.md'
-        def apply(option):
-            review.write_text(review_text({**self.complete, 'digest':page_data['digest'], 'choices':{'method':option}}))
-            return run(str(SCRIPT), 'apply', str(FIXTURE), str(review), str(approved), '--choices', str(choices))
-        self.assertIn('CHOICE: method = Diary', apply('Diary').stdout)
-        self.assertNotEqual(apply('Unknown').returncode, 0)
-        opts[0]['question'] = 'Revised question'; choices.write_text(json.dumps(opts))
-        self.assertIn('different draft', apply('Diary').stderr)
+    def test_truncated_paste_is_reported(self):
+        (self.tmp / "review.txt").write_text(f"{rp.BEGIN}\n{{}}")
+        r = self.cli("apply", FIXTURE, self.tmp / "review.txt", self.tmp / "APPROVED.md", "--choices", self.tmp / "choices.json")
+        self.assertIn("Missing review boundary", r.stderr)
 
-    def test_truncated_paste_is_reported(self) -> None:
-        review = self.tmp / "review.txt"
-        review.write_text(f"{BEGIN}\n{{\"digest\": \"{self.digest}\", \"rows\": {{\n", encoding="utf-8")
-        result = run(str(SCRIPT), "apply", str(FIXTURE), str(review), str(self.tmp / "A.md"))
-        self.assertNotEqual(result.returncode, 0)
+    def test_choice_needs_exactly_one_recommended(self):
+        bad = [dict(CHOICES[0], options=[{"label": "A"}, {"label": "B"}])]
+        (self.tmp / "bad.json").write_text(json.dumps(bad))
+        r = self.cli("build", FIXTURE, self.tmp / "r.html", "--choices", self.tmp / "bad.json")
+        self.assertIn("exactly one recommended", r.stderr)
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=1)
+    unittest.main()
