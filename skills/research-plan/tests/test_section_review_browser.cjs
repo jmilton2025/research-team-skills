@@ -13,27 +13,38 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 const skill = path.resolve(process.env.SKILL_DIR || path.join(__dirname, '..'));
-const fixture = path.join(__dirname, 'fixtures', 'team-plan.md');
+const fixtureSource = path.join(__dirname, 'fixtures', 'team-plan.md');
 const py = process.env.PYTHON || 'python3';
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'review-v3-'));
+const fixture = path.join(work, 'draft.md');
+fs.writeFileSync(fixture, fs.readFileSync(fixtureSource, 'utf8').replace(
+  '*To be filled out at the end of the study.*', '**Keep synthetic finding**<br>**Drop synthetic finding**'));
 const page = path.join(work, 'review.html');
 execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixture, page]);
 
 (async () => {
   const browser = await chromium.launch(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : { channel: process.env.PW_CHANNEL || 'chrome' });
-  const tab = await browser.newPage();
+  const tab = await browser.newPage({ offline: true });
   await tab.goto(pathToFileURL(page).href);
   assert.equal(await tab.locator('section.block h2').first().innerText().then(t => t.split('(')[0].trim()), 'Business context');
   assert.equal(await tab.locator('input[type=checkbox]:checked').count(), 0, 'Every checkbox starts unchecked');
   await tab.locator('input[type=checkbox]').first().check();                 // keep "What the feature is"
   await tab.locator('textarea').first().fill('Tighten this line.');
-  for (let i = 0; i < 6; i++) await tab.locator('#next').click();
+  for (let i = 0; i < 4; i++) await tab.locator('#next').click();
+  const keepFinding = tab.getByRole('checkbox', { name: 'Keep synthetic finding' });
+  assert.equal(await keepFinding.isChecked(), false);
+  await keepFinding.check();
+  assert.equal(await tab.getByRole('checkbox', { name: 'Drop synthetic finding' }).isChecked(), false);
+  await tab.locator('#next').click();
+  await tab.locator('#next').click();
   await tab.locator('#next').click();                                         // Copy my review
   const text = await tab.locator('#out').innerText();
   fs.writeFileSync(path.join(work, 'review.txt'), text);
   const out = execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'apply', fixture, path.join(work, 'review.txt'), path.join(work, 'APPROVED.md')]).toString();
   const approved = fs.readFileSync(path.join(work, 'APPROVED.md'), 'utf8');
   assert.match(approved, /What the feature is/);
+  assert.match(approved, /Keep synthetic finding/);
+  assert.doesNotMatch(approved, /Drop synthetic finding/);
   assert.doesNotMatch(approved.split('# Research Timeline')[0], /Participants missed an icon-only control/);
   assert.match(out, /COMMENT: Background: Tighten this line\./);
   await browser.close();

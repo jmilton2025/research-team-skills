@@ -2,6 +2,7 @@
 """Regression tests for the Codex review of PR #4 (review page findings 1-4). Synthetic data only."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -73,15 +74,83 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn('href="https://example.com/a"', tl.inline("[ok](https://example.com/a)"))
 
     # Finding 2 — nothing unseen becomes approved
-    def test_every_substantive_row_is_on_the_page_or_reported(self):
-        data, _ = rp.screens(FIXTURE, CHOICES)
-        shown = json.dumps(data)
-        for label in ("What does success look like?", "Next steps", "Additional UXR docs", "Resources from XFN"):
-            self.assertIn(label, shown)
-        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
+    def test_every_overview_row_except_standard_findings_is_reviewed_or_flagged(self):
+        data, index = rp.screens(FIXTURE, CHOICES)
+        shown = {item["label"] for item in index.values() if item["kind"] == "row"}
+        expected = {row["label"] for row in tl.parse(FIXTURE)["rows"]} - {"TL;DR Summary of findings"}
+        self.assertEqual(shown | set(data["off_page"]), expected)
+        self.assertEqual(set(data["off_page"]), {"Topic", "What decisions will be made with this research?"})
+        self.assertNotIn("To be filled out at the end of the study.", json.dumps(data))
+        result = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for row in data["off_page"]:
+            self.assertIn(f"NOT ON PAGE: {row}", result.stdout)
+        self.assertIn("*To be filled out at the end of the study.*", (self.tmp / "APPROVED.md").read_text())
+
+    def test_nonstandard_findings_require_positive_selection(self):
+        standard = "*To be filled out at the end of the study.*"
+        for value in ("**Example conclusion**", standard + "<br>**Example conclusion**",
+                      "To be filled out at the end of the study.", standard + "<br>"):
+            with self.subTest(value=value):
+                draft = FIXTURE.replace(standard, value)
+                data, index = rp.screens(draft, CHOICES)
+                bid = "row:TL;DR Summary of findings:0"
+                self.assertIn(bid, index)
+                if "Example conclusion" in value:
+                    self.assertIn("Example conclusion", json.dumps(data["steps"]))
+                r = self.apply(draft, review_text(draft, CHOICES))
+                self.assertEqual(r.returncode, 0, r.stderr)
+                rows = tl.parse((self.tmp / "APPROVED.md").read_text())["rows"]
+                self.assertEqual(next(x["lines"] for x in rows if x["label"] == "TL;DR Summary of findings"), tl.cell_lines(value))
+                r = self.apply(draft, review_text(draft, CHOICES, lambda rv: rv[bid].update(checks={})))
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("| **TL;DR Summary of findings** | [TBD — fill in] |", (self.tmp / "APPROVED.md").read_text())
+
+    def test_duplicate_findings_rejected_before_build_and_apply(self):
+        std = next(line for line in FIXTURE.splitlines() if "**TL;DR Summary of findings**" in line)
+        changed = "| **TL;DR Summary of findings** | Example conclusion |"
+        for pair in ((std, std), (std, changed), (changed, std)):
+            draft = FIXTURE.replace(std, "\n".join(pair))
+            with self.subTest(pair=pair):
+                with self.assertRaisesRegex(rp.ReviewError, "Duplicate overview row"):
+                    rp.screens(draft, CHOICES)
+                pasted = review_text(FIXTURE, CHOICES).replace(rp.digest(FIXTURE, CHOICES), rp.digest(draft, CHOICES))
+                result = self.apply(draft, pasted)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse((self.tmp / "APPROVED.md").exists())
+
+    def test_old_review_or_missing_row_answer_cannot_approve(self):
+        choices_bytes = json.dumps(CHOICES, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        old_digest = hashlib.sha256((FIXTURE + "\0" + choices_bytes).encode()).hexdigest()[:16]
+        current = review_text(FIXTURE, CHOICES)
+        old = current.replace(rp.digest(FIXTURE, CHOICES), old_digest)
+        incomplete = review_text(FIXTURE, CHOICES, lambda answers: answers.pop("row:Objectives:0"))
+        for pasted in (old, incomplete):
+            r = self.apply(FIXTURE, pasted)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertFalse((self.tmp / "APPROVED.md").exists())
+
+    def test_custom_overview_row_keeps_only_checked_content(self):
+        draft = FIXTURE.replace("| **APPENDIX**", "| **Other details** | **Sample note**<br>Second note |\n| **APPENDIX**")
+        r = self.apply(draft, review_text(draft, CHOICES, lambda rv: rv["row:Other details:0"].update(checks={"1": True})))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("NOT ON PAGE: Topic", r.stdout)
-        self.assertIn("NOT ON PAGE: What decisions will be made with this research?", r.stdout)
+        self.assertIn("| **Other details** | Second note |", (self.tmp / "APPROVED.md").read_text())
+
+    def test_empty_appendix_rows_keep_standard_required_placeholder_through_verify(self):
+        def drop(rv):
+            for label in tl.APPENDIX_ROWS:
+                rv[f"row:{label}:0"]["checks"] = {}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, drop))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        approved = (self.tmp / "APPROVED.md").read_text()
+        for label in tl.APPENDIX_ROWS:
+            self.assertIn(f"| **{label}** | [TBD — fill in] |", approved)
+        self.assertEqual(tl.lint(approved)[0], [])
+        from test_layout_regressions import PEOPLE, good_doc, para, text
+        doc = good_doc()
+        for row in doc["body"]["content"][-1]["table"]["tableRows"][1:]:
+            row["tableCells"][1]["content"] = [para(text("[TBD — fill in]\n"))]
+        self.assertEqual(tl.verify(doc, approved, PEOPLE), [])
 
     def test_timeline_choice_keeps_milestones_visible(self):
         ch = CHOICES + [{"id": "timeline", "question": "Timeline", "row": "Timeline", "options": [{"label": "3 weeks", "recommended": True}, {"label": "2 weeks"}]}]

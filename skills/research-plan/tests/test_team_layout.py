@@ -64,11 +64,15 @@ class TeamLayoutTest(unittest.TestCase):
         self.assertEqual(phases[2][1], {2, 3})
 
     def test_chip_requests_replace_names_and_google_links_only(self):
-        hl = {"backgroundColor": {"color": {"rgbColor": {"red": 0.9}}}}
-        name = run("Example Owner"); name["paragraph"]["elements"][0]["textRun"]["textStyle"].update(hl)
-        doc_link = run("Example study", url="https://docs.google.com/document/d/x"); doc_link["paragraph"]["elements"][0]["textRun"]["textStyle"].update(hl)
-        unknown = run("Someone Else"); unknown["paragraph"]["elements"][0]["textRun"]["textStyle"].update(hl)
-        reqs, missing = tl.chip_requests({"body": {"content": [name, doc_link, unknown]}}, {"Example Owner": "owner@example.com"})
+        name = run("Consulted: Example Owner, Someone Else, [TBD — fill in]\n")
+        url = "https://docs.google.com/document/d/x"
+        part = {"startIndex": 200, "endIndex": 204, "textRun": {"content": "File", "textStyle": {"link": {"url": url}}}}
+        end = {"startIndex": 204, "endIndex": 206, "textRun": {"content": "!\n", "textStyle": {"link": {"url": url}}}}
+        file = {"paragraph": {"elements": [part, end]}}
+        appendix = table([[[run("Appendix")]], [[run("Additional UXR docs")], [file]]])
+        other = table([[[run("Unrelated")], [run("Cited source", url=url)]]])
+        reqs, missing = tl.chip_requests({"body": {"content": [name, other, other, appendix]}}, {"Example Owner": "owner@example.com"})
+        self.assertEqual(reqs[0]["deleteContentRange"]["range"], {"startIndex": 200, "endIndex": 205})
         kinds = [next(iter(r)) for r in reqs]
         self.assertEqual(kinds.count("insertPerson"), 1)
         self.assertEqual(kinds.count("insertRichLink"), 1)

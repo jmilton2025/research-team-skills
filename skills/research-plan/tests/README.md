@@ -137,4 +137,3 @@ New runs build the Doc with `scripts/team_layout.py` (`lint`, `html`, `publish`,
 - `node tests/test_section_review_browser.cjs` — optional real-browser click-through (needs Node, Playwright and Chrome; researchers don't).
 
 `scripts/option4_layout.py` and `tests/test_option4_layout.py` stay as the legacy Option 4 builder and its tests; SKILL.md no longer uses them.
-

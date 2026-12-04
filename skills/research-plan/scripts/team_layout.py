@@ -9,13 +9,14 @@ bundled here: no personal template, reference Doc, or local script is required.
   team_layout.py lint APPROVED.md                 # layout failures, content-rule flags, quotes to confirm
   team_layout.py html APPROVED.md plan.html       # the import-ready HTML
   team_layout.py publish plan.html --name "Title" --folder FOLDER_ID --people people.json [--gws PATH]
-  team_layout.py verify final-doc.json APPROVED.md
+  team_layout.py verify final-doc.json APPROVED.md --people people.json
 
 `publish` imports the HTML into the confirmed Drive folder, sets landscape pages, fixed column
 widths and cell padding, clears stray highlight on divider lines, then replaces RACI names with
 people chips (needs each person's work email in people.json) and Google file links in the
 Appendix with file chips. It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
-the structure, chips, and that every Appendix item is clickable.
+the approved contents, role-specific identities, timeline bars and Appendix link types. Use the same
+people.json for publish and verify; an unresolved confirmed name is not a successful verification.
 """
 from __future__ import annotations
 
@@ -27,6 +28,9 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
+from html.parser import HTMLParser
+from itertools import groupby
 from pathlib import Path
 
 OVERVIEW, TIMELINE = "# Project Plan Overview", "# Research Timeline"
@@ -44,6 +48,11 @@ GWS_FALLBACK = Path.home() / ".config" / "gohan" / "bin" / "gws"
 PAGE_W, PAGE_H, MARGIN = 792, 612, 54          # landscape letter, 0.75in margins
 OVERVIEW_COLS, TIMELINE_LABEL_COL = [150, 534], 160
 GREEN, GRAY, LIGHT_GREEN, CHIP = "#003D29", "#D9D9D9", "#D9EAD3", "#E8EAED"
+
+RACI_ROLES = ("Responsible", "Accountable", "Consulted", "Informed")
+ROLE = re.compile(r"^(Responsible|Accountable|Consulted|Informed):\s*(.*)$", re.S)
+LIST_PREFIX = re.compile(r"^(?:-|\d+\.)\s+")
+FILE_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 
 
 class LayoutError(ValueError):
@@ -126,13 +135,20 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
     if not p["title"]:
         failures.append("Missing title line ('# …')")
     roles = [plain(r).split(":")[0] for r in p["raci"]]
-    if roles != ["Responsible", "Accountable", "Consulted", "Informed"]:
+    if tuple(roles) != RACI_ROLES:
         failures.append("RACI must list Responsible, Accountable, Consulted, Informed in that order")
+    for line in p["raci"]:
+        try:
+            raci_parts(line)
+        except LayoutError as exc:
+            failures.append(str(exc))
     if p["banner"] and p["banner"] not in BANNERS:
         failures.append("Unrecognized warning banner; use the TEST ARTIFACT or TEST RUN line exactly")
     if len(p["milestones"]) != 4:
         failures.append(f"Research Timeline needs 4 phases; found {len(p['milestones'])}")
     for m in p["milestones"]:
+        if not m["text"].strip():
+            failures.append("Each timeline phase needs an approved milestone sentence")
         if not TIMING.match(m["label"]):
             failures.append(f"Timeline label must start with its timing, e.g. 'Week 1: Setup & launch': {m['label']!r}")
     rows = {r["label"]: r for r in p["rows"]}
@@ -155,9 +171,12 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
         if label in rows and any("**" in l for l in items(rows[label])):
             flags.append(f"{label}: no bold inside this row (team template style); underline a lead-in instead.")
     for label in APPENDIX_ROWS:
-        for l in items(rows.get(label, {"lines": []})):
-            if not re.search(r"\[[^\]]+\]\(https?://", l) and not plain(l).lstrip("- ").upper().startswith("TBD"):
-                failures.append(f"{label}: every item must be a link, or start with 'TBD': {plain(l)[:80]!r}")
+        if label in rows and not rows[label]["lines"]:
+            failures.append(f"{label}: use a TBD placeholder when there are no links")
+        for line in rows.get(label, {"lines": []})["lines"]:
+            value = LIST_PREFIX.sub("", line)
+            if not FILE_LINK.search(value) and not is_tbd(approved_text(value)):
+                failures.append(f"{label}: every item must be a link or a TBD placeholder: {plain(value)[:80]!r}")
     for r in p["rows"]:
         for l in r["lines"]:
             for mt in QUOTE.finditer(l):
@@ -170,7 +189,7 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
 def inline(text: str) -> str:
     out = H.escape(text, quote=False)
     out = out.replace("&lt;u&gt;", "<u>").replace("&lt;/u&gt;", "</u>")
-    out = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: f'<a href="{H.escape(m[2])}">{m[1]}</a>', out)
+    out = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", lambda m: f'<a href="{H.escape(H.unescape(m[2]))}">{m[1]}</a>', out)
     out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out)
     out = re.sub(r"(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?![*\w])", r"<i>\1</i>", out)
     return out
@@ -181,28 +200,40 @@ def google_file(url: str) -> bool:
 
 
 def appendix_item(text: str) -> str:
-    m = re.fullmatch(r"\[([^\]]+)\]\((https?://[^)\s]+)\)\.?", text.strip())
+    m = FILE_LINK.fullmatch(text.strip().removesuffix("."))
     if m and google_file(m[2]):
-        return f'<span class="chip"><a class="lk" href="{H.escape(m[2])}">{H.escape(m[1])}</a></span>'
+        return f'<span class="chip"><a class="lk" href="{H.escape(m[2])}">{inline(m[1])}</a></span>'
     if m:
-        return f'<a class="ext" href="{H.escape(m[2])}">{H.escape(m[1])}</a>'
+        return f'<a class="ext" href="{H.escape(m[2])}">{inline(m[1])}</a>'
     return inline(text)
 
 
+def is_tbd(text: str) -> bool:
+    return bool(re.match(r"^TBD\b", text, re.I) or re.fullmatch(r"\[TBD(?:\s*[-—–:]\s*[^\[\]]+)?\]", text, re.I))
+
+
+def raci_parts(line: str) -> tuple[str, list[tuple[str, str]]]:
+    """A role contains comma-separated entries with optional parenthesized team labels."""
+    match = ROLE.fullmatch(re.sub(r"^\*\*(\w+:)\*\*", r"\1", line).strip())
+    if not match:
+        raise LayoutError("Unrecognized RACI role; use a role label followed by a colon")
+    entries = []
+    for item in re.split(r",(?![^()]*\))", match[2]):
+        entry = re.fullmatch(r"([^()]+?)(?:\s*\(([^()]*)\))?", item.strip())
+        if not entry or not entry[1].strip():
+            raise LayoutError(f"RACI {match[1]}: use a person or [TBD — fill in] in each entry")
+        entries.append((entry[1].strip(), f" ({entry[2]})" if entry[2] is not None else ""))
+    return match[1], entries
+
+
 def raci_line(text: str) -> str:
-    m = re.match(r"\*\*(.+?):\*\*\s*(.*)$", text)
-    if not m:
-        return inline(text)
-    role, rest = m[1], m[2]
-    if "TBD" in rest or not rest.strip():
-        return f"<b>{H.escape(role)}:</b> {inline(rest)}"
-    parts = []
-    for names, team in re.findall(r"([^()]+?)(?:\s*\(([^)]*)\))?(?:,\s*|$)", rest):
-        if not names.strip():
-            continue
-        chips = ", ".join(f'<span class="chip">{H.escape(n.strip())}</span>' for n in names.split(",") if n.strip())
-        parts.append(chips + (f" ({H.escape(team)})" if team else ""))
-    return f"<b>{H.escape(role)}:</b> " + ", ".join(parts)
+    role, entries = raci_parts(text)
+    def item(name, team):
+        label = H.escape(name)
+        if not is_tbd(name):
+            label = f'<span class="chip">{label}</span>'
+        return label + H.escape(team)
+    return f"<b>{role}:</b> " + ", ".join(item(*entry) for entry in entries)
 
 
 def cell_html(row: dict) -> str:
@@ -228,7 +259,7 @@ def cell_html(row: dict) -> str:
             else:
                 if mode:
                     out.append(f"</{mode}>"); mode = None
-                out.append(f"<p>{inline(line)}</p>")
+                out.append(f"<p>{appendix_item(line) if is_appendix else inline(line)}</p>")
         first = False
     if mode:
         out.append(f"</{mode}>")
@@ -256,6 +287,8 @@ def weeks(milestones: list[dict]) -> tuple[str, list[int], list[tuple[str, set[i
             raise LayoutError(f"Timeline label must start with its timing: {m['label']!r}")
         unit = g[1].rstrip("s")
         span = set(range(int(g[2]), int(g[3] or g[2]) + 1))
+        if not span:
+            raise LayoutError("Timeline period range must not run backwards")
         columns |= span
         phases.append((f"Phase {k}: {g[4]}", span, m["text"]))
     return unit, sorted(columns), phases
@@ -295,9 +328,11 @@ def to_html(markdown: str) -> str:
 
 
 def resolve_gws(explicit: str | None) -> str:
-    for c in ([explicit] if explicit else []) + [shutil.which("gws"), str(GWS_FALLBACK)]:
-        if c and Path(c).expanduser().is_file():
-            return str(Path(c).expanduser())
+    for c in ([explicit] if explicit is not None else [shutil.which("gws"), str(GWS_FALLBACK)]):
+        if c:
+            path = Path(c).expanduser().absolute()  # preserve a symlink launcher’s invocation name
+            if path.is_file() and os.access(path, os.X_OK):
+                return str(path)
     raise LayoutError("gws not found on PATH or at ~/.config/gohan/bin/gws; pass --gws PATH")
 
 
@@ -342,27 +377,67 @@ def walk_runs(content: list):
         if "paragraph" in e:
             for x in e["paragraph"]["elements"]:
                 yield e, x
+        if "tableOfContents" in e:
+            yield from walk_runs(e["tableOfContents"].get("content", []))
         if "table" in e:
             for row in e["table"]["tableRows"]:
                 for cell in row["tableCells"]:
                     yield from walk_runs(cell["content"])
 
 
+def valid_email(value) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value.strip()))
+
+
+def utf16_len(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
 def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[str]]:
+    """Replace names only in RACI paragraphs, and Google links only in Appendix value cells."""
     ops, missing = [], []
-    for _, x in walk_runs(doc["body"]["content"]):
-        tr = x.get("textRun")
-        if not tr or not tr.get("textStyle", {}).get("backgroundColor", {}).get("color"):
+    content = doc["body"]["content"]
+    for e in content:
+        if "table" in e:
+            break
+        els = e.get("paragraph", {}).get("elements", [])
+        if not els or any("textRun" not in x for x in els):
             continue
-        txt, url = tr["content"], tr["textStyle"].get("link", {}).get("url", "")
-        if url and google_file(url):
-            ops.append((x["startIndex"], x["endIndex"], {"insertRichLink": {"richLinkProperties": {"uri": url}}}))
-        elif not url and txt.strip() and "TEST" not in txt:
-            email = people.get(txt.strip())
-            if email:
-                ops.append((x["startIndex"], x["endIndex"], {"insertPerson": {"personProperties": {"email": email}}}))
-            else:
-                missing.append(txt.strip())
+        words = native_text(els)
+        if not ROLE.fullmatch(words.strip()):
+            continue
+        _, entries = raci_parts(words)
+        cursor = words.index(":") + 1
+        for name, team in entries:
+            pos = words.index(name, cursor)
+            cursor = pos + len(name)
+            if team:
+                cursor = words.index(")", cursor) + 1
+            if is_tbd(name):
+                continue
+            if not valid_email(people.get(name)):
+                missing.append(name); continue
+            start = els[0]["startIndex"] + utf16_len(words[:pos])
+            ops.append((start, start + utf16_len(name), {"insertPerson": {"personProperties": {"email": people[name].strip()}}}))
+
+    tables = [e["table"] for e in content if "table" in e]
+    if len(tables) == 3:
+        rows = tables[-1].get("tableRows", [])
+        if rows and rows[0].get("tableCells") and _cell_text(rows[0]["tableCells"][0]) == "Appendix":
+            for row in rows[1:]:
+                cells_ = row.get("tableCells", [])
+                if len(cells_) != 2 or _cell_text(cells_[0]) not in APPENDIX_ROWS:
+                    continue
+                for els in paragraphs(cells_[1]):
+                    for url, group in groupby(els, key=text_link_url):
+                        if not url or not google_file(url):
+                            continue
+                        group = list(group)
+                        # A style split or linked paragraph terminator must not split chips or delete the newline.
+                        length = utf16_len(native_text(group).rstrip("\n"))
+                        if length:
+                            start = group[0]["startIndex"]
+                            ops.append((start, start + length, {"insertRichLink": {"richLinkProperties": {"uri": url}}}))
     reqs = []
     for start, end, ins in sorted(ops, key=lambda o: -o[0]):
         reqs.append({"deleteContentRange": {"range": {"startIndex": start, "endIndex": end}}})
@@ -370,11 +445,46 @@ def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[s
     return reqs, missing
 
 
-def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str) -> dict:
+class RaciPreflight(HTMLParser):
+    """Read the confirmed names from our generated HTML before a Drive create is attempted."""
+    def __init__(self):
+        super().__init__()
+        self.in_list = False
+        self.parts = None
+        self.names = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "ul" and "raci" in dict(attrs).get("class", "").split():
+            self.in_list = True
+        elif self.in_list and tag == "li":
+            self.parts = []
+
+    def handle_data(self, data):
+        if self.parts is not None:
+            self.parts.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "li" and self.parts is not None:
+            _, entries = raci_parts("".join(self.parts))
+            self.names.extend(name for name, _ in entries if not is_tbd(name))
+            self.parts = None
+        if tag == "ul":
+            self.in_list = False
+
+
+def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None) -> dict:
     people = json.loads(Path(people_path).read_text()) if people_path else {}
     source = Path(html_path).expanduser().resolve()
     if not source.is_file():
         raise LayoutError(f"HTML file not found: {source}; nothing was created")
+    binary = resolve_gws(binary)  # resolve against the caller's cwd, before changing directories
+    if not isinstance(people, dict) or any(not valid_email(v) for v in people.values()):
+        raise LayoutError("--people must map confirmed names to work emails")
+    if people_path is not None:
+        preflight = RaciPreflight()
+        preflight.feed(source.read_text(encoding="utf-8")); preflight.close()
+        if any(name not in people for name in preflight.names):
+            raise LayoutError("RACI: --people is missing a work email for a confirmed person; nothing was created")
     # gws uploads only files in its working folder, so run it from the file's own folder: the file
     # uploaded is always the one named here, never a same-named file wherever the caller stands.
     created = gws(binary, "drive", "files", "create", "--upload", source.name, "--upload-content-type", "text/html",
@@ -392,109 +502,194 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
     return {"id": doc_id, "url": created.get("webViewLink"), "chips": len(reqs) // 2, "names_without_email": missing}
 
 
+def norm(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def native_text(elements: list) -> str:
+    # A Docs bullet/ordinal is paragraph metadata. Adjacent styled runs have no implied space.
+    return "".join(x.get("textRun", {}).get("content", "") if "textRun" in x else
+                   "\ufffc" if "person" in x else x.get("richLink", {}).get("richLinkProperties", {}).get("title", "")
+                   for x in elements)
+
+
+def paragraphs(cell: dict):
+    return [e["paragraph"]["elements"] for e in cell.get("content", []) if "paragraph" in e]
+
+
 def _cell_text(cell: dict) -> str:
-    return "".join(x.get("textRun", {}).get("content", "") for e in cell.get("content", [])
-                   for x in e.get("paragraph", {}).get("elements", [])).strip()
-
-
-def _destinations(cell: dict) -> list[str]:
-    out = []
-    for e in cell.get("content", []):
-        for x in e.get("paragraph", {}).get("elements", []):
-            uri = x.get("richLink", {}).get("richLinkProperties", {}).get("uri") or x.get("textRun", {}).get("textStyle", {}).get("link", {}).get("url")
-            if uri:
-                out.append(_norm_url(uri))
-    return out
+    return norm(" ".join(native_text(els) for els in paragraphs(cell)))
 
 
 def _norm_url(url: str) -> str:
-    m = re.search(r"https://(?:docs|drive)\.google\.com/.*?/d/([A-Za-z0-9_-]+)", url)
-    return "gdoc:" + m[1] if m else url.rstrip("/")
+    # Drive can return the same file with an /edit suffix rather than the imported share URL.
+    m = re.match(r"https://(?:docs|drive)\.google\.com/(?:[^?#]*/)?d/([A-Za-z0-9_-]+)(?=[/?#]|$)", url)
+    return "gdoc:" + m[1] if m else url
 
 
-def _green(cell: dict) -> bool:
-    rgb = cell.get("tableCellStyle", {}).get("backgroundColor", {}).get("color", {}).get("rgbColor", {})
-    return bool(rgb) and rgb != {"red": 1, "green": 1, "blue": 1}
+def text_link_url(element: dict):
+    return element.get("textRun", {}).get("textStyle", {}).get("link", {}).get("url")
 
 
-def raci_names(raci_lines: list[str]) -> list[str]:
-    names = []
-    for line in raci_lines:
-        m = re.match(r"\*\*(.+?):\*\*\s*(.*)$", line)
-        if not m or "TBD" in m[2] and not re.sub(r"\[TBD[^\]]*\]", "", m[2]).strip(" ,"):
+def destinations(els: list) -> list[tuple[str, str]]:
+    links, previous = [], None
+    for x in els:
+        if "richLink" in x:
+            links.append(("chip", _norm_url(x["richLink"]["richLinkProperties"]["uri"])))
+            previous = None
+        else:
+            uri = text_link_url(x)
+            if uri and uri != previous:
+                links.append(("link", _norm_url(uri)))
+            previous = uri
+    return links
+
+
+class VisibleText(HTMLParser):
+    """Read visible text from the renderer's escaped inline markup, not Markdown syntax."""
+    def __init__(self, fragment):
+        super().__init__(); self.parts = []; self.feed(fragment); self.close()
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+
+def approved_text(line: str) -> str:
+    return "".join(VisibleText(inline(line)).parts)
+
+
+def matches_content(cell: dict, lines: list[str]) -> bool:
+    expected = norm(" ".join(approved_text(line) for line in lines))
+    links = [_norm_url(m[2]) for line in lines for m in FILE_LINK.finditer(line)]
+    actual_links = [uri for els in paragraphs(cell) for _, uri in destinations(els)]
+    return _cell_text(cell) == expected and actual_links == links
+
+
+def verify_raci(content, first_table, plan, people, problems):
+    role_entries = [raci_parts(line) for line in plan["raci"]]
+    approved = dict(role_entries)
+    if tuple(role for role, _ in role_entries) != RACI_ROLES:
+        problems.append("RACI: approved plan must specify all four roles in order")
+    roles = []
+    for i, element in enumerate(content):
+        els = element.get("paragraph", {}).get("elements", [])
+        match = ROLE.fullmatch(norm(native_text(els))) if i < first_table else None
+        if not match:
+            if any("person" in x for _, x in walk_runs([element])):
+                problems.append("Person chip outside the RACI role paragraphs")
             continue
-        rest = re.sub(r"\[TBD[^\]]*\]", "", m[2])
-        for chunk, _team in re.findall(r"([^()]+?)(?:\s*\(([^)]*)\))?(?:,\s*|$)", rest):
-            names += [n.strip() for n in chunk.split(",") if n.strip()]
-    return names
+        role = match[1]; roles.append(role)
+        entries = approved.get(role, [])
+        expected_text = ", ".join((name if is_tbd(name) else "\ufffc") + team for name, team in entries)
+        chips = [x["person"].get("personProperties", {}) for x in els if "person" in x]
+        names = [name for name, _ in entries if not is_tbd(name)]
+        if people is None:
+            wanted = [norm(name).casefold() for name in names]
+            got = [norm(chip.get("name", "")).casefold() for chip in chips]
+        else:
+            if any(not valid_email(people.get(name)) for name in names):
+                problems.append(f"RACI {role}: --people needs a work email for every confirmed person")
+            wanted = [str(people.get(name, "")).strip().casefold() for name in names]
+            got = [chip.get("email", "").strip().casefold() for chip in chips]
+        if norm(match[2]) != norm(expected_text) or got != wanted:
+            problems.append(f"RACI {role}: people chips, teams or TBD entries differ from the approved role")
+    if tuple(roles) != RACI_ROLES:
+        problems.append("RACI must have exactly one paragraph for each role, in order")
 
 
-def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
-    """Compare the Doc with the approved plan: rows, timeline periods, RACI people, Appendix destinations."""
-    p = parse(markdown); problems = []
-    if round(doc.get("documentStyle", {}).get("pageSize", {}).get("width", {}).get("magnitude", 0)) != PAGE_W:
-        problems.append("Pages are not landscape letter")
-    content = doc["body"]["content"]
-    tables = [e for e in content if "table" in e]
-    if len(tables) != 3:
-        return problems + [f"Expected 3 tables (overview, timeline, appendix); found {len(tables)}"]
-    first_table = content.index(tables[0])
-    # RACI: people chips only in the opening, matching the approved names (or their work emails)
-    opening_people = [x["person"]["personProperties"] for e in content[:first_table]
-                      for x in e.get("paragraph", {}).get("elements", []) if "person" in x]
-    expected = raci_names(p["raci"])
-    if people:
-        want = [people[n].lower() for n in expected if n in people]
-        got = [pp.get("email", "").lower() for pp in opening_people]
-    else:
-        want = [n.lower() for n in expected]
-        got = [pp.get("name", "").lower() for pp in opening_people]
-    if got != want:
-        problems.append(f"RACI people chips don't match the approved plan: expected {want}; found {got}")
-    elsewhere = sum(1 for _, x in walk_runs(content[first_table:]) if "person" in x)
-    if elsewhere:
-        problems.append(f"{elsewhere} person chip(s) outside the RACI")
-    # Overview: every row label in order, with bands
-    want_rows, band = [], ""
-    for r in p["rows"]:
+def verify_overview(table, plan, problems):
+    expected, band = [], ""
+    for r in plan["rows"]:
         if r["band"] == "APPENDIX" or r["label"] == "Timeline":
             continue
         if r["band"] and r["band"] != band:
-            band = r["band"]; want_rows.append(BANDS[band])
-        want_rows.append(r["label"])
-    got_rows = [_cell_text(row["tableCells"][0]) for row in tables[0]["table"]["tableRows"]]
-    if got_rows != want_rows:
-        problems.append(f"Overview rows don't match the approved plan: expected {want_rows}; found {got_rows}")
-    # Timeline: header, phase names, and which periods are green
-    unit, cols, phases = weeks(p["milestones"])
-    trows = tables[1]["table"]["tableRows"]
-    header = [_cell_text(c) for c in trows[0]["tableCells"]]
-    if header != ["Phase"] + [f"{unit} {c}" for c in cols]:
-        problems.append(f"Timeline header doesn't match: {header}")
-    if len(trows) - 1 != len(phases):
-        problems.append(f"Timeline has {len(trows) - 1} phase rows; expected {len(phases)}")
-    for k, ((name, span, _), row) in enumerate(zip(phases, trows[1:]), 1):
-        cells_ = row["tableCells"]
-        green = {c for c, cl in zip(cols, cells_[1:]) if _green(cl)}
-        if _cell_text(cells_[0]) != name or green != span:
-            problems.append(f"Timeline row {k}: expected {name!r} in {sorted(span)}; found {_cell_text(cells_[0])!r} in {sorted(green)}")
-    # Appendix: labels, destinations in order, and every item clickable
-    want_app = [r for r in p["rows"] if r["band"] == "APPENDIX"]
-    arows = tables[2]["table"]["tableRows"][1:]
-    if [_cell_text(r["tableCells"][0]) for r in arows] != [r["label"] for r in want_app]:
+            band = r["band"]; expected.append((BANDS[band], None))
+        expected.append((r["label"], [LIST_PREFIX.sub("", line) for line in r["lines"]]))
+    rows = [row.get("tableCells", []) for row in table.get("tableRows", [])]
+    if [_cell_text(c[0]) if c else None for c in rows] != [label for label, _ in expected]:
+        problems.append("Overview rows or bands differ from the approved plan")
+    for (label, lines), cells_ in zip(expected, rows):
+        if lines is None and any(not matches_content(cell, []) for cell in cells_[1:]):
+            problems.append(f"Overview ({label}): unexpected content in section band")
+        elif lines is not None and (len(cells_) != 2 or not matches_content(cells_[1], lines)):
+            problems.append(f"Overview ({label}): contents or links differ from the approved plan")
+
+
+def verify_timeline(table, plan, problems):
+    unit, cols, phases = weeks(plan["milestones"])
+    rows = [r.get("tableCells", []) for r in table.get("tableRows", [])]
+    if not rows or [_cell_text(c) for c in rows[0]] != ["Phase"] + [f"{unit} {c}" for c in cols]:
+        problems.append("Timeline header differs from the approved plan")
+    if len(rows) != len(phases) + 1:
+        problems.append("Timeline phase count differs from the approved plan")
+    target = [int(LIGHT_GREEN[i:i+2], 16) / 255 for i in (1, 3, 5)]
+    for k, ((name, span, sentence), cells_) in enumerate(zip(phases, rows[1:]), 1):
+        if not sentence.strip():
+            problems.append(f"Timeline row {k}: missing approved milestone sentence")
+        if len(cells_) != len(cols) + 1 or _cell_text(cells_[0]) != norm(name):
+            problems.append(f"Timeline row {k}: phase label or period count differs")
+            continue
+        for col, cell in zip(cols, cells_[1:]):
+            rgb = cell.get("tableCellStyle", {}).get("backgroundColor", {}).get("color", {}).get("rgbColor")
+            fill = target if col in span else [1, 1, 1]
+            correct_fill = (rgb is None and col not in span) or (rgb is not None and all(
+                abs(rgb.get(channel, 0) - value) <= 2 / 255 for channel, value in zip(("red", "green", "blue"), fill)))
+            words = [sentence] if col == min(span) else []
+            if not correct_fill or not matches_content(cell, words):
+                problems.append(f"Timeline row {k}, {unit} {col}: milestone contents or bar color differs")
+
+
+def verify_appendix(table, plan, problems):
+    expected = [r for r in plan["rows"] if r["band"] == "APPENDIX"]
+    rows = [r.get("tableCells", []) for r in table.get("tableRows", [])]
+    if (not rows or not rows[0] or _cell_text(rows[0][0]) != "Appendix" or
+        [_cell_text(c[0]) if c else None for c in rows[1:]] != [r["label"] for r in expected]):
         problems.append("Appendix rows don't match the approved plan")
-    for r, row in zip(want_app, arows):
-        want_urls = [_norm_url(u) for l in r["lines"] for u in re.findall(r"\]\((https?://[^)\s]+)\)", l)]
-        if _destinations(row["tableCells"][-1]) != want_urls:
-            problems.append(f"Appendix {r['label']}: destinations don't match the approved links")
-        for e in row["tableCells"][-1]["content"]:
-            para = e.get("paragraph")
-            if not para:
-                continue
-            words = "".join(x.get("textRun", {}).get("content", "") for x in para["elements"]).strip()
-            ok = any("richLink" in x or x.get("textRun", {}).get("textStyle", {}).get("link") for x in para["elements"])
-            if not ok and words and not words.upper().startswith("TBD"):
-                problems.append(f"Appendix item is not clickable: {words[:70]!r}")
+    for row, cells_ in zip(expected, rows[1:]):
+        label = row["label"]
+        expected_items = [LIST_PREFIX.sub("", line) for line in row["lines"]]
+        actual = [els for els in paragraphs(cells_[-1]) if norm(native_text(els)) or destinations(els)] if len(cells_) == 2 else []
+        if not expected_items or len(actual) != len(expected_items):
+            problems.append(f"Appendix {label}: item count differs")
+        for line, els in zip(expected_items, actual):
+            links = destinations(els)
+            # Preserve descriptions around anchors. A native file chip uses Drive's title,
+            # not necessarily the original anchor label, so compare its file identity in place.
+            if FILE_LINK.fullmatch(line.removesuffix(".")):
+                line = line.removesuffix(".")  # standalone link punctuation is not rendered
+            expected_links = [("chip" if google_file(m[2]) else "link", _norm_url(m[2])) for m in FILE_LINK.finditer(line)]
+            if expected_links:
+                marked = FILE_LINK.sub(lambda m: "\ufffc" if google_file(m[2]) else m[0], line)
+                actual_text = "".join("\ufffc" if "richLink" in x else native_text([x]) for x in els)
+                external_labels = [norm(approved_text(m[1])) for m in FILE_LINK.finditer(line) if not google_file(m[2])]
+                linked_text = [norm(native_text(list(g))) for u, g in groupby(els, key=text_link_url) if u]
+                ok = (links == expected_links and external_labels == linked_text
+                      and norm(actual_text) == norm(approved_text(marked)))
+            else:
+                words = norm(approved_text(line))
+                ok = is_tbd(words) and not links and norm(native_text(els)) == words
+            if not ok:
+                problems.append(f"Appendix {label}: item is not clickable as the approved link/chip, or its TBD text differs")
+
+
+def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
+    """Compare the native document with the approved content and identities, not just its labels."""
+    plan = parse(markdown); problems = []
+    if people is not None and not isinstance(people, dict):
+        return ["RACI --people must map each confirmed name to a work email"]
+    if round(doc.get("documentStyle", {}).get("pageSize", {}).get("width", {}).get("magnitude", 0)) != PAGE_W:
+        problems.append("Pages are not landscape letter")
+    content = doc.get("body", {}).get("content", [])
+    tables = [(i, e["table"]) for i, e in enumerate(content) if "table" in e]
+    if len(tables) != 3:
+        return problems + [f"Expected 3 tables (overview, timeline, appendix); found {len(tables)}"]
+    verify_raci(content, tables[0][0], plan, people, problems)
+    for segment in ("headers", "footers", "footnotes"):
+        if any("person" in run for part in doc.get(segment, {}).values() for _, run in walk_runs(part.get("content", []))):
+            problems.append(f"Person chip outside the RACI ({segment})")
+    verify_overview(tables[0][1], plan, problems)
+    verify_timeline(tables[1][1], plan, problems)
+    verify_appendix(tables[2][1], plan, problems)
     return problems
 
 
@@ -519,7 +714,7 @@ def main() -> int:
             Path(a.out).write_text(to_html(Path(a.plan).read_text()), encoding="utf-8")
             print(f"PASS: team-template HTML written -> {a.out}"); return 0
         if a.cmd == "publish":
-            result = publish(a.html, a.name, a.folder, a.people, resolve_gws(a.gws))
+            result = publish(a.html, a.name, a.folder, a.people, a.gws)
             print(json.dumps(result)); return 0
         people = json.loads(Path(a.people).read_text()) if a.people else None
         problems = verify(json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text(), people)
