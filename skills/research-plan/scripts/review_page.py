@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from team_layout import LayoutError, cell_lines, cells, inline, is_subhead, parse, plain  # noqa: E402
+from team_layout import OVERVIEW, REQUIRED, TIMELINE, LayoutError, cell_lines, cells, inline, is_subhead, parse, plain  # noqa: E402
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "section-review.html"
 BEGIN, END = "-----BEGIN REVIEW-----", "-----END REVIEW-----"
@@ -38,12 +38,11 @@ SCREENS = [
     (2, ["Dependencies & guardrails", "Deliverable format", "What does success look like?", "Next steps"]),
     (2, ["Timeline", "Additional UXR docs", "Resources from XFN", "RACI"]),
 ]
-# Rows the researcher asked to keep off the page. apply() reports them as NOT ON PAGE so they are
-# approved in the corrections step, never silently.
-OFF_PAGE_EXEMPT = {"TL;DR Summary of findings"}
+FINDINGS_LABEL = "TL;DR Summary of findings"
+# Topic and the decision have a separate, explicit corrections-step approval.
+CORRECTIONS_ROWS = {"Topic", "What decisions will be made with this research?"}
+STANDARD_FINDINGS = "*To be filled out at the end of the study.*"
 PLACEHOLDER = "[TBD — fill in]"
-from team_layout import REQUIRED as LAYOUT_REQUIRED  # noqa: E402
-REQUIRED = set(LAYOUT_REQUIRED) - {"TL;DR Summary of findings"}   # one definition, shared with lint
 NO_HYPOTHESES = "*No hypotheses confirmed at planning time.*"
 # JSON inside a <script> block: escape the characters that could end the block or the string.
 BS = chr(92)
@@ -78,6 +77,7 @@ def read_choices_list(choices):
 
 
 def digest(text, choices):
+    text = "section-review:findings-content:v1\0" + text  # invalidate pastes from the label-only review
     if choices:
         text += "\0" + json.dumps(choices, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -88,17 +88,21 @@ def row_blocks(row: dict) -> list[dict]:
 
     Each block keeps the positions of its items in the original cell, so a review is applied by
     position, never by matching text (two identical bullets stay two separate choices)."""
-    groups, current = [], {"h": PAGE_LABEL.get(row["label"], row["label"]), "lines": [], "pos": []}
-    for pos, line in enumerate(row["lines"]):
-        if is_subhead(line) and row["label"] == "Background":
-            if current["lines"]:
-                groups.append(current)
-            current = {"h": plain(line), "lines": [], "pos": []}
-        elif not is_subhead(line):
-            current["lines"].append(line); current["pos"].append(pos)
-    if current["lines"]:
-        groups.append(current)
-    return groups
+    label, lines = row["label"], row["lines"]
+    groups = [{"h": PAGE_LABEL.get(label, label), "lines": [], "pos": []}]
+    for pos, line in enumerate(lines):
+        if label == "Background" and is_subhead(line):
+            groups.append({"h": plain(line), "lines": [], "pos": [], "head_pos": pos})
+        else:
+            groups[-1]["lines"].append(line)
+            groups[-1]["pos"].append(pos)
+    for group in groups:
+        if "head_pos" in group and not group["lines"]:
+            # An orphan heading is itself selectable; never attach it to the next group's approval.
+            pos = group.pop("head_pos")
+            group["lines"].append(lines[pos])
+            group["pos"].append(pos)
+    return [g for g in groups if g["lines"]] or groups
 
 
 def item_html(line: str) -> str:
@@ -112,8 +116,31 @@ def raci_fields(p: dict) -> list[tuple[str, str]]:
 def screens(text: str, choices: list) -> tuple[dict, dict]:
     p = parse(text)
     rows = {r["label"]: r for r in p["rows"]}
+    seen = set()
+    for r in p["rows"]:
+        key = r["label"].casefold()
+        if key in seen:
+            raise ReviewError(f"Duplicate overview row: {r['label']} — combine or rename it before review")
+        seen.add(key)
+    # Compare the Markdown cell itself: plain()/cell_lines() discard formatting or empty breaks.
+    source = text.splitlines()
+    start = source.index(OVERVIEW) + 1
+    standard = False
+    for line in source[start:source.index(TIMELINE, start)]:
+        if not line.strip().startswith("|"):
+            continue
+        if not line.rstrip().endswith("|"):
+            raise ReviewError("Overview table rows must end with | before review")
+        pair = cells(line)
+        if pair[0].strip("*").strip() == FINDINGS_LABEL:
+            standard = pair[1:] == [STANDARD_FINDINGS]
+    configured = {label for _, labels in SCREENS for label in labels}
+    off_page = [label for label in rows if label in CORRECTIONS_ROWS]
+    extra = [label for label in rows if label not in configured and label not in off_page and not (label == FINDINGS_LABEL and standard)]
     steps, index = [], {}
-    for section, labels in SCREENS:
+    for step, (section, labels) in enumerate(SCREENS):
+        if step == len(SCREENS) - 2:  # other overview rows, on the Outputs screen before Timeline & team
+            labels = [*labels, *extra]
         blocks = []
         for label in labels:
             for c in [c for c in choices if c["row"] == label]:
@@ -127,25 +154,21 @@ def screens(text: str, choices: list) -> tuple[dict, dict]:
                 blocks.append({"id": "raci", "h": "Team (RACI)", "hint": "(fill in or correct)", "type": "fields",
                                "fields": [[k, v] for k, v in initial.items()]})
                 index["raci"] = {"kind": "raci", "initial": initial, "original": original}
-                continue
             if label == "Timeline":
                 lines = [m["label"] + ": " + m["text"] for m in p["milestones"]]
                 blocks.append({"id": "timeline", "h": "Timeline", "type": "check",
                                "items": [[H.escape(m["label"]) + ": " + inline(m["text"])] for m in p["milestones"]]})
                 index["timeline"] = {"kind": "timeline", "lines": lines}
-                continue
             if label not in rows:
                 continue
             for k, g in enumerate(row_blocks(rows[label])):
                 bid = f"row:{label}:{k}"
                 heading = "Who to recruit" if label == "Sample & evaluators" and any(c["row"] == label for c in choices) else g["h"]
                 blocks.append({"id": bid, "h": heading, "type": "check", "items": [[item_html(l)] for l in g["lines"]]})
-                index[bid] = {"kind": "row", "label": label, "group": k, "lines": g["lines"], "pos": g["pos"]}
+                index[bid] = {"kind": "row", "label": label, "group": k, "lines": g["lines"], "pos": g["pos"], "head_pos": g.get("head_pos")}
         if blocks:
             steps.append({"s": section, "blocks": blocks})
     steps.append({"s": 3, "finish": 1})
-    on_page = {lab for _, labels in SCREENS for lab in labels}
-    off_page = [r["label"] for r in p["rows"] if r["label"] not in on_page and r["label"] not in OFF_PAGE_EXEMPT]
     return {"title": p["title"], "subtitle": p["crumb"] + (" · " + p["updated"] if p["updated"] else ""),
             "sections": SECTIONS, "steps": steps, "off_page": off_page}, index
 
@@ -194,7 +217,8 @@ def apply(text, choices, review_path, output):
     unknown = set(answers) - set(index)
     if unknown:
         raise ReviewError(f"Review names parts outside the draft: {sorted(unknown)}")
-    p = parse(text)
+    if set(index) - set(answers):
+        raise ReviewError("Missing review blocks; reopen the current page and copy the whole review")
     keep_pos: dict[str, set[int]] = {}
     notes, choice_lines, comments = [], [], []
     for bid, info in index.items():
@@ -207,6 +231,8 @@ def apply(text, choices, review_path, output):
             for i, (line, pos) in enumerate(zip(info["lines"], info["pos"])):
                 if i in picks:
                     keep.add(pos)
+                    if info["head_pos"] is not None:
+                        keep.add(info["head_pos"])
                 else:
                     notes.append(f"LEFT OUT: {info['label']}: {plain(line)[:90]}")
         elif info["kind"] == "choice":
@@ -220,29 +246,19 @@ def apply(text, choices, review_path, output):
             if len(checked(a)) != len(info["lines"]):
                 notes.append("RULE: Timeline needs all 4 phases; keep them or tell Claude what to change")
     for label in data["off_page"]:
-        notes.append(f"NOT ON PAGE: {label} — show it in the corrections step for approval")
+        notes.append(f"NOT ON PAGE: {label} — show the entire row in the corrections step for explicit approval")
     lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if not line.strip().startswith("|"):
+    start = lines.index(OVERVIEW) + 1
+    for i in range(start, lines.index(TIMELINE, start)):
+        if not lines[i].strip().startswith("|"):
             continue
-        pair = cells(line)
+        pair = cells(lines[i])
         label = pair[0].strip("*").strip()
         if label not in keep_pos:
             continue
         original = cell_lines(pair[1])
-        rows_by_label = {r["label"]: r for r in p["rows"]}
-        groups = row_blocks(rows_by_label[label])
-        kept_items = keep_pos[label]
-        new = []
-        for pos, l in enumerate(original):
-            if is_subhead(l):
-                # keep a sub-head only when its own group kept at least one item
-                group = next((g for g in groups if g["pos"] and g["pos"][0] > pos), None)
-                if label != "Background" or (group and kept_items & set(group["pos"])):
-                    new.append(l)
-            elif pos in kept_items:
-                new.append(l)
-        if not [x for x in new if not is_subhead(x)]:
+        new = [item for pos, item in enumerate(original) if pos in keep_pos[label]]
+        if not new:
             if label == "Hypotheses":
                 lines[i] = f"| **{label}** | {NO_HYPOTHESES} |"
                 notes.append("RULE: Hypotheses — nothing kept; the row now says no hypotheses are confirmed")
@@ -253,7 +269,8 @@ def apply(text, choices, review_path, output):
                 notes.append(f"REMOVED ROW: {label}")
                 lines[i] = None
             continue
-        lines[i] = f"| **{label}** | " + "<br>".join(new) + " |"
+        escaped_label = label.replace("|", r"\|")
+        lines[i] = f"| **{escaped_label}** | " + "<br>".join(new).replace("|", r"\|") + " |"
     lines = [l for l in lines if l is not None]
     raci = index.get("raci")
     fields = answers.get("raci", {}).get("fields") or {}

@@ -209,7 +209,7 @@ Load `references/content-rules.md` (the content source of truth) and draft **eve
 
 ### Opening rows
 
-Auto-draft the breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, `Last updated: Month Year`, and the one-sentence Topic. Insert the TL;DR placeholder. RACI names come from the PRD and the connection check; every named person becomes a people chip, so `publish` needs their work emails in `people.json` (look each named person up in the company directory, for example Glean's employee search; a name with no email found stays plain text and is reported).
+Auto-draft the breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, `Last updated: Month Year`, and the one-sentence Topic. Insert the TL;DR placeholder. RACI names come from the PRD and the connection check; every named person becomes a people chip, so `publish` needs their work emails in `people.json` (look each named person up in the company directory, for example Glean's employee search; if a confirmed name has no verified email, resolve it before publishing; never invent a mapping).
 
 ### Research design — the minimum valid method
 
@@ -299,9 +299,9 @@ The page shows the title and subtitle at the top and starts straight with **Busi
    python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md --choices choices.json
    ```
 
-   It keeps only checked items, applies choices and RACI fields, and prints `LEFT OUT`, `REDRAFT`, `RULE` and `COMMENT` lines. A review from another draft is rejected.
+   Only the exact standard TL;DR findings placeholder skips review. Nonstandard findings appear as unchecked items. `Topic` and the decision row stay in the separate corrections step: for every `NOT ON PAGE` line show the **actual row text** and obtain explicit approval before building. The helper keeps checked items, applies choices and RACI fields, and prints `LEFT OUT`, `REDRAFT`, `RULE` and `COMMENT` lines. A review from another draft is rejected.
 3. **Make the corrections right away**, then say **“Here are the corrections.”** and show one short table with only what changed or needs approval: rule conflicts with your fix (for example, a removed Why now line stays as `[TBD — fill in]`; a removed consent guardrail stays when sessions are recorded), objective–question mismatches, rows redrafted for a non-Recommended choice, and each comment's change. Everything the researcher already approved stays approved; don't show it again. Do not reinsert rejected objectives or items the researcher left unchecked, except a required rule line, shown as a correction.
-4. **Ask one pop-up**, labeled **“Review: Approve the corrections”**: **“Build the Doc (Recommended)”** / **“Keep my picks as they are”** (each rule note is recorded as an accepted exception) / **“Brainstorm with me”**. If nothing needs approval, skip it and build.
+4. **Ask one pop-up**, labeled **“Review: Approve the corrections”**: **“Build the Doc (Recommended)”** / **“Keep my picks as they are”** (each rule note is recorded as an accepted exception) / **“Brainstorm with me”**. If an off-page row has not been explicitly approved, do not build. If nothing needs approval, skip the pop-up and build.
 
 **Fallback when the page can't open** (no local browser or file access): state **“Inline fallback — review page unavailable in this environment”**, show each section in chat with numbered items, and ask one pop-up per section — **“Section 1 of 3: Background & Context”**, **“Section 2 of 3: Research Methodology”**, **“Section 3 of 3: Outputs”** — each with **“Approve section (Recommended)”**, **“Change items (say which in comments)”**, and **“Brainstorm with me”**.
 
@@ -383,10 +383,10 @@ A successful API response is not completion. The final link must point to the co
 4. **Verify** against freshly fetched raw JSON, then export a PDF and inspect **every page** (orphaned band, split row, clipped text, blank page):
 
    ```bash
-   python3 scripts/team_layout.py verify final-doc.json APPROVED.md
+   python3 scripts/team_layout.py verify final-doc.json APPROVED.md --people people.json
    ```
 
-   `verify` checks landscape pages, the three tables, the bands and rows, one timeline row per phase, at least one people chip, and that every Appendix item is a chip or link (or starts with “TBD”).
+   Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles. Every confirmed name needs a matching email; TBD entries stay plain, even in mixed roles. It also checks Appendix file chips, ordinary external links and unresolved placeholders. A missing mapping or failed check blocks final delivery.
 5. **Correct** any issue with a fresh fetch and a revision-bound batch, then re-verify and re-render, for at most three rounds; then handle the Doc under the partial-document policy and give the blocked result. Read the document back as text and compare it with every approved row and link.
 
 ### Write safety — create, update, and recover
