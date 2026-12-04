@@ -1,6 +1,6 @@
 # Prototype / Usability Guide — Template Reference
 
-Load this when the researcher picks **Prototype / Usability** as the guide format (Step 2a / Section 1 > Step 1). It holds the type-specific pieces the skill needs: the extra Section 1 parameters, the Section 2 block sequence, the full OUTPUT TEMPLATE, and prototype-specific content rules. The **shared scaffolding** (Moderation Guide header, ownership block/RACI, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled from SKILL.md's shared-scaffolding section. Consent/think-aloud is handled once, as a short **read-aloud Introduction list** (see Section 2), not as a second standalone Consent table.
+Load this when the researcher picks the **usability / prototype test** type (or the plan points to it) (Step 2a / Section 1 > Step 1). It holds the type-specific pieces the skill needs: the extra Section 1 parameters, the Section 2 block sequence, the full OUTPUT TEMPLATE, and prototype-specific content rules. The **shared scaffolding** (Moderation Guide header, ownership block/RACI, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled from SKILL.md's shared-scaffolding section. Consent/think-aloud is handled once, as a short **read-aloud Introduction list** (see Section 2), not as a second standalone Consent table.
 
 > **Format rule:** in a prototype/usability guide the read-aloud Introduction and every reaction/task phase, comparison, and recap block render as **bold-label lists** (`- **Label:** "line"`), never Cue tables. The **only** two tables the guide keeps are the top **Parameter dashboard** and the **Session Flow** agenda.
 
@@ -24,7 +24,7 @@ A short warm-up interview living *inside* an artifact-based session does **not**
 
 ## Section 1 — Prototype-specific parameters
 
-Ask these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/tasks/flows**, stakeholders/RACI, Drive destination & delivery). Every row still gets a Recommended option, real alternatives, an editable Other field, and "Brainstorm with me" last; every pop-up is labeled `Section 1 > Step N of M`. A row tagged **(= Row N)** is the shared row realized for this format — asked **once** in the main Section 1 batch, not a second time here.
+Decide these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/tasks/flows**, stakeholders/RACI, Drive destination & delivery). **None of these is asked** (quick mode, 2026-12-04): use each row's Recommended value as the decision, ground it in the source, and list it in **Decisions I made**. Only the type of study and the timing are ever asked. A row tagged **(= Row N)** is the shared row realized for this format, decided once.
 
 | # | Question | Select | Recommended | Alternatives |
 |---|----------|--------|-------------|--------------|
@@ -43,18 +43,18 @@ Use SUS/SEQ only when the researcher explicitly selected it in Row P7. Otherwise
 
 ---
 
-## Section 2 — Prototype content blocks (draft-first, one at a time)
+## Section 2 — Prototype content blocks (built in one pass)
 
-Walk these blocks in order, each shown as a draft → approved → locked before the next, labeled `Section 2 > Step N of M`. M = the number of blocks this study actually has.
+Build these blocks in order, in one pass, with no approval step.
 
-**Pop-up rule:** Pop-ups only for the Phases (core blocks). Background & Warm-Up and Wrap-Up are auto-generated — no pop-up, no approval gate.
+**No pop-ups:** the skill builds every block, including the Phases, without asking for approval.
 
-1. **Objectives & Research Questions** — study-background paragraph, one bold sub-header per topic/feature, then the approved objective and key questions. Carry a hypothesis or Priority-1/Priority-2 label only when the source plan or researcher supplied it; never invent either. **Auto-generated — no pop-up.**
-2. **Session Flow** — simple phase list (Introduction → Background & Warm-Up → Phase 1 → Phase 2 → Phase 3 → Wrap-Up). No minute-by-minute breakdown. **Auto-generated — no pop-up.** *(Rendered as a table — one of the two tables a prototype guide keeps.)*
-3. **Introduction & Think-Aloud Setup (read aloud)** *(no pop-up)* — a short **bold-label list** (`- **Cue:** "read-aloud line"`), NOT a table: welcome, what-we'll-do, think-aloud ("brain on speakerphone"), prototype/stimulus caveat, control, and a recording/observation consent line whenever either is planned. Auto-generated only from approved protocol language.
-4. **Background & Warm-Up** *(no pop-up)* — simple numbered questions (Q1, Q2, Q3), no table format, no "Probes to use" header. Observation cues in prose at end. Auto-generated from template.
-5. **Phases (the core)** — **one block per phase / stimulus** from the approved P5 list. Named Phase 1, Phase 2, Phase 3 — simple, consistent. Each uses one construct-matched bold-label shape: **usability phase** = Scenario → P8-gated First impression → Expectation → executable Task → Alignment → approved rating; **reaction-led concept phase** = Stimulus reveal → P8-gated 5-second First impression → required neutral recall/comprehension prompt → reaction/relevance/desirability prompts → comparison/fit when applicable. Add a task to a concept phase only when an approved objective/RQ/hypothesis measures observable behavior with the concept. Observation cues stay in prose below. **Pop-up for each phase.**
-6. **Wrap-Up** *(no pop-up)* — standard three-question close plus a thank-you. Auto-generated.
+1. **Objectives & Research Questions** — study-background paragraph, one bold sub-header per topic/feature, then the approved objective and key questions. Carry a hypothesis or Priority-1/Priority-2 label only when the source plan or researcher supplied it; never invent either. **Auto-generated.**
+2. **Session Flow** — simple phase list (Introduction → Background & Warm-Up → Phase 1 → Phase 2 → Phase 3 → Wrap-Up). No minute-by-minute breakdown. **Auto-generated.** *(Rendered as a table — one of the two tables a prototype guide keeps.)*
+3. **Introduction & Think-Aloud Setup (read aloud)** — a short **bold-label list** (`- **Cue:** "read-aloud line"`), NOT a table: welcome, what-we'll-do, think-aloud ("brain on speakerphone"), prototype/stimulus caveat, control, and a recording/observation consent line whenever either is planned. Auto-generated only from approved protocol language.
+4. **Background & Warm-Up** — simple numbered questions (Q1, Q2, Q3), no table format, no "Probes to use" header. Observation cues in prose at end. Auto-generated from template.
+5. **Phases (the core)** — **one block per phase / stimulus** from the approved P5 list. Named Phase 1, Phase 2, Phase 3 — simple, consistent. Each uses one construct-matched bold-label shape: **usability phase** = Scenario → P8-gated First impression → Expectation → executable Task → Alignment → approved rating; **reaction-led concept phase** = Stimulus reveal → P8-gated 5-second First impression → required neutral recall/comprehension prompt → reaction/relevance/desirability prompts → comparison/fit when applicable. Add a task to a concept phase only when an approved objective/RQ/hypothesis measures observable behavior with the concept. Observation cues stay in prose below.
+6. **Wrap-Up** — standard three-question close plus a thank-you. Auto-generated.
 7. **Communication & Deliverables (+ Timeline)** *(vendor-run only, and only from the approved vendor plan)* — approved communication channel/cadence, deliverables, owners, and dates; leave every unknown `[TBD — fill in]`.
 
 The shared scaffolding (Moderation Guide header, RACI block, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled around these per SKILL.md.

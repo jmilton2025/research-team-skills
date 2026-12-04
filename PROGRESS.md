@@ -8,6 +8,20 @@
 
 ---
 
+## 📅 2026-12-04 (Thu), mod-guide live test on Meals 201: Remix (in progress)
+
+### What changed
+Started a live test of `/mod-guide` using the Dec 3 approved Remix research plan plus the PRD. Section 1 is partly locked: Prototype/Usability format, title "Meals Remix Pill Design", moderated remote (a plan amendment, since the plan says unmoderated), 45 min. Nothing written to Drive (test run). Full state and the 3 skill findings are in `~/Documents/Claude/Research/research-plan-runs/2026-12-03-live-test/modguide-checkpoint-2026-12-04.md`.
+
+### Open / next
+- SUPERSEDED: the earlier chat (18f24165) had already finished this test (60 min, N=12, moderated remote). Recovered files: `Research/mod-guide-runs/2026-12-04-live-test/GUIDE-final.md` + `CORRECTIONS.md`, and `Research/research-plan-runs/2026-12-03-live-test/RECOVERED-modguide-run-2026-12-04.md`.
+- Jedida stopped the run and replaced the plan (09:45): make mod-guide quicker. Ask only what to build (Moderated remote = interviews, or Unmoderated remote = UserTesting/Maze script) and the timing; keep the prototype version; no format or title questions. Logged as J1-J5 in `Research/mod-guide-runs/2026-12-04-live-test/CORRECTIONS.md`. She will send more feedback; apply all at the end.
+- Jedida then confirmed: keep BOTH formats (Prototype/Usability and Interview). APPLIED (uncommitted) to `skills/mod-guide/SKILL.md`: first question is "what to build" (Prototype, Interview, or Unmoderated remote hand-off to `/usertesting-script`) then timing; title derived, never asked; plan-matching rows confirmed in one "Accept the plan's values" step; unmoderated-plan note; usability wrap-up 10% (concept 10%, core 80% / 75%). 43 of 43 tests pass. Earlier draft patch kept as `draft-fixes-BCE.patch` (superseded). She will send more feedback; apply on top.
+- Run 2 showed 13 pop-ups was still too many. APPLIED (uncommitted) the full quick-mode rewrite of `skills/mod-guide`: only two questions (type of study incl. unmoderated hand-off to `/usertesting-script`, and timing); every other parameter decided from the PRD/plan and listed in a closing "Decisions I made" table; whole guide built in one pass (no per-block approvals); audit fixes applied automatically and listed, except safety-critical wording, which still needs the researcher; reviewer panel only on request; wrap-up capped at 5 min; never invent participant numbering or recipe; read plan header for the study period. Updated both templates, the safety doc line, and 3 tests (RACI, reapproval, plus 3 new quick-mode tests). 84 of 84 tests pass. Delivery safety gates (Drive destination, recovery, style, write route) are still asked on real runs. Not committed.
+- Fix the save gap: the per-chat SessionEnd save hook is not registered, so an earlier chat's mod-guide work was lost.
+
+---
+
 <!-- New daily entries are prepended ABOVE this line. Do not delete this marker. -->
 
 ## 📅 2026-09-03 (Thu) — Round 4 fixes: Figma-intake fallback, PENDING propagation, persona-driven gaps closed

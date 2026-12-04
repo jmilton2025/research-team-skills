@@ -90,7 +90,7 @@ Immediately before every normalize or format write:
 4. apply it through a protected request body, using the first available route in §2's order; and
 5. re-fetch and verify the expected state.
 
-On a revision mismatch, ambiguous response, or concurrent edit, never resend the stale batch. Re-fetch the known Doc. If the expected state already exists, record success and do not resend. Otherwise regenerate against the new revision. Reapprove material content changes; formatting-only reconciliation is allowed only when meaning and links remain unchanged.
+On a revision mismatch, ambiguous response, or concurrent edit, never resend the stale batch. Re-fetch the known Doc. If the expected state already exists, record success and do not resend. Otherwise regenerate against the new revision. Send material content changes back through Post-audit change control (audit rerun; safety-critical changes need explicit researcher approval); formatting-only reconciliation is allowed only when meaning and links remain unchanged.
 
 ## 8. Handle partial documents
 

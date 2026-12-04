@@ -253,17 +253,51 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
                 with self.subTest(source=source_name, row=label):
                     self.assertRegex(row.casefold(), r"source|extracted|approved|\[tbd")
 
-    def test_raci_comes_from_the_researcher_not_a_directory_search(self) -> None:
-        self.assertIn("Ask the researcher for the RACI instead of looking people up", self.skill)
-        self.assertIn("Key people first", self.skill)
-        self.assertIn('"Confirm as shown (Recommended)"', self.skill)
-        self.assertRegex(self.skill, r"Add more people.{0,400}finishes the same Row 9 approval")
+    def test_raci_comes_from_the_source_not_a_directory_search(self) -> None:
+        self.assertIn("Row 9 (Stakeholders) is decided from the source", self.skill)
+        self.assertIn(
+            "Responsible defaults to the signed-in name from the connection check", self.skill
+        )
         self.assertIn("don't carry names over from memory or older project files", self.skill)
+        self.assertIn("Never fabricate a stakeholder name", self.skill)
         for source in (self.skill, self.interview, self.prototype):
             self.assertNotIn("employee_search", source)
             self.assertNotIn("people/directory search", source)
             self.assertNotIn("Directory / people search", source)
             self.assertNotIn("without a live check", source)
+
+    def test_quick_mode_asks_only_type_and_timing(self) -> None:
+        step3 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
+        step4 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
+        for phrase in (
+            "Ask exactly two questions, in one call",
+            "**Never ask** the study title",
+            "Decisions I made",
+            "stop and hand off to `/usertesting-script`",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, step3)
+        for stale in (
+            "Draft-first block-by-block approval",
+            "Whole-draft override",
+            "Quality-gate announcement",
+            "Pop-up for each",
+        ):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, step4)
+        self.assertNotIn("Accept this block as drafted", self.skill)
+        for template in (self.interview, self.prototype):
+            self.assertIn("**No pop-ups:**", template)
+            self.assertNotIn("draft \u2192 approved \u2192 locked", template)
+        moderation_row = next(
+            line for line in self.skill.splitlines() if "**Moderation style**" in line
+        )
+        self.assertNotIn("Unmoderated", moderation_row)
+
+    def test_wrap_up_is_capped_and_logistics_are_not_invented(self) -> None:
+        self.assertIn("never more than 5 min for 45 to 60 min sessions", self.skill)
+        self.assertIn("**Never invent logistics.**", self.skill)
+        self.assertIn("Check the plan's header and title row first", self.skill)
 
     def test_connection_check_runs_first_and_flags_sign_in(self) -> None:
         connection = self.skill.index("### Connection check — first, before any questions")
@@ -645,7 +679,9 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn(
             "must already have completed the planned Section 3 approval", step6
         )
-        self.assertIn("Reapprove material content changes", self.safety)
+        self.assertIn("Post-audit change control", self.safety)
+        self.assertIn("**Safety-critical:**", audit)
+        self.assertIn("What I changed after the audit", audit)
 
     def test_public_skill_has_no_person_specific_exceptions(self) -> None:
         person_specific_token = "sa" + "sha"

@@ -24,7 +24,7 @@ Tie-breaker: if there is a testable artifact AND a "can they do X" question → 
 
 ## Section 1 — Interview-specific parameters
 
-Ask these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/themes**, **Row 8 Say-Do**, stakeholders/RACI, Drive destination & delivery). Standard row conventions apply (Recommended first, real alternatives, editable Other, "Brainstorm with me" last, `Section 1 > Step N of M` labels). A row tagged **(= Row N)** is the shared row realized for this format — asked **once** in the main Section 1 batch, not a second time here.
+Decide these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/themes**, **Row 8 Say-Do**, stakeholders/RACI, Drive destination & delivery). **None of these is asked** (quick mode, 2026-12-04): use the Recommended value as the decision, ground it in the source, and list it in **Decisions I made**. Only the type of study and the timing are ever asked. A row tagged **(= Row N)** is the shared row realized for this format, decided once.
 
 | # | Question | Select | Recommended | Alternatives |
 |---|----------|--------|-------------|--------------|
@@ -35,21 +35,21 @@ Ask these **in addition to** the shared Section 1 rows (study title, moderation 
 | I5 **(= Row 8)** | **Say-Do Gap module** — the shared Row 8, don't ask twice | single | Include / Skip / Let Claude decide — per Step 2c risk flag | The other two |
 | I6 | **Horizon framing** — for future/vision studies | single | The one source-supported horizon | One alternate horizon · No horizon framing |
 
-*(Truly interview-specific asks = I1, I2, I4, I6. I3 is the shared Row 7; I5 is the shared Row 8.)* Mark unknown stakeholders/recruit sources `[TBD — fill in]` rather than inventing them. For Responsible and Accountable, take the person's name and role from the researcher, each on its own; never infer a role from a supplied name.
+*(Truly interview-specific asks = I1, I2, I4, I6. I3 is the shared Row 7; I5 is the shared Row 8.)* Mark unknown stakeholders/recruit sources `[TBD — fill in]` rather than inventing them. For Responsible and Accountable, take the person's name and role from the source, each on its own; never infer a role from a supplied name.
 
 ---
 
-## Section 2 — Interview content blocks (draft-first, one at a time)
+## Section 2 — Interview content blocks (built in one pass)
 
-Walk these blocks in order, draft → approved → locked, labeled `Section 2 > Step N of M`.
+Build these blocks in order, in one pass, with no approval step.
 
-**Pop-up usage rule:** Section 1 still uses the complete parameter flow in SKILL.md. In Section 2, use approval pop-ups only for the thematic deep-dive blocks. Objectives, Introduction, Background Questions, Wrap-Up, and the shared scaffolding are template-driven and shown as context, not separately gate-kept.
+**No pop-ups:** the skill builds every block, including the thematic deep-dives, without asking for approval.
 
-1. **Objectives** — a required delivered section of plain, source-grounded goal bullets (understand / envision / identify), horizon-framed where relevant. **No hypotheses, no priority labels** (that's the prototype style — and even it uses "Priority-1/-2", never "P0/P1"). It is not a pop-up, but it must not be omitted.
-2. **Introduction & Rapport** *(verbatim — confirm, don't re-draft)* — condensed welcome, session overview, participant control, and transition from the already-completed consent table; no duplicate recording/privacy promise. No pop-up.
-3. **Background Questions** *(verbatim — confirm, don't re-draft)* — 4–6 topic-adjacent icebreaker questions. Use the grocery/in-store standard block for store-based studies. No pop-up.
+1. **Objectives** — a required delivered section of plain, source-grounded goal bullets (understand / envision / identify), horizon-framed where relevant. **No hypotheses, no priority labels** (that's the prototype style — and even it uses "Priority-1/-2", never "P0/P1"). It must not be omitted.
+2. **Introduction & Rapport** *(verbatim)* — condensed welcome, session overview, participant control, and transition from the already-completed consent table; no duplicate recording/privacy promise.
+3. **Background Questions** *(verbatim)* — 4–6 topic-adjacent icebreaker questions. Use the grocery/in-store standard block for store-based studies.
 4. **Thematic deep-dive blocks** — **one block per theme** from the approved I3 list. Open how/why/what questions as nested prose bullets (main question → indented probes). Flag conditional blocks in the heading ("(15 min — if applicable based on background)").
-5. **Wrap-Up** *(verbatim — confirm, don't re-draft)* — standard three-question close plus a thank-you (neutral theme playback · open catch-all · questions for me · thank-you; add incentive language only when approved). No pop-up.
+5. **Wrap-Up** *(verbatim)* — standard three-question close plus a thank-you (neutral theme playback · open catch-all · questions for me · thank-you; add incentive language only when approved).
 6. **Parking Lot** *(optional)* — emergent topics for later rounds, grouped.
 
 The shared spine is assembled around these per SKILL.md. Participant schedules, biographies, recording links, and session-summary links belong in a separately permissioned ResOps artifact; never place them in the broadly shared moderation guide.
@@ -193,7 +193,7 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 
 ## Wrap-Up (~[X] min)
 
-*(Standard close — no pop-up needed for this section.)*
+*(Standard close.)*
 
 - **Reflection — play back the themes:** "I heard [brief, neutral summary]. What, if anything, would you change or add?"
 - Thinking back to everything we've discussed, is there anything you didn't get a chance to share that you'd like to?
