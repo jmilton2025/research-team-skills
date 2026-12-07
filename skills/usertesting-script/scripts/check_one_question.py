@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """One-question-per-prompt check for participant scripts (rule 28, added 2026-11-18;
 rebuilt 2026-12-04 after the Remix multi-agent check).
 
@@ -23,7 +23,7 @@ Skips internal tabs/sections (Maze setup, programmer notes, RACI, Study at a gla
 inside a card, the type label, the spoken trailer, programmer lines (">") and answer options.
 Exit 0 = pass, 1 = compound prompts or builder notes found (listed), 2 = bad input.
 
-Usage: /usr/bin/python3 check_one_question.py <doc.json|script.md> [--max 1]
+Usage: python3 check_one_question.py <doc.json|script.md> [--max 1]
 """
 import json
 import re

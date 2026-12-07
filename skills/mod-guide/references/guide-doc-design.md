@@ -79,7 +79,7 @@ Same schema as `script-doc-design.md` (usertesting-script), plus:
 }
 ```
 
-A Key Information or Notes value can be a string, a list of strings (one line each), `{"bullet": "…"}` (round bullet) or `{"check": "…"}` (checkbox).
+A full example is `tests/fixtures/example-guide-spec.json`. A Key Information or Notes value can be a string, a list of strings (one line each), `{"bullet": "…"}` (round bullet) or `{"check": "…"}` (checkbox).
 
 ## How to build it
 

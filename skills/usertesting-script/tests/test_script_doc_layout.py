@@ -145,6 +145,16 @@ class GuideLayout(unittest.TestCase):
         self.assertEqual(starts, sorted(starts, reverse=True))
 
 
+class ExampleGuide(unittest.TestCase):
+    def test_example_guide_spec_validates(self):
+        guide = json.loads((HERE.parents[1] / "mod-guide" / "tests" / "fixtures" / "example-guide-spec.json").read_text(encoding="utf-8"))
+        L.validate_spec(guide)
+        labels = [r["cells"][0][0][1] for r in L.table_rows(guide)]
+        self.assertIn("Notes for the Moderator", labels)
+        self.assertIn("Session flow", labels)
+        self.assertNotIn("Recording and privacy", labels)
+
+
 class Verify(unittest.TestCase):
     def test_empty_doc_fails_with_reasons(self):
         fails = L.verify(empty_doc(), SPEC)
