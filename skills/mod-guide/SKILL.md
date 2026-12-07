@@ -42,11 +42,11 @@ For a real-study run, completion requires all gates 0–6:
 5. The guide has gone through the idempotent **create → revision-bound normalize → revision-bound format → readback → render → verify** pipeline. **Option 4 — Leadership** is the default; plain native Google Docs is only an approved and disclosed fallback.
 6. A working Google Doc link has been returned with a one-line pilot reminder and verification status.
 
-For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built. On a real run, the Drive destination + audience and partial-artifact recovery questions come right after timing (still up front), and `/usertesting-script` builds the script Doc there in the team design; on a demo or test run, the script and its Doc spec are returned as `⚠️ TEST ARTIFACT` Markdown, the spec is checked with `script_doc_layout.py validate`, and no Doc is created. Either way, the run ends with the **Decisions I made** table for the choices the script made from the plan. For a demo, mock, sample, fixture, or pressure test, gates 0–3 apply, followed by a prominent `⚠️ TEST ARTIFACT` Markdown result and no Drive, tracker, or project-folder write. Gates 4–6 are skipped unless the tester explicitly requests a test Doc; then gates 4–6 apply with a confirmed safe destination, permission readback, and the same delivery verification as a real study.
+**The final output is always a Google Doc** (added 2026-12-07): every run, real or test, ends with a verified Google Doc link, never a Markdown or .md file. Markdown is only the working draft the Doc is built from. For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built: the Drive destination + audience and partial-artifact recovery questions come right after timing (still up front), and `/usertesting-script` builds the script Doc there in the team script design, then ends with the **Decisions I made** table for the choices the script made from the plan. For a demo, mock, sample, fixture, or pressure test, all gates 0–6 apply: the Doc is titled `[TEST] …`, carries the `⚠️ TEST ARTIFACT` warning at the top, goes to a private destination the tester confirms (owner-only), and is never written to a tracker or progress file.
 
 The mandatory baseline audit and any selected enhanced review run before the final Google Doc is drafted. Drive destination confirmation must happen before document creation.
 
-For a real study, Markdown is an intermediate representation, not the completed deliverable. The demo branch above returns labeled Markdown by design.
+Markdown is an intermediate representation for every run, never the completed deliverable.
 
 ## Flow overview
 
@@ -54,11 +54,11 @@ For a real study, Markdown is an intermediate representation, not the completed 
 |---|---|---|
 | **1** | Run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections and flag any that need sign-in → establish source authorization/minimization, then gather the de-identified plan, brief, approved notes, or free-form description → announce the 3-section structure | Missing connections flagged in the first message; inputs authorized and received; researcher understands the workflow |
 | **2** | Analyze inputs; prepare source-grounded Recommended options for Section 1; run the Say-Do Gap risk check | Recommendations and risk flag prepared for approval |
-| **3** | **Section 1 — Type of Study, Format & Timing:** one question at a time: **type of study** (Moderated remote, Moderated in person, or Unmoderated remote (UserTesting or Maze), which ends with the hand-off to `/usertesting-script`), then, only if moderated, **format** (usability/prototype test or interview), then **timing** (minutes only) for every type. All questions come first; the hand-off and the build happen at the end without waiting on the researcher. The skill decides every other parameter from the PRD/plan/brief (participants, profile, tasks, team, protocol, links, backup, rating) and never asks the study title. Real runs or requested test Docs also confirm Drive destination/audience, partial-artifact recovery, delivery style, and (only with `gws`) the write route, because those are safety gates. | Type, format (moderated) and timing confirmed; delivery safety gates confirmed or the no-Drive demo branch locked |
+| **3** | **Section 1 — Type of Study, Format & Timing:** one question at a time: **type of study** (Moderated remote, Moderated in person, or Unmoderated remote (UserTesting or Maze), which ends with the hand-off to `/usertesting-script`), then, only if moderated, **format** (usability/prototype test or interview), then **timing** (minutes only) for every type. All questions come first; the hand-off and the build happen at the end without waiting on the researcher. The skill decides every other parameter from the PRD/plan/brief (participants, profile, tasks, team, protocol, links, backup, rating) and never asks the study title. Every run (real or test) also confirms Drive destination/audience, partial-artifact recovery, delivery style, and (only with `gws`) the write route, because those are safety gates. | Type, format (moderated) and timing confirmed; delivery safety gates confirmed |
 | **4** | **Section 2 — Guide Content:** the skill builds the whole guide in one pass from the matching template, with no approval pop-ups | Every required template block present in the assembled draft |
 | **4.5** | **Section 3 —** always run the baseline safety/method audit; apply fixes automatically and list them, except safety-critical changes, which need the researcher | Audit passes; fixes applied and listed; affected audit rows rerun |
 | **5** | Run the two-reviewer check only when the researcher asks for it and independent reviewers are available | Review complete or disclosed as skipped/unavailable |
-| **6** | For a real study or requested test Doc, preflight capabilities and Drive ACL; create once; apply revision-bound Option 4 batches; read back content, parent, and permissions; render and verify. For a no-Drive demo, return labeled Markdown after Section 3. Always show the **Decisions I made** table (except after the Unmoderated hand-off). | Selected delivery branch passes its completion contract |
+| **6** | For every run (real or `[TEST]`), preflight capabilities and Drive ACL; create once; apply revision-bound Option 4 batches; read back content, parent, and permissions; render and verify. Always show the **Decisions I made** table. | The Google Doc passes its completion contract |
 
 ## Portable Google Docs contract
 
@@ -74,7 +74,7 @@ The skill must work for any researcher with a write-capable Google Docs integrat
 The skill asks as little as possible. Use native `AskUserQuestion` checklist pop-ups when available, and only for these:
 
 - **Section 1, one question at a time:** type of study (moderated or unmoderated); then, only if moderated, format (usability/prototype test or interview); then timing for every type. When the researcher picks Interview for a prototype-shaped plan, one follow-up: **"Section 1: Interview vs. your plan"** (Step 2a). This is the only allowed extra Section 1 question.
-- **Delivery safety gates, real runs and requested test Docs only:** Drive destination + audience, partial-artifact recovery, delivery style, and the Google Docs write route (only when `gws` is the only route).
+- **Delivery safety gates, every run (real or test):** Drive destination + audience, partial-artifact recovery, delivery style, and the Google Docs write route (only when `gws` is the only route).
 - **A safety-critical blocker** that cannot be resolved from the source or defaulted safely. Pasted participant-level data is one: use the personal-data message in `references/source-and-delivery-safety.md`. The source check itself is one inline line, not a pop-up (Step 1).
 
 Everything else is decided, built, and reported. **Never ask:** the study title, participants, profile, tasks, team, recording wording, backup, rating, first-impression placement, approvals of individual blocks, or "accept the plan's values."
@@ -98,7 +98,7 @@ If native pop-ups are unavailable, state **"Inline fallback — native checklist
 - **✅ both lines:** continue.
 - **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the steps below that need no connection. The guide Doc can't be created until both lines are ✅; re-run the check before Step 6.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
-- **No-Drive test run or Unmoderated hand-off, and the check can't run** (it exits with an error, or still shows 🟡 sandbox after one re-run outside the sandbox): this bullet takes precedence over the re-run instruction above. Record "not run" and carry on; ask "What name should I put as the researcher?" when the guide needs one. The check must pass before Step 6 creates a Doc.
+- **Test run or Unmoderated hand-off, and the check can't run** (it exits with an error, or still shows 🟡 sandbox after one re-run outside the sandbox): this bullet takes precedence over the re-run instruction above. Record "not run" and carry on drafting; ask "What name should I put as the researcher?" when the guide needs one. The check must pass before Step 6 creates the Doc.
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after “signed in as” in the banner wherever the guide names the researcher, and as the Responsible role (Row 9) only when the source names no Responsible person; when the source names one (for example the plan's RACI), keep the source's name. Name the moderator only when the source or the researcher says who moderates; otherwise leave `[moderator name]`. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: “What name should I put as the researcher?”
 
@@ -107,7 +107,7 @@ Then check each connection the run depends on, with a quick authentication or me
 | Connection | Needed for |
 |---|---|
 | Enterprise search (e.g., Glean) | Reading a shared internal plan or brief (Step 1) |
-| Google Drive / Docs | Reading shared docs (Step 1); creating and verifying the guide Doc for a real study or requested test Doc (Step 6) |
+| Google Drive / Docs | Reading shared docs (Step 1); creating and verifying the guide Doc for every run (Step 6) |
 | `two-reviewer-agent-check` skill | The optional enhanced reviewer panel (Step 5); check the live skill list |
 | Slack | Shared threads; check only when a Slack link comes up |
 
@@ -236,7 +236,7 @@ Never number the pop-ups (no "Step 1 of 2"): label each by what it asks.
 
 **Hand-off message (Unmoderated remote).** Say this, filling the brackets: *"Your plan says unmoderated [prototype] test, so I'll hand it to `/usertesting-script` for an **unmoderated usability test script** (runs on UserTesting or Maze). It carries over [the plan's objectives, tasks, sample, and stimuli] and your [N]-minute session length. No moderation guide was built."* Then, on its own line: *"Now I'll build out your unmoderated usability test script (about [N] minutes)."* Never name only one platform. Then run `/usertesting-script` with the plan and the timing answer in the same turn, with no further questions to the researcher. The hand-off skips the moderation-guide build and audit: the unmoderated script owns its own checks. It still ends with a **Decisions I made** table for the choices the script made from the plan (tasks kept, question types, anything left `[TBD — fill in]`). When the script goes into a Google Doc, `/usertesting-script` builds it in the team script design (its Rule 27, `scripts/script_doc_layout.py`), not in Option 4.
 
-On real-study runs and explicitly requested test-Doc runs, the final three Section 1 decisions are **Drive destination + intended audience**, **partial-artifact recovery**, and **delivery style**. Keep them separate. Preauthorize exactly one partial-artifact recovery path (trash the verified Doc ID, or restrict and move/retitle it in an exact quarantine folder); if neither path is authorized and supported, block before creation. When `gws` is the only way to write to Google Docs, a fourth decision, **Google Docs write route**, follows delivery style. No-Drive demo/sample/test runs omit all of these decisions and lock the labeled Markdown branch instead.
+On every run (real or test), the final three Section 1 decisions are **Drive destination + intended audience**, **partial-artifact recovery**, and **delivery style**. Keep them separate. Preauthorize exactly one partial-artifact recovery path (trash the verified Doc ID, or restrict and move/retitle it in an exact quarantine folder); if neither path is authorized and supported, block before creation. When `gws` is the only way to write to Google Docs, a fourth decision, **Google Docs write route**, follows delivery style. A test run's destination must be private to the tester.
 
 ### Parameter decisions (ask ONLY Row 0, then Row 0B for a moderated study, then Row 4 for every type; decide every other row from the source)
 
@@ -286,9 +286,9 @@ When the research plan specifies more than one cohort (e.g. an "abandoner" cohor
 
 Section 1 asks **one question per call**, in order: Row 0, then Row 0B only after a moderated pick, then Row 4 for every type. Each answer sets the next question's options. After that, a real study asks the delivery safety gates separately.
 
-For a real study, or a demo/test run whose tester explicitly requested a test Doc, the final sequence is **Drive destination + audience**, **partial-artifact recovery**, then **delivery style**, plus **Google Docs write route** when it applies. Never combine these decisions; all of them must be locked before Section 2 drafting begins.
+For every run, the final sequence is **Drive destination + audience**, **partial-artifact recovery**, then **delivery style**, plus **Google Docs write route** when it applies. Never combine these decisions; all of them must be locked before Section 2 drafting begins.
 
-For a demo/test run on the default no-Drive path, omit all three decisions, end Section 1 after the study questions, and lock the labeled Markdown delivery branch before Section 2. No destination, recovery, or style approval is required because no Doc will be created.
+For a demo/test run, recommend a private, owner-only destination (the tester's project folder or My Drive) and title the Doc `[TEST] …`; never a shared team folder.
 
 ### How to phrase each question
 
@@ -303,7 +303,7 @@ For every question, structure the popup like this:
 
 ### 🎬 Demo-run auto-trigger (skip destination, recovery, and style)
 
-**If this is a demo / sample / test run, do not ask destination, recovery, or style.** Create **no** Drive artifact and return the labeled Markdown test artifact. The only exception is an explicit request to create a test Doc; then confirm a safe destination, permissions, recovery path, and style before writing.
+**If this is a demo / sample / test run, still build the Google Doc.** Ask destination (private only), recovery, and style like a real run, keep the `⚠️ TEST ARTIFACT` warning at the top, title it `[TEST] …`, and never track it.
 
 **A run counts as a demo when** the invocation contains a clear demo/sample/test signal — e.g. "demo", "sample run", "test this skill", "show me how this works", "just demoing", "dry run", or an equivalent phrase indicating it's a walkthrough rather than a real study deliverable. (This is the same signal class as `feedback_sample_runs.md`, which also means: do NOT save the output to project folders, the tracker, or Drive.)
 
@@ -334,8 +334,8 @@ With Section 1 answered, build the entire guide from the matching template in on
 
 **Always say this one line right after the last question, so the researcher knows no more questions are coming:** *"Now I'll build out your moderation guide (about [N] minutes)."* Use a rough, honest estimate (usually about 5 to 10 minutes for the build and audit, plus about 2 to 3 minutes for a Google Doc). For the Unmoderated hand-off, say *"Now I'll build out your unmoderated usability test script (about [N] minutes)."* right after the hand-off message.
 
-- **Real study or explicitly requested test Doc:** add *"Then I'll audit it and create it in your confirmed Drive folder."*
-- **No-Drive demo/test:** add *"This test stays a labeled Markdown artifact with no Drive write."*
+- **Every run:** add *"Then I'll audit it and create it in your confirmed Drive folder."*
+- **Test run:** also say *"It's a [TEST] Doc, private to you."*
 
 Use the researcher's Section 1 answers and the decisions from the Parameter decisions table. Keep every `[TBD — fill in]` you cannot ground in the source. The sequence below is a content specification, not a list of approval steps.
 
@@ -366,7 +366,7 @@ Run the mandatory baseline audit (Step 4.5) and, only when the researcher asks a
 
 ### Assembly
 
-Apply the approved parameters and blocks using the selected OUTPUT TEMPLATE. Interview core questions are nested prose bullets; prototype phases are bold-label read/do lists. Tables are limited to the shapes each template explicitly allows. Assemble the approved Markdown intermediate. A real study or requested test Doc continues to the verified Google Doc in Step 6; a no-Drive demo completes as labeled Markdown after Section 3.
+Apply the approved parameters and blocks using the selected OUTPUT TEMPLATE. Interview core questions are nested prose bullets; prototype phases are bold-label read/do lists. Tables are limited to the shapes each template explicitly allows. Assemble the approved Markdown intermediate. Every run, real or test, continues to the verified Google Doc in Step 6.
 
 **Test/demo/mock-run output:** add the shared `⚠️ TEST ARTIFACT` header line — see `../../references/output-status-and-labeling-conventions.md`. Treat any invocation described as a test, sample, demo, mock, fixture, or pressure scenario as simulated even when the brief sounds realistic; omit the label only when the researcher confirms it is a real study. Keep it prominent, and do not save a demo/mock to Drive, the tracker, or project folders.
 
@@ -655,7 +655,7 @@ Status updates are welcome (a one-line "Creating the doc… Applying [style]…"
    - `verify` — validate the visual invariants (page geometry, fonts, colors, band styling, table widths/padding), then export/render and eyeball the opening page and a dense page.
    - **Completion gate:** if an Option 4-only capability is unavailable, block when Strict Option 4 — Leadership was selected. Otherwise use the pre-approved plain-native fallback and disclose it; never claim Option 4 passed. Missing write access, content/parent/permission readback, or render blocks delivery on every path.
 5. **Plain native Google Docs (explicit or approved fallback):** apply native Title/Heading/body styles and native tables, then read back and render. No Option 4 claim.
-6. **Demo/mock runs:** return labeled Markdown and create no Drive artifact. When the researcher explicitly requests a test Doc, repeat the destination/ACL gate, keep the warning in the Doc, and never track it.
+6. **Demo/mock runs:** build the same Option 4 Doc in the confirmed private destination, titled `[TEST] …`, with the warning kept at the top; never track it.
 7. **Failure recovery:** on revision conflict or ambiguous update, never resend the old batch. Re-fetch the known Doc; if expected state already exists, record success, otherwise regenerate against the new revision. Execute only the preauthorized trash-by-ID or exact quarantine action before any new create attempt; if it cannot be performed, stop and report without improvising another mutation.
 
 When the researcher supplies an example for design, read it **before** composing the reader-facing copy: extract the document ID from its verified Docs URL (not the tab or heading ID) and use the native document read. Confirm the title and inspect the opening, headings, and a dense section. Use the example for styling only, never for study content. If the ID is unavailable or access fails, say which reference was not read; do not call the fallback a match.
@@ -675,7 +675,7 @@ When the researcher supplies an example for design, read it **before** composing
 2. State verification status: content/crosswalk checked, links checked, parent and permissions checked, style verifier result, and render inspected—plus any explicit limitation or fallback.
 3. Show the **Decisions I made** table (row, choice, source tag: plan wording, inference from the plan, skill default, researcher choice, or proposed plan change; how to change it), every **plan change** with the plan rows to update, and the **What I changed after the audit** table.
 4. Place the optional reviewer-panel offer (Step 5) **above** the final Doc link.
-5. **Only after the link is shared** (or, for a no-Drive test, the labeled Markdown) is the skill allowed to respond to follow-up questions or correction requests from the researcher. A no-Drive test is a labeled test draft, never a field-ready protocol or a verified Doc.
+5. **Only after the link is shared** is the skill allowed to respond to follow-up questions or correction requests from the researcher. A `[TEST]` Doc is a labeled test draft, never a field-ready protocol.
 6. Do not update project trackers or progress files unless the researcher separately asks. Never update them for a demo/mock or for non-study personal content.
 
 ---

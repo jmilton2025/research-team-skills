@@ -592,8 +592,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_completion_contract_branches_real_and_demo_runs(self) -> None:
         self.assertIn("For a real-study run", self.skill)
         self.assertIn("For a demo, mock, sample, fixture, or pressure test", self.skill)
-        self.assertIn("gates 0–3", self.skill)
-        self.assertIn("gates 4–6", self.skill)
+        self.assertIn("all gates 0–6 apply", self.skill)
+        self.assertIn("titled `[TEST] …`", self.skill)
 
     def test_vendor_back_matter_is_source_grounded_and_style_compatible(self) -> None:
         lowered = self.prototype.casefold()
@@ -739,19 +739,21 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, combined)
 
-    def test_demo_branch_skips_destination_consistently(self) -> None:
+    def test_every_run_ends_in_a_google_doc(self) -> None:
+        """2026-12-07: the final output is always a Google Doc, test runs included."""
         section1 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
         section2 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
-        self.assertIn(
-            "For a real study, or a demo/test run whose tester explicitly requested a test Doc",
-            section1,
-        )
-        self.assertIn("For a demo/test run on the default no-Drive path", section1)
-        self.assertIn("No destination, recovery, or style approval is required", section1)
-        self.assertIn("**Real study or explicitly requested test Doc:**", section2)
-        self.assertIn("**No-Drive demo/test:**", section2)
+        self.assertIn("**The final output is always a Google Doc**", self.skill)
+        self.assertIn("For every run, the final sequence is **Drive destination + audience**", section1)
+        self.assertIn("recommend a private, owner-only destination", section1)
+        self.assertIn("**Every run:**", section2)
+        for gone in ("no-Drive", "labeled Markdown", "No-Drive"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, self.skill)
         self.assertNotRegex(section1, r"(?m)^The final batch ends with")
         self.assertNotIn("all parameters set and the destination confirmed", section2)
+        script = (SKILLS_ROOT / "usertesting-script" / "SKILL.md").read_text() if "SKILLS_ROOT" in globals() else (Path(__file__).resolve().parents[2] / "usertesting-script" / "SKILL.md").read_text()
+        self.assertIn("Deliver the script as a Google Doc, always", script)
 
     def test_option4_modes_distinguish_strict_and_fallback_enabled(self) -> None:
         gate = self.style_md.split("## Hard completion gate", 1)[1]

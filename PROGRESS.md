@@ -8,6 +8,12 @@
 
 ---
 
+## 2026-12-07 (late afternoon) ,  Google Doc is the only final output (both skills)
+
+- Jedida: "rather than giving the output in an md file, give it to me in the google doc version... that is part of the skills as well." Design pick: moderation guides in Option 4 (research plan design); unmoderated scripts in her redesigned script design.
+- Built the 6 test Docs in the P4 Drive folder (owner-only, titled [TEST]): 5 guides via option4_guide_layout.py (verify 5/5 PASS each) + 1 script via script_doc_layout.py (PASS). RACI in guides 1, 2, 5 updated to the new team convention. Links: Research/mod-guide-runs/2026-12-04-live-test/exchange/2026-12-07-six-prd-check/OPEN-6-test-docs.md.
+- mod-guide SKILL.md: every run (real or test) asks the Drive destination and ends in a verified Doc; the no-Drive Markdown branch is gone. usertesting-script step 10: always a Doc. Tests updated (test_every_run_ends_in_a_google_doc).
+
 ## 2026-12-07 (afternoon) — mod-guide 6-PRD multi-agent check: 6 of 6 pass, 15 skill fixes
 
 - 6 mock Meals PRDs (usability, interview, unmoderated hand-off, concept test, diary check-in, messy in-home PRD with pasted personal data), 6 runner agents + 3 checker agents (Claude Opus, high effort), then 2 reruns on the fixed skill.
