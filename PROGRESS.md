@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-07 (afternoon) — mod-guide 6-PRD multi-agent check: 6 of 6 pass, 15 skill fixes
+
+- 6 mock Meals PRDs (usability, interview, unmoderated hand-off, concept test, diary check-in, messy in-home PRD with pasted personal data), 6 runner agents + 3 checker agents (Claude Opus, high effort), then 2 reruns on the fixed skill.
+- Result: every run built the right guide type and passed its checker; 1 must-fix (unmoderated hand-off had no Drive step). No pasted personal data in any output.
+- Fixes: Moderated in person in the type question; inline source check (no pop-up); personal-data message; RACI team convention (same as /research-plan); worked splits for concept, diary and in-home sessions; concept rotation titles + debrief; comprehension/trust slot; hand-off Drive step + Decisions table; storyboard first-look rule; one-question checker no longer flags "Programming Instructions".
+- Reruns 4 and 6 confirm the fixes. Tests: mod-guide 45 + contract 43 (new regression test), usertesting-script 23, all OK.
+- Files: Research/mod-guide-runs/2026-12-04-live-test/exchange/2026-12-07-six-prd-check/.
+
 ## 2026-12-07 — usertesting-script: team Google Doc design locked in (uncommitted)
 
 - Jedida redesigned the demo script Doc and set it as the output for every teammate's unmoderated test script.

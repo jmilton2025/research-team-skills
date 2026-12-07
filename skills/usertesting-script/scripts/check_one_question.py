@@ -29,7 +29,7 @@ import json
 import re
 import sys
 
-INTERNAL = re.compile(r"maze setup|not participant|programmer|setup notes|internal|raci|study at a glance|appendix", re.I)
+INTERNAL = re.compile(r"maze setup|not participant|programmer|programming|setup notes|internal|raci|study at a glance|appendix", re.I)
 QMARK = re.compile(r"\?")
 Q_HEADER = re.compile(r"^#{0,6}\s*(question\s+)?q\d+\b", re.I)
 ASK_VERB = re.compile(r"^(please\s+)?(tell|show|describe|name|walk|list|explain|share|rate|rank|pick|choose)\b", re.I)

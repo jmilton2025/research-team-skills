@@ -114,8 +114,8 @@ Use the 5-second rule only when the approved concept-test objective, RQ, or hypo
 
 | Section | Time | Purpose |
 |---------|------|---------|
-| Consent / recording check | 2 min | Follow the approved protocol each session; never assume session-1 consent covers later recording or observation |
-| Warm-Up / How did the week go | 3-5 min | Reconnect |
+| Consent / recording check | 1 min | Follow the approved protocol each session; never assume session-1 consent covers later recording or observation |
+| Warm-Up / How did the week go | 4-6 min | Reconnect |
 | Entry Review (pick 3-5 entries) | 20-30 min | Probe specific entries — "Tell me what was going on when you wrote this one" |
 | Wrap-Up + Next Week Prompts | 5-8 min | Instructions for next phase |
 

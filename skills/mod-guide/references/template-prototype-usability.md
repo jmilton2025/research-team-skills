@@ -43,6 +43,10 @@ Use SUS/SEQ only when the researcher explicitly selected it in Row P7. Otherwise
 
 ---
 
+## Moderated in person and in-home observation
+
+When Row 0 is **Moderated in person**: replace remote wording (screen share, sending a link, "can you see my screen") with in-room setup lines; keep the prototype/stimulus caveat only when a prototype or stimulus is shown. For an **in-home or contextual observation** (watching people cook, shop or plan where they really do it): the Phases follow the activity's own windows (for example getting ready → doing → finishing), each with a short read-aloud prompt and observation cues, not scripted tasks; the participant's real environment replaces the lab room; use the "In-person observation" time split in SKILL.md, and name the Session Flow rows Introduction · Setup & tour · one row per activity window · Wrap-Up. An undecided follow-up study named in the source ("maybe unmoderated after") is listed under **Decisions I made** as not built; never draft it.
+
 ## Section 2 — Prototype content blocks (built in one pass)
 
 Build these blocks in order, in one pass, with no approval step.
@@ -53,7 +57,7 @@ Build these blocks in order, in one pass, with no approval step.
 2. **Objectives & Research Questions** — study-background paragraph, one bold sub-header per topic/feature, then the approved objective and key questions. Carry a hypothesis or Priority-1/Priority-2 label only when the source plan or researcher supplied it; never invent either. **Auto-generated.**
 3. **Introduction & Think-Aloud Setup (read aloud)** — a short **bold-label list** (`- **Cue:** "read-aloud line"`), NOT a table: welcome, what-we'll-do, think-aloud ("brain on speakerphone"), prototype/stimulus caveat, control, and a recording/observation consent line whenever either is planned. Auto-generated only from approved protocol language.
 4. **Background & Warm-Up** — simple numbered questions (Q1, Q2, Q3), no table format, no "Probes to use" header. Observation cues in prose at end. Auto-generated from template.
-5. **Phases (the core)** — **one block per phase / stimulus** from the approved P5 list. Named Phase 1, Phase 2, Phase 3 — simple, consistent. Each uses one construct-matched bold-label shape: **usability phase** = Scenario → P8-gated First impression → Expectation → executable Task → Alignment → approved rating; **reaction-led concept phase** = Stimulus reveal → P8-gated 5-second First impression → required neutral recall/comprehension prompt → reaction/relevance/desirability prompts → comparison/fit when applicable. Add a task to a concept phase only when an approved objective/RQ/hypothesis measures observable behavior with the concept. Observation cues stay in prose below.
+5. **Phases (the core)** — **one block per phase / stimulus** from the approved P5 list. Named Phase 1, Phase 2, Phase 3 — simple, consistent. **When the order rotates** (concepts or variants shown in a different order per participant), title each block by its stimulus ("Concept A — Plan for me"), not by its position, and use one order-neutral reveal line ("Here's an idea we're exploring", never "another idea" or "the last one"); put the rotation schedule in the parameter table. Each uses one construct-matched bold-label shape: **usability phase** = Scenario → P8-gated First impression → Expectation → executable Task → Alignment → Comprehension/trust prompt (required when an approved objective or the skill's construct map names comprehension or trust; one neutral question) → approved rating; **reaction-led concept phase** = Stimulus reveal → P8-gated 5-second First impression → required neutral recall/comprehension prompt → reaction/relevance/desirability prompts → comparison/fit when applicable. Add a task to a concept phase only when an approved objective/RQ/hypothesis measures observable behavior with the concept. Observation cues stay in prose below.
 6. **Wrap-Up** — standard three-question close plus a thank-you. Auto-generated.
 7. **Communication & Deliverables (+ Timeline)** *(vendor-run only, and only from the approved vendor plan)* — approved communication channel/cadence, deliverables, owners, and dates; leave every unknown `[TBD — fill in]`.
 
@@ -131,7 +135,7 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 - ☐ Participant validated — [screening criterion]
 - ☐ Prototype links open on the device(s) the participant will use; if test devices are provided, they cover the plan's platforms (for example iOS and Android); [backup ready — include only when a backup was approved]
 - ☐ Device — [remote: participant on their own device / remote-control handoff confirmed; in person: own phone or a provided test device, as the source says, else `[TBD — fill in]`]
-- ☐ [In person only] Session room ready — [approved location, else `[TBD — fill in]`]
+- ☐ [In person only] Session room ready — [approved location, else `[TBD — fill in]`; for a session in the participant's home write "participant's home (address stays in ResOps)", never an address]
 - ☐ [Approved recording/observation setup confirmed; omit when neither is planned]
 - ☐ [Vendor communication channel ready — vendor-run only]
 
@@ -141,11 +145,11 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 
 *(Bold-label list — NOT a table.)*
 
-- **Welcome:** "Hi [name], thanks for [remote: joining / in person: coming in]. I'm [moderator], [approved company/role framing, or blinded framing]. [1-line purpose — no right/wrong answers.]"
+- **Welcome:** "Hi [name], thanks for [remote: joining / in person: coming in / in their home: having me over]. I'm [moderator], [approved company/role framing, or blinded framing]. [1-line purpose — no right/wrong answers.]"
 - **What we'll do:** "[Concrete description — e.g. I'll show you some screens / questions and ask you to think out loud.]"
 - **[Observers — include only when approved and present]:** "[Approved observer disclosure.]"
 - **Think-aloud:** "The most helpful thing is hearing your thoughts as they happen — like putting your brain on speakerphone."
-- **Prototype/stimulus caveat:** "This is a draft we're testing — if something doesn't make sense, that's the design's fault, not yours."
+- **Prototype/stimulus caveat:** "This is a draft we're testing — if something doesn't make sense, that's the design's fault, not yours." [Only when a prototype or stimulus is shown. In-home observation: "There's no right way to do this; just cook the way you normally would. If something is confusing, that's on us, not you."]
 - **Recording / observation consent (include whenever recording or live observation is planned):** "With your permission, I'd like to [approved recording modalities], and [approved observer disclosure, if applicable]. [Approved access/use statement, or `[TBD — confirm ResOps standard language]`.] [The protocol's approved confirmation, for example "Is that okay?"; in person, the approved consent step, such as a signed form.]" *(Never invent modalities, access scope, anonymity, clip sharing, retention, or deletion.)*
 - **Control:** "About [X] minutes. You can skip anything or stop anytime[ — and still get the incentive — ONLY if the plan/ResOps confirms early-exit incentive policy]. What questions do you have before we start?"
 
@@ -164,7 +168,7 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 
 ---
 
-[Phase-shape gate: choose the construct-matched shape for each phase. A usability phase uses Scenario → P8-gated First impression → Expectation → Task → Alignment → approved rating. A reaction-led concept phase uses Stimulus reveal → P8-gated 5-second First impression → neutral Recall/comprehension → Reaction/relevance/desirability → Comparison/fit when applicable. Add Task only for an approved behavioral construct.]
+[Phase-shape gate: choose the construct-matched shape for each phase. A usability phase uses Scenario → P8-gated First impression → Expectation → Task → Alignment → Comprehension/trust prompt (required when an approved objective or the skill's construct map names comprehension or trust; one neutral question) → approved rating. A reaction-led concept phase uses Stimulus reveal → P8-gated 5-second First impression → neutral Recall/comprehension → Reaction/relevance/desirability → Comparison/fit when applicable. Add Task only for an approved behavioral construct.]
 
 [P8 gate: for a concept test, Include only on named first exposures whose approved objective/RQ/hypothesis measures initial recall, comprehension, reaction, or desirability; otherwise Task-only. For usability, keep First impression only on approved screen(s) tied to an unaided initial-comprehension/reaction construct. Concept P8 = Task-only is invalid when an approved objective or hypothesis measures initial recall, comprehension, reaction, or desirability. Usability P8 = Task-only is invalid only when an approved objective or hypothesis measures unaided initial comprehension or reaction. When validly Task-only, omit every First impression row below and leave no placeholder.]
 
@@ -256,6 +260,7 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 
 [Shared scaffolding — numbered list, within 5 min of end:]
 1. **Task outcomes:** per flow — ☐ completed unaided · ☐ completed with help · ☐ failed — one-line why
+   *(Concept test: **Reaction per concept** — ☐ positive · ☐ mixed · ☐ negative per concept, plus the preferred concept and one-line why. In-person observation: **Where the activity broke down** — step and cause.)*
 2. **Top friction point:** the single most diagnostic breakdown + which screen
 3. **Most diagnostic verbatim quote:** one sentence, exact words
 
@@ -282,7 +287,7 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 1. **Usability tasks describe goals, not UI.** "Find a way to add these items" — never "click the green Add button." Concept phases use neutral prompts matched to the approved reaction/comprehension construct and do not acquire an invented task. (NN/g)
 2. **Every phase carries a construct-matched observation cue in prose below the list.** Usability example: `Do they [action]? (yes/no) · If not, what do they do instead? · Any concerns?` Concept example: what the participant notices, recalls, interprets, or reacts to before deeper probing. Never put cues inside a list item.
 3. **Scenario framing for a usability task is a first-person "Imagine you…"** setup that gives context without leading to the answer. Concept-reveal framing identifies only the approved stimulus and exposure instruction; it does not prime the desired reaction.
-4. **First exposure is controlled by subtype-aware P8.** A usability first look is an uncued, untimed prompt ("What do you notice?") at the first view of the screen; the timed 5-second hide-and-recall is for concept tests only. Concept tests include the approved 5-second first-impression sequence only on named first exposures tied to an approved initial recall, comprehension, reaction, or desirability construct; otherwise they are Task-only. Usability studies include it only on named screens tied to an approved initial-comprehension/reaction construct. Concept P8 = Task-only is invalid when an approved objective or hypothesis measures initial recall, comprehension, reaction, or desirability. Usability P8 = Task-only is invalid only when an approved objective or hypothesis measures unaided initial comprehension or reaction. After that validity gate passes, P8 = Task-only means omit every First impression row and leave no placeholder.
+4. **First exposure is controlled by subtype-aware P8.** "Initial" means what the participant takes in at first sight (recall, comprehension, first reaction); desirability, fit and preference are asked after the reveal and never need the timed exercise. A multi-frame storyboard skips the timed 5-second hide-and-recall (it can't be read in 5 seconds): use one uncued "What do you notice?" after the frames are shown. A usability first look is an uncued, untimed prompt ("What do you notice?") at the first view of the screen; the timed 5-second hide-and-recall is for concept tests only. Concept tests include the approved 5-second first-impression sequence only on named first exposures tied to an approved initial recall, comprehension, reaction, or desirability construct; otherwise they are Task-only. Usability studies include it only on named screens tied to an approved initial-comprehension/reaction construct. Concept P8 = Task-only is invalid when an approved objective or hypothesis measures initial recall, comprehension, reaction, or desirability. Usability P8 = Task-only is invalid only when an approved objective or hypothesis measures unaided initial comprehension or reaction. After that validity gate passes, P8 = Task-only means omit every First impression row and leave no placeholder.
 5. **Think-aloud is scripted with the house metaphor** ("put your brain on speakerphone") and always paired with the **prototype-limitations caveat**.
 6. **Experimental design is stated in prose in the task-section header**, not in list items: between-/within-subjects, counterbalanced order, or the order counts in aggregate when order matters (for example "A then B: 6 · B then A: 6", using the source's split). Never list or number individual participants.
 7. **Behavior forks and moderator/WoZ triggers** are bracketed stage directions in prose outside the bold-label participant read/do list: `[If they remove the item]`, `[Fork 1 / Fork 2]`, `[Mod: trigger the prompt]`.

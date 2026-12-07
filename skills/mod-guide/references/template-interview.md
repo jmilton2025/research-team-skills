@@ -47,7 +47,7 @@ Build these blocks in order, in one pass, with no approval step.
 
 1. **Objectives** — a required delivered section of plain, source-grounded goal bullets (understand / envision / identify), horizon-framed where relevant. **No hypotheses, no priority labels** (that's the prototype style — and even it uses "Priority-1/-2", never "P0/P1"). It must not be omitted.
 2. **Introduction & Rapport** *(verbatim)* — condensed welcome, session overview, participant control, and transition from the already-completed consent table; no duplicate recording/privacy promise.
-3. **Background Questions** *(verbatim)* — 4–6 topic-adjacent icebreaker questions. Use the grocery/in-store standard block for store-based studies.
+3. **Background Questions** *(verbatim)* — 4–6 topic-adjacent icebreaker questions (diary check-in: a brief reconnect of 1–2 questions instead; that wins over the 4–6 rule). Use the grocery/in-store standard block for store-based studies.
 4. **Thematic deep-dive blocks** — **one block per theme** from the approved I3 list. Open how/why/what questions as nested prose bullets (main question → indented probes). Flag conditional blocks in the heading ("(15 min — if applicable based on background)").
 5. **Wrap-Up** *(verbatim)* — standard three-question close plus a thank-you (neutral theme playback · open catch-all · questions for me · thank-you; add incentive language only when approved).
 6. **Parking Lot** *(optional)* — emergent topics for later rounds, grouped.
@@ -120,7 +120,7 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 
 ## Consent Script — READ VERBATIM (~1 min; separate timed heading)
 
-[Shared scaffolding 2-col table, Cue | Read aloud. Use only approved protocol language. Omit the Recording/observation row when neither is planned.]
+[Shared scaffolding 2-col table, Cue | Read aloud. Use only approved protocol language. Omit the Recording/observation row when neither is planned. When the plan doesn't say whether sessions are recorded, keep the row with `[TBD — confirm ResOps standard language]` so the moderator confirms it before the first session.]
 
 | Cue | Read aloud |
 |-----|------------|

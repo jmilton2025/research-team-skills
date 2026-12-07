@@ -334,6 +334,34 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("The plan's question count includes required follow-ups", self.prototype)
         self.assertIn("Check the plan's header and title row first", self.skill)
 
+    def test_six_prd_check_fixes_stay_fixed(self) -> None:
+        """2026-12-07: 6 mock Meals PRDs, 6 runners + 3 checkers."""
+        sk = self.skill
+        refs = Path(__file__).resolve().parents[1] / "references"
+        safety = (refs / "source-and-delivery-safety.md").read_text()
+        proto = (refs / "template-prototype-usability.md").read_text()
+        interview = (refs / "template-interview.md").read_text()
+        self.assertIn("Options: **Moderated remote**, **Moderated in person**, **Unmoderated remote (UserTesting or Maze)**, and **Brainstorm with me**", sk)
+        self.assertIn("one inline line, not a pop-up", sk)
+        self.assertIn("I'll use this as a de-identified internal plan you're cleared to use with AI tools", sk)
+        self.assertIn("When participant-level data is already pasted", safety)
+        self.assertIn("don't take the participant count from it", safety)
+        self.assertIn("Accountable = the product owner or PM it names, Consulted = the other named partners", sk)
+        for label in ("Prototype \u2014 Concept Test", "Prototype \u2014 In-person observation", "Interview \u2014 Diary check-in"):
+            row = next(l for l in sk.splitlines() if l.startswith("| " + label))
+            found = re.findall(r"(\d+) min = ([\d /]+)", row)
+            self.assertTrue(found, label)
+            for total, parts in found:
+                nums = [int(x) for x in parts.split("/")]
+                self.assertEqual(sum(nums), int(total), (label, total, nums))
+        self.assertIn("Reaction per concept", proto)
+        self.assertIn("title each block by its stimulus", proto)
+        self.assertIn("Comprehension/trust prompt", proto)
+        self.assertIn("## Moderated in person and in-home observation", proto)
+        self.assertIn("that wins over the 4\u20136 rule", interview)
+        self.assertIn("Drive destination + audience and partial-artifact recovery questions come right after timing", sk)
+        self.assertIn("It still ends with a **Decisions I made** table", sk)
+
     def test_codex_round2_conflicts_stay_fixed(self) -> None:
         import re as _re
         # every worked split sums to its total, and core stays at or under 80%
@@ -349,7 +377,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("which shows minute values only", self.skill)
         self.assertIn("re-show the same question", self.skill)
         # hand-off and demo gates
-        self.assertIn("For the Unmoderated hand-off, only gates 0 and 1 apply", self.skill)
+        self.assertIn("For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built", self.skill)
         # path (b): deferred is a valid audit disposition; sample rows are proposals
         self.assertIn("**deferred, not tested**", self.skill)
         self.assertIn("**Path (b) exception**", self.skill)
