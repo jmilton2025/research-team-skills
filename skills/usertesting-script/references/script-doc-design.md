@@ -1,6 +1,6 @@
 # Script Doc design (every unmoderated test script)
 
-Every unmoderated test script this skill delivers as a Google Doc uses this one design, for every researcher and every study (set 2026-12-07 from the research lead's redesigned reference Doc). Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and checks them. Do not restyle by hand and do not layer another template (Jedi's Template, Option 4) on top.
+This is the team template for every Google Doc the research skills deliver: every unmoderated test script here, and every moderation guide in `/mod-guide` (see its `references/guide-doc-design.md`; the builder and style file are identical copies, checked by a test). Every unmoderated test script this skill delivers as a Google Doc uses this one design, for every researcher and every study (set 2026-12-07 from the research lead's redesigned reference Doc). Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and checks them. Do not restyle by hand and do not layer another template (Jedi's Template, Option 4) on top.
 
 ## What the Doc looks like, top to bottom
 

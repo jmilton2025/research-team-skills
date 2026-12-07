@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify an unmoderated test script Google Doc in the team design.
+"""Build and verify a script or moderation guide Google Doc in the team design.
 
 The design lives in ../references/script-doc-style.json. The content lives in a
 spec JSON (schema in ../references/script-doc-design.md). The script never
@@ -92,15 +92,20 @@ def validate_spec(spec: dict[str, Any]) -> None:
             need(group.get("type"), f"group without a type label in '{item['label']}'")
             need(group.get("questions"), f"empty group in '{item['label']}'")
             for q in group["questions"]:
-                need(isinstance(q.get("n"), int) and q.get("text"), f"question needs 'n' and 'text' in '{item['label']}'")
+                if "bullet" in q:
+                    need(isinstance(q["bullet"], str) and q["bullet"], f"empty bullet in '{item['label']}'")
+                    continue
+                need(isinstance(q.get("n"), int) and q.get("text"), f"question needs 'n' and 'text' (or 'bullet') in '{item['label']}'")
                 seen.append(q["n"])
     need(seen == list(range(1, len(seen) + 1)), f"questions must run Q1..Q{len(seen)} in order, got {seen}")
-    need(spec["script"][0].get("card") and spec["script"][-1].get("card"), "the script starts with the intro card and ends with the thank-you card")
+    if spec.get("kind", "script") == "script":
+        need(spec["script"][0].get("card") and spec["script"][-1].get("card"), "the script starts with the intro card and ends with the thank-you card")
+    need(spec.get("kind", "script") in ("script", "guide"), "kind must be 'script' or 'guide'")
 
 
 def table_rows(spec: dict[str, Any]) -> list[dict[str, Any]]:
     """Every table row with its cell paragraphs: (kind, text, extra)."""
-    bands = STYLE["table"]["bands"]
+    bands = band_names(spec)
     rows: list[dict[str, Any]] = []
 
     def band(name: str) -> None:
@@ -125,6 +130,9 @@ def table_rows(spec: dict[str, Any]) -> list[dict[str, Any]]:
         for group in item["groups"]:
             paras.append(("type", group["type"], {"first": not paras}))
             for q in group["questions"]:
+                if "bullet" in q:
+                    paras.append(("bullet", q["bullet"], {}))
+                    continue
                 number = f"Q{q['n']}"
                 paras.append(("question", f"{number}{gap}{q['text']}", {"number": number}))
                 for option in q.get("options", []):
@@ -134,6 +142,13 @@ def table_rows(spec: dict[str, Any]) -> list[dict[str, Any]]:
     for label, value in spec["programmer_notes"]:
         kv(label, value)
     return rows
+
+
+def band_names(spec: dict[str, Any]) -> list[str]:
+    """Key Information, Script, then the notes band (programmer for a script, moderator for a guide)."""
+    bands = list(STYLE["table"]["bands"])
+    bands[2] = spec.get("notes_band") or STYLE["table"]["notes_band_by_kind"][spec.get("kind", "script")]
+    return bands
 
 
 def top_paragraphs(spec: dict[str, Any]) -> list[tuple[str, str, dict[str, Any]]]:
@@ -322,17 +337,17 @@ def phase5(doc: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
                                      italic=bool(spec_t.get("italic")), color="ink"))
                 if kind == "question":
                     reqs.append(text_req(s, s + u16(extra["number"]), bold=True, color=t["question"]["number_color"]))
-                if kind == "option":
-                    bullets.append((s, e))
+                if kind in ("option", "bullet"):
+                    bullets.append((s, e, t[kind]["bullet"]))
     # merge runs of consecutive options into one bullet range each
-    merged: list[list[int]] = []
-    for s, e in bullets:
-        if merged and merged[-1][1] == s:
+    merged: list[list[Any]] = []
+    for s, e, preset in bullets:
+        if merged and merged[-1][1] == s and merged[-1][2] == preset:
             merged[-1][1] = e
         else:
-            merged.append([s, e])
-    for s, e in merged:
-        reqs.append({"createParagraphBullets": {"range": {"startIndex": s, "endIndex": e}, "bulletPreset": t["option"]["bullet"]}})
+            merged.append([s, e, preset])
+    for s, e, preset in merged:
+        reqs.append({"createParagraphBullets": {"range": {"startIndex": s, "endIndex": e}, "bulletPreset": preset}})
     return reqs
 
 
@@ -430,6 +445,11 @@ def verify(doc: dict[str, Any], spec: dict[str, Any]) -> list[str]:
                     q_seen += 1
                     if not (first.get("bold") and first.get("color") == C["green"]):
                         fails.append(f"{extra['number']}: number is not bold green")
+                if kind == "bullet":
+                    lid = g.get("bullet", {}).get("listId")
+                    level = lists.get(lid, {}).get("listProperties", {}).get("nestingLevels", [{}])[0]
+                    if not lid or not level.get("glyphSymbol"):
+                        fails.append(f"row {r} bullet '{text[:30]}' is not a round bullet")
                 if kind == "option":
                     lid = g.get("bullet", {}).get("listId")
                     level = lists.get(lid, {}).get("listProperties", {}).get("nestingLevels", [{}])[0]
@@ -437,7 +457,7 @@ def verify(doc: dict[str, Any], spec: dict[str, Any]) -> list[str]:
                         fails.append(f"row {r} option '{text[:30]}' is not a checkbox")
                 if kind not in ("band",) and runs and any(_ts(x)["font"] != F["sans"] for x in runs):
                     fails.append(f"row {r} {kind} is not in {F['sans']}")
-    total_q = sum(len(g["questions"]) for item in spec["script"] for g in item.get("groups", []))
+    total_q = sum(1 for item in spec["script"] for g in item.get("groups", []) for q in g["questions"] if "bullet" not in q)
     if q_seen != total_q:
         fails.append(f"found {q_seen} questions, expected {total_q}")
     return fails

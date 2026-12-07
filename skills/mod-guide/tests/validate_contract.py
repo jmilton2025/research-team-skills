@@ -99,13 +99,17 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("Refute quote-mismatch findings", shared_review)
         self.assertNotIn("Every string in quotation marks appears word-for-word", shared_review)
 
-    def test_option4_is_the_only_documented_default(self) -> None:
-        self.assertIn("Option 4 — Leadership is the default deliverable look", self.skill)
-        self.assertIn("This is the default deliverable look", self.style_md)
-        self.assertNotRegex(
-            self.style_md,
-            r"optional\s+[\"\u201c]leadership design[\"\u201d]\s+path",
-        )
+    def test_team_template_is_the_only_documented_default(self) -> None:
+        """2026-12-07: every guide Doc uses the team template (the script Doc design)."""
+        self.assertIn("**The team template is the only deliverable look**", self.skill)
+        self.assertIn("references/guide-doc-design.md", self.skill)
+        self.assertNotIn("Option 4 — Leadership is the default", self.skill)
+        mine = (SKILL_DIR / "scripts" / "script_doc_layout.py").read_bytes()
+        theirs = (SKILL_DIR.parent / "usertesting-script" / "scripts" / "script_doc_layout.py").read_bytes()
+        self.assertEqual(mine, theirs, "mod-guide and usertesting-script builders must stay identical")
+        mine = (SKILL_DIR / "references" / "script-doc-style.json").read_bytes()
+        theirs = (SKILL_DIR.parent / "usertesting-script" / "references" / "script-doc-style.json").read_bytes()
+        self.assertEqual(mine, theirs, "the two template style files must stay identical")
 
     def test_formatter_is_package_relative_and_portable(self) -> None:
         script = SCRIPT_PATH.read_text(encoding="utf-8")

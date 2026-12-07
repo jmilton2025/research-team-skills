@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-07 (evening) ,  her template is the one design for guides and scripts
+
+- Jedida sent her script Doc three times: "this is my template actually. this is how i want the final google docs to look like." This replaces the Option 4 pick she made in the pop-up minutes earlier.
+- `script_doc_layout.py` now builds moderation guides too (`kind: "guide"`, "Notes for the Moderator" band, round-bullet probes); identical copy bundled in mod-guide, a test keeps both copies and style files identical. New `mod-guide/references/guide-doc-design.md` maps guide parts to the template. Option 4 files kept as legacy, not used.
+- mod-guide SKILL.md: team template is the only look; delivery style is no longer asked. Tests updated.
+- Rebuilt the 5 test guides in her template (5 agents converted the guides to specs word for word; every build PASS) + the script Doc. Links: exchange/2026-12-07-six-prd-check/OPEN-6-test-docs.md. Older Option 4 copies left in the P4 folder.
+- ~/CLAUDE.md doc-styling exception updated: mod guides + scripts use her template.
+
 ## 2026-12-07 (late afternoon) ,  Google Doc is the only final output (both skills)
 
 - Jedida: "rather than giving the output in an md file, give it to me in the google doc version... that is part of the skills as well." Design pick: moderation guides in Option 4 (research plan design); unmoderated scripts in her redesigned script design.
