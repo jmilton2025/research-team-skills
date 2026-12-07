@@ -16,7 +16,9 @@ Pasting or attaching content does not establish the requester's authority or app
 
 Connection checks run at the start of Step 1, before this gate, so they must be non-content-bearing authentication, capability, or metadata checks. Do not retrieve source content merely to test a connector; when a connector's only tools return content, rely on its sign-in status instead.
 
-Do not ingest participant names, emails, phone numbers, addresses, recruiting profiles, raw recordings, or schedule/recording links to draft a guide. Ask for a de-identified study brief instead. Moderation-guide generation normally needs the plan, stimuli, research questions, participant criteria, and approved protocol language—not participant-level data.
+Do not ingest participant names, emails, phone numbers, addresses, recruiting profiles, raw recordings, or schedule/recording links to draft a guide. Ask for a de-identified study brief instead.
+
+**When participant-level data is already pasted:** stop before drafting and say: *"Your message includes participant names and contact details. I won't use or repeat them; the guide only needs the study goal, sample criteria and tasks. Want me to go on with the rest of your note?"* Never copy, summarize, count or quote that data anywhere (chat, guide, log, file names), and don't take the participant count from it: N stays `[TBD — fill in]` unless the plan states it elsewhere. Remind the researcher once that the list belongs in the ResOps tracker, not in a chat or a shared guide. When they say to go on, the inline source line ("I'll use this as a de-identified internal plan you're cleared to use with AI tools. If that's not right, say stop.") still opens the build, so AI-processing approval is confirmed for the rest of the note. Moderation-guide generation normally needs the plan, stimuli, research questions, participant criteria, and approved protocol language—not participant-level data.
 
 ## 2. Minimize working and reviewer data
 
@@ -90,7 +92,7 @@ Immediately before every normalize or format write:
 4. apply it through a protected request body, using the first available route in §2's order; and
 5. re-fetch and verify the expected state.
 
-On a revision mismatch, ambiguous response, or concurrent edit, never resend the stale batch. Re-fetch the known Doc. If the expected state already exists, record success and do not resend. Otherwise regenerate against the new revision. Reapprove material content changes; formatting-only reconciliation is allowed only when meaning and links remain unchanged.
+On a revision mismatch, ambiguous response, or concurrent edit, never resend the stale batch. Re-fetch the known Doc. If the expected state already exists, record success and do not resend. Otherwise regenerate against the new revision. Send material content changes back through Post-audit change control (audit rerun; safety-critical changes need explicit researcher approval); formatting-only reconciliation is allowed only when meaning and links remain unchanged.
 
 ## 8. Handle partial documents
 

@@ -8,6 +8,77 @@
 
 ---
 
+## 2026-12-07 (night) ,  guide Doc layout: her 9 changes
+
+- RACI names are Google people chips (builder phase 6, `people` map, same rule as /research-plan; mock PRD names have no emails so only the researcher is a chip in the test Docs).
+- Key Information: Goal, Research questions, Hypotheses, Background, Format, Participants, Length, one high-level Session flow (folds in task order, prototype/stimulus, links). Recording and privacy removed.
+- Script rows: Introduction (max 3 read-aloud bullets), Warm-up questions (background questions), phases, Wrap-up; each row Read aloud -> Questions (Q1..QN) -> Watch for / cues -> Probes (additional questions).
+- Notes for the Moderator: Pre-session checklist as checkboxes, Post-session debrief as bullets; observation cues removed.
+- Rebuilt the 5 test guide Docs (same links), all PASS. Tests: usertesting-script 26, mod-guide 45 + 43, all OK.
+
+## 2026-12-07 (evening) ,  her template is the one design for guides and scripts
+
+- Jedida sent her script Doc three times: "this is my template actually. this is how i want the final google docs to look like." This replaces the Option 4 pick she made in the pop-up minutes earlier.
+- `script_doc_layout.py` now builds moderation guides too (`kind: "guide"`, "Notes for the Moderator" band, round-bullet probes); identical copy bundled in mod-guide, a test keeps both copies and style files identical. New `mod-guide/references/guide-doc-design.md` maps guide parts to the template. Option 4 files kept as legacy, not used.
+- mod-guide SKILL.md: team template is the only look; delivery style is no longer asked. Tests updated.
+- Rebuilt the 5 test guides in her template (5 agents converted the guides to specs word for word; every build PASS) + the script Doc. Links: exchange/2026-12-07-six-prd-check/OPEN-6-test-docs.md. Older Option 4 copies left in the P4 folder.
+- ~/CLAUDE.md doc-styling exception updated: mod guides + scripts use her template.
+
+## 2026-12-07 (late afternoon) ,  Google Doc is the only final output (both skills)
+
+- Jedida: "rather than giving the output in an md file, give it to me in the google doc version... that is part of the skills as well." Design pick: moderation guides in Option 4 (research plan design); unmoderated scripts in her redesigned script design.
+- Built the 6 test Docs in the P4 Drive folder (owner-only, titled [TEST]): 5 guides via option4_guide_layout.py (verify 5/5 PASS each) + 1 script via script_doc_layout.py (PASS). RACI in guides 1, 2, 5 updated to the new team convention. Links: Research/mod-guide-runs/2026-12-04-live-test/exchange/2026-12-07-six-prd-check/OPEN-6-test-docs.md.
+- mod-guide SKILL.md: every run (real or test) asks the Drive destination and ends in a verified Doc; the no-Drive Markdown branch is gone. usertesting-script step 10: always a Doc. Tests updated (test_every_run_ends_in_a_google_doc).
+
+## 2026-12-07 (afternoon) — mod-guide 6-PRD multi-agent check: 6 of 6 pass, 15 skill fixes
+
+- 6 mock Meals PRDs (usability, interview, unmoderated hand-off, concept test, diary check-in, messy in-home PRD with pasted personal data), 6 runner agents + 3 checker agents (Claude Opus, high effort), then 2 reruns on the fixed skill.
+- Result: every run built the right guide type and passed its checker; 1 must-fix (unmoderated hand-off had no Drive step). No pasted personal data in any output.
+- Fixes: Moderated in person in the type question; inline source check (no pop-up); personal-data message; RACI team convention (same as /research-plan); worked splits for concept, diary and in-home sessions; concept rotation titles + debrief; comprehension/trust slot; hand-off Drive step + Decisions table; storyboard first-look rule; one-question checker no longer flags "Programming Instructions".
+- Reruns 4 and 6 confirm the fixes. Tests: mod-guide 45 + contract 43 (new regression test), usertesting-script 23, all OK.
+- Files: Research/mod-guide-runs/2026-12-04-live-test/exchange/2026-12-07-six-prd-check/.
+
+## 2026-12-07 — usertesting-script: team Google Doc design locked in (uncommitted)
+
+- Jedida redesigned the demo script Doc and set it as the output for every teammate's unmoderated test script.
+- New: `references/script-doc-style.json` (exact values read from her Doc), `references/script-doc-design.md` (look + spec schema), `scripts/script_doc_layout.py` (validate / plan / build / verify, 5 revision-bound phases), `tests/test_script_doc_layout.py` (12 tests) + `tests/fixtures/example-script-spec.json` (placeholder names).
+- SKILL.md Rule 27 now says every script Doc uses this design; workflow step 10 builds with the script and only links after PASS. `/mod-guide` hand-off line points to it.
+- Proof: verifier PASSes on her Doc; a fresh Doc built by the script PASSes, has identical text (PDF text md5 match), pages 2—4 pixel-identical, page 1 differs only by 1-px line rounding.
+- Tests: usertesting-script 23 OK, mod-guide 45 OK + contract 42 OK, analysis + research-plan OK.
+- Not done: commit + push (waiting for her OK).
+
+## 2026-12-04 — Doc hand-off audit repair (local only)
+
+Kept the two-question unmoderated demo separate from moderated intake and real-write approvals. Removed both automatic browser-open instructions from the downstream script and the conflicting last-line direction from the guide. A design example now requires a native read by ID; the reader layout does not replace the tagged programming copy. Cross-skill regression tests cover the link and design instructions; no new Doc, commit or push. No shared style JSON change was needed: the defect was delivery behavior, not the visual tokens.
+
+## 📅 2026-12-04 (Thu, afternoon), mod-guide multi-agent check with Codex: 4 of 4 options pass after fixes (uncommitted)
+
+### What changed
+- Ran a multi-agent check: one runner + one fresh checker per option (unmoderated hand-off; moderated usability 60 min; moderated interview 45 min; in person 75 min). Codex ran the same brief. All 4 options failed at commit `a83c039` (both agreed).
+- Two rounds of back and forth with Codex in `Research/mod-guide-runs/2026-12-04-live-test/exchange/`; fixed every confirmed bug as found. Jedida's corrections J10 to J16 applied (one question at a time, minutes-only timing, "Unmoderated remote (UserTesting or Maze)", method-named hand-off).
+- Fixed files: mod-guide SKILL.md, both templates, methodology, check_connections.py (3 copies), contract tests; usertesting-script SKILL.md (new Rule 29 question budget), closing templates, rebuilt check_one_question.py + new tests.
+- Re-ran all 4 options on the fixed files: 4 of 4 PASS. All suites pass. Merged report: `exchange/FINAL.md`.
+
+### Open / next
+- Jedida's final live demo of `/mod-guide`, then commit and push (she approved the push after the demo).
+- J14 (garbled voice note) still unclear.
+
+---
+
+## 📅 2026-12-04 (Thu), mod-guide live test on Meals 201: Remix (in progress)
+
+### What changed
+Started a live test of `/mod-guide` using the Dec 3 approved Remix research plan plus the PRD. Section 1 is partly locked: Prototype/Usability format, title "Meals Remix Pill Design", moderated remote (a plan amendment, since the plan says unmoderated), 45 min. Nothing written to Drive (test run). Full state and the 3 skill findings are in `~/Documents/Claude/Research/research-plan-runs/2026-12-03-live-test/modguide-checkpoint-2026-12-04.md`.
+
+### Open / next
+- SUPERSEDED: the earlier chat (18f24165) had already finished this test (60 min, N=12, moderated remote). Recovered files: `Research/mod-guide-runs/2026-12-04-live-test/GUIDE-final.md` + `CORRECTIONS.md`, and `Research/research-plan-runs/2026-12-03-live-test/RECOVERED-modguide-run-2026-12-04.md`.
+- Jedida stopped the run and replaced the plan (09:45): make mod-guide quicker. Ask only what to build (Moderated remote = interviews, or Unmoderated remote = UserTesting/Maze script) and the timing; keep the prototype version; no format or title questions. Logged as J1-J5 in `Research/mod-guide-runs/2026-12-04-live-test/CORRECTIONS.md`. She will send more feedback; apply all at the end.
+- Jedida then confirmed: keep BOTH formats (Prototype/Usability and Interview). APPLIED (uncommitted) to `skills/mod-guide/SKILL.md`: first question is "what to build" (Prototype, Interview, or Unmoderated remote hand-off to `/usertesting-script`) then timing; title derived, never asked; plan-matching rows confirmed in one "Accept the plan's values" step; unmoderated-plan note; usability wrap-up 10% (concept 10%, core 80% / 75%). 43 of 43 tests pass. Earlier draft patch kept as `draft-fixes-BCE.patch` (superseded). She will send more feedback; apply on top.
+- Run 2 showed 13 pop-ups was still too many. APPLIED (uncommitted) the full quick-mode rewrite of `skills/mod-guide`: only two questions (type of study incl. unmoderated hand-off to `/usertesting-script`, and timing); every other parameter decided from the PRD/plan and listed in a closing "Decisions I made" table; whole guide built in one pass (no per-block approvals); audit fixes applied automatically and listed, except safety-critical wording, which still needs the researcher; reviewer panel only on request; wrap-up capped at 5 min; never invent participant numbering or recipe; read plan header for the study period. Updated both templates, the safety doc line, and 3 tests (RACI, reapproval, plus 3 new quick-mode tests). 84 of 84 tests pass. Delivery safety gates (Drive destination, recovery, style, write route) are still asked on real runs. Not committed.
+- Fix the save gap: the per-chat SessionEnd save hook is not registered, so an earlier chat's mod-guide work was lost.
+
+---
+
 <!-- New daily entries are prepended ABOVE this line. Do not delete this marker. -->
 
 ## 📅 2026-09-03 (Thu) — Round 4 fixes: Figma-intake fallback, PENDING propagation, persona-driven gaps closed

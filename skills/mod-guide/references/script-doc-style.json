@@ -1,0 +1,159 @@
+{
+  "_about": "Google Doc design for every unmoderated test script and every moderation guide. Read from the team's approved reference Doc on 2026-12-07 (redesigned by the research lead). scripts/script_doc_layout.py builds and verifies against these exact values. Change a value here, never inside the script.",
+  "page": {
+    "width_pt": 792,
+    "height_pt": 612,
+    "margin_pt": 72,
+    "pageless": true
+  },
+  "colors": {
+    "green": "#003D29",
+    "band_text": "#F3F3F3",
+    "subtitle": "#666666",
+    "ink": "#000000",
+    "warning_fill": "#FFF2CC",
+    "warning_text": "#6F4A00",
+    "cell_fill": "#FFFFFF"
+  },
+  "fonts": {
+    "serif": "DM Serif Display",
+    "sans": "DM Sans"
+  },
+  "top": {
+    "topic": {
+      "named": "SUBTITLE",
+      "font": "serif",
+      "size": 16,
+      "bold": true,
+      "color": "subtitle",
+      "space_above": 0,
+      "space_below": 16
+    },
+    "title": {
+      "named": "TITLE",
+      "font": "serif",
+      "size": 26,
+      "bold": true,
+      "color": "green",
+      "space_above": 0,
+      "space_below": 3
+    },
+    "context": {
+      "named": "NORMAL_TEXT",
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115,
+      "space_above": 12,
+      "space_below": 12,
+      "separator": "  ·  "
+    },
+    "warning": {
+      "named": "NORMAL_TEXT",
+      "font": "sans",
+      "size": 10,
+      "bold": true,
+      "color": "warning_text",
+      "fill": "warning_fill",
+      "line_spacing": 115,
+      "space_above": 0,
+      "space_below": 8
+    },
+    "raci": {
+      "named": "NORMAL_TEXT",
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115,
+      "space_above": 12,
+      "space_below": 12,
+      "bullet": "BULLET_DISC_CIRCLE_SQUARE",
+      "label_bold": true
+    },
+    "heading": {
+      "named": "HEADING_1",
+      "font": "serif",
+      "size": 20,
+      "bold": true,
+      "color": "ink",
+      "space_above": 20,
+      "space_below": 6,
+      "text": "Study Overview"
+    }
+  },
+  "table": {
+    "column_widths_pt": [
+      144,
+      554.4
+    ],
+    "bands": [
+      "Key Information",
+      "Script",
+      "Notes for the Programmer"
+    ],
+    "band": {
+      "named": "HEADING_4",
+      "font": "serif",
+      "size": 14,
+      "bold": true,
+      "color": "band_text",
+      "fill": "green",
+      "line_spacing": 100,
+      "space_above": 8,
+      "space_below": 8,
+      "merged": true
+    },
+    "label": {
+      "font": "sans",
+      "size": 10,
+      "bold": true,
+      "line_spacing": 115
+    },
+    "value": {
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115
+    },
+    "card": {
+      "font": "sans",
+      "size": 10,
+      "italic": true,
+      "line_spacing": 115
+    },
+    "instruction": {
+      "font": "sans",
+      "size": 10,
+      "italic": true,
+      "line_spacing": 115
+    },
+    "type_label": {
+      "font": "sans",
+      "size": 10,
+      "bold": true,
+      "line_spacing": 115,
+      "space_above_after_first": 8
+    },
+    "question": {
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115,
+      "number_bold": true,
+      "number_color": "green",
+      "number_gap": "  "
+    },
+    "option": {
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115,
+      "bullet": "BULLET_CHECKBOX"
+    },
+    "notes_band_by_kind": {
+      "script": "Notes for the Programmer",
+      "guide": "Notes for the Moderator"
+    },
+    "bullet": {
+      "font": "sans",
+      "size": 10,
+      "line_spacing": 115,
+      "bullet": "BULLET_DISC_CIRCLE_SQUARE"
+    }
+  }
+}

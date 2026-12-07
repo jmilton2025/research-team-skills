@@ -1,0 +1,406 @@
+{
+ "kind": "guide",
+ "notes_band": "Notes for the Moderator",
+ "topic": "Smart Swaps Usability Test",
+ "title": "Moderated Usability Test Guide",
+ "context": [
+  "Q1 2027",
+  "Moderated remote",
+  "Smartphone",
+  "45 minutes"
+ ],
+ "test_artifact": true,
+ "raci": [
+  [
+   "Responsible",
+   "[Researcher name] (UX Research)"
+  ],
+  [
+   "Accountable",
+   "[PM name] (Product)"
+  ],
+  [
+   "Consulted",
+   "[Designer name] (Design), [Engineering lead] (Engineering)"
+  ],
+  [
+   "Informed",
+   "[TBD — fill in]"
+  ]
+ ],
+ "key_information": [
+  [
+   "Goal",
+   "Before build, learn whether people can find Swap, understand the suggestions, and trust that the recipe still works."
+  ],
+  [
+   "Research questions",
+   [
+    "Topic 1 — Finding Swap: Can people find Swap? (Success: 5 of 6 complete task 1 without help.)",
+    "Topic 2 — Understanding the suggestions: Do people understand the suggested substitutes and why each works?",
+    "Topic 3 — Trust in the result: Do people trust that the recipe still works after a swap?"
+   ]
+  ],
+  [
+   "Hypotheses",
+   "None stated in the plan"
+  ],
+  [
+   "Background",
+   "31% of shoppers who open a Meals recipe remove at least one ingredient from the cart, often because they want a swap (dairy-free, cheaper, what they already have). Today they must search for each swap by hand. Smart Swaps adds a \"Swap\" button next to each ingredient that opens a sheet with 3 suggested substitutes and why each works (\"same texture\", \"lower cost\"); picking one updates the recipe and the cart. This round tests the Figma prototype before build."
+  ],
+  [
+   "Format",
+   "Moderated usability test — remote, mobile (iOS and Android) with screen mirroring"
+  ],
+  [
+   "Participants",
+   "N=6 — Instacart customers who shopped a Meals recipe in the last 60 days; at least 2 with a dietary restriction"
+  ],
+  [
+   "Length",
+   "45 minutes"
+  ],
+  [
+   "Session flow",
+   [
+    "Introduction (5 min): welcome, think-aloud setup and warm-up questions",
+    "Phase 1 (14 min): Smart Swaps Figma prototype (mobile), make the lasagna recipe dairy-free. Every participant runs the three tasks in the PRD's order (1, 2, 3); whether to rotate is [TBD — fill in]. Link: [TBD — fill in]",
+    "Phase 2 (12 min): Smart Swaps Figma prototype, find a cheaper swap for one ingredient (recipe: [TBD — fill in]). Link: [TBD — fill in]",
+    "Phase 3 (9 min): Smart Swaps Figma prototype, undo a swap. Link: [TBD — fill in]",
+    "Conclusion (5 min): wrap-up questions"
+   ]
+  ]
+ ],
+ "script": [
+  {
+   "label": "Introduction & think-aloud (2 min)",
+   "groups": [
+    {
+     "type": "Read aloud",
+     "questions": [
+      {
+       "bullet": "Hi [name], thanks for joining. I'm [moderator name]. I'll show you an early design on your phone and ask you to try a few things. It takes about 45 minutes, and you can skip anything or stop anytime."
+      },
+      {
+       "bullet": "Please think out loud as you go. There are no right or wrong answers; if something doesn't make sense, that's the design's fault, not yours."
+      },
+      {
+       "bullet": "With your permission, I'd like to record this session. [TBD — confirm ResOps standard language: what is recorded, who can see it, and how it's used.] Is that OK?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Warm-up questions (background questions) (3 min)",
+   "groups": [
+    {
+     "type": "Questions",
+     "questions": [
+      {
+       "n": 1,
+       "text": "\"Tell me about the last time you shopped for a recipe on Instacart.\""
+      },
+      {
+       "n": 2,
+       "text": "\"What is the most recent time, if any, that you changed an ingredient in a recipe?\""
+      }
+     ]
+    },
+    {
+     "type": "Watch for / cues",
+     "questions": [
+      {
+       "bullet": "Use silence: after a prompt, give a ~5-second beat before re-asking — don't rescue or lead."
+      },
+      {
+       "bullet": "How does the participant describe changing ingredients today (searching by hand, removing items, using what they have)?"
+      },
+      {
+       "bullet": "Do they mention a dietary need unprompted?"
+      },
+      {
+       "bullet": "Is screen mirroring working before Phase 1 starts?"
+      }
+     ]
+    },
+    {
+     "type": "Probes (additional questions)",
+     "questions": [
+      {
+       "bullet": "If they name one: \"What led you to make that change?\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Phase 1: Make the lasagna recipe dairy-free (14 min)",
+   "instruction": "Stimulus: [PROTOTYPE] [TBD — fill in: link] — the lasagna recipe page. Mirroring steps: [TBD — fill in]",
+   "groups": [
+    {
+     "type": "Read aloud",
+     "questions": [
+      {
+       "bullet": "\"Now I'll ask you to open the design on your phone and share your screen with me.\" [TBD — fill in: mirroring steps]"
+      },
+      {
+       "bullet": "Scenario: \"Imagine you're planning to make this lasagna, and you want it to be dairy-free.\""
+      }
+     ]
+    },
+    {
+     "type": "Questions",
+     "questions": [
+      {
+       "n": 3,
+       "text": "Expectation: \"Before you try it, what do you expect will happen?\""
+      },
+      {
+       "n": 4,
+       "text": "Task: \"Show me how you would make this lasagna dairy-free, starting from this page.\""
+      },
+      {
+       "n": 5,
+       "text": "Alignment: \"How did that compare with what you expected?\""
+      },
+      {
+       "n": 6,
+       "text": "Understanding: \"In your own words, what were those choices telling you?\""
+      },
+      {
+       "n": 7,
+       "text": "Recipe outcome: \"With that change, what are your thoughts on how this lasagna will turn out?\""
+      }
+     ]
+    },
+    {
+     "type": "Watch for / cues",
+     "questions": [
+      {
+       "bullet": "Do they find the Swap control without help? (yes/no)"
+      },
+      {
+       "bullet": "If not, what do they do instead (search, remove the item, scroll)?"
+      },
+      {
+       "bullet": "Do they read the \"why it works\" reasons before picking?"
+      },
+      {
+       "bullet": "Do they check that the cart changed?"
+      },
+      {
+       "bullet": "For Understanding, note when their reading came: said spontaneously while thinking aloud, after they acted, or only after you pointed. Only an unaided find counts toward the 5-of-6 success target."
+      },
+      {
+       "bullet": "[If they did not reach the substitute options on their own: mark task 1 \"completed with help\" or \"failed\" (stop point: [TBD — fill in]), then point to where ingredients can be changed and continue, so the Understanding and Recipe outcome prompts can still run. Note that those answers came after your cue.]"
+      },
+      {
+       "bullet": "[If they made no change: skip Recipe outcome.]"
+      }
+     ]
+    },
+    {
+     "type": "Probes (additional questions)",
+     "questions": [
+      {
+       "bullet": "If stuck (ask one at a time): \"What would you expect to happen?\""
+      },
+      {
+       "bullet": "Then, if needed: \"What would you try next?\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Phase 2: Find a cheaper swap for one ingredient (12 min)",
+   "instruction": "Stimulus: [PROTOTYPE] [TBD — fill in: link] — [TBD — fill in: recipe for this task; the PRD names the lasagna only for task 1]",
+   "groups": [
+    {
+     "type": "Read aloud",
+     "questions": [
+      {
+       "bullet": "Scenario: \"Imagine you want to make this recipe for less money.\""
+      }
+     ]
+    },
+    {
+     "type": "Questions",
+     "questions": [
+      {
+       "n": 8,
+       "text": "Expectation: \"Before you try it, what do you expect will happen?\""
+      },
+      {
+       "n": 9,
+       "text": "Task: \"Show me how you would lower the cost of one ingredient in this recipe.\""
+      },
+      {
+       "n": 10,
+       "text": "Alignment: \"How did that compare with what you expected?\""
+      },
+      {
+       "n": 11,
+       "text": "Recipe outcome: \"With that change, what are your thoughts on how the recipe will turn out?\""
+      }
+     ]
+    },
+    {
+     "type": "Watch for / cues",
+     "questions": [
+      {
+       "bullet": "Do they find a lower-cost option without help? (yes/no)"
+      },
+      {
+       "bullet": "If not, what do they do instead?"
+      },
+      {
+       "bullet": "Do they use the \"lower cost\" reason, or compare prices some other way?"
+      },
+      {
+       "bullet": "Is this faster or slower than task 1, and what do they say about why?"
+      },
+      {
+       "bullet": "[If they made no change: skip Recipe outcome.]"
+      }
+     ]
+    },
+    {
+     "type": "Probes (additional questions)",
+     "questions": [
+      {
+       "bullet": "If stuck (ask one at a time): \"What would you expect to happen?\""
+      },
+      {
+       "bullet": "Then, if needed: \"What would you try next?\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Phase 3: Undo a swap (9 min)",
+   "instruction": "Stimulus: [PROTOTYPE] [TBD — fill in: link] — the recipe with a swap applied [If no swap is applied yet because the earlier tasks were not completed: [TBD — fill in: whether the moderator sets one up or skips this task].]",
+   "groups": [
+    {
+     "type": "Read aloud",
+     "questions": [
+      {
+       "bullet": "Scenario: \"Imagine you've changed your mind about one of the changes you just made.\""
+      }
+     ]
+    },
+    {
+     "type": "Questions",
+     "questions": [
+      {
+       "n": 12,
+       "text": "Expectation: \"Before you try it, what do you expect will happen?\""
+      },
+      {
+       "n": 13,
+       "text": "Task: \"Show me how you would go back to the original ingredient.\""
+      },
+      {
+       "n": 14,
+       "text": "Alignment: \"How did that compare with what you expected?\""
+      }
+     ]
+    },
+    {
+     "type": "Watch for / cues",
+     "questions": [
+      {
+       "bullet": "Do they find a way back without help? (yes/no)"
+      },
+      {
+       "bullet": "If not, what do they do instead (remove the item, start over)?"
+      },
+      {
+       "bullet": "Do they check that both the recipe and the cart went back?"
+      },
+      {
+       "bullet": "Any worry about losing their other changes?"
+      }
+     ]
+    },
+    {
+     "type": "Probes (additional questions)",
+     "questions": [
+      {
+       "bullet": "If stuck (ask one at a time): \"What would you expect to happen?\""
+      },
+      {
+       "bullet": "Then, if needed: \"What would you try next?\""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Wrap-up (5 min)",
+   "groups": [
+    {
+     "type": "Questions",
+     "questions": [
+      {
+       "n": 15,
+       "text": "Thinking back across everything you tried, what stands out most?"
+      },
+      {
+       "n": 16,
+       "text": "Thinking back to everything we've discussed, what else, if anything, didn't you get a chance to share that you'd like to?"
+      },
+      {
+       "n": 17,
+       "text": "What questions do you have for me?"
+      }
+     ]
+    },
+    {
+     "type": "Read aloud",
+     "questions": [
+      {
+       "bullet": "Thank you again for your time today!"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "programmer_notes": [
+  [
+   "Pre-session checklist",
+   [
+    {
+     "check": "Participant validated — shopped a Meals recipe in the last 60 days; track the study-level quota of at least 2 of 6 with a dietary restriction"
+    },
+    {
+     "check": "Prototype link opens on the participant's phone (iOS and Android); [TBD — fill in: prototype link, not ready yet] · [TBD — fill in: backup, if one is approved]"
+    },
+    {
+     "check": "Device — participant on their own phone with screen mirroring; mirroring setup tested [TBD — fill in: mirroring steps for iOS and Android]"
+    },
+    {
+     "check": "Recording setup confirmed, ready to start only after consent"
+    }
+   ]
+  ],
+  [
+   "Post-session debrief",
+   [
+    {
+     "bullet": "Task outcomes: per task — dairy-free lasagna ☐ completed unaided · ☐ completed with help · ☐ failed; cheaper swap ☐ · ☐ · ☐; undo ☐ · ☐ · ☐ — one-line why each"
+    },
+    {
+     "bullet": "Top friction point: the single most diagnostic breakdown + which screen"
+    },
+    {
+     "bullet": "Most diagnostic verbatim quote: one sentence, exact words"
+    }
+   ]
+  ]
+ ]
+}

@@ -64,14 +64,16 @@ Use when stated behavior likely diverges from actual behavior. NN/g: *"Interview
 
 ## 3. Interview Structure by Study Type
 
-### 3a. In-Depth Interview (IDI) — 60 min default
+### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; SKILL.md Step 2a has the worked splits)
 
 | Section | Time | Purpose |
 |---------|------|---------|
-| Consent + session setup | 2 min | Approved protocol + set tone |
-| Warm-Up | 5-7 min | Rapport, calibrate vocabulary |
-| Core Discussion (3-4 topics) | 40-45 min | Main data |
-| Wrap-Up / Debrief | 5-7 min | Catch-all, surprises, magic wand |
+| Consent + introduction | 3 min | Approved protocol + set tone |
+| Warm-Up / Background | 5 min | Rapport, calibrate vocabulary |
+| Core Discussion (3-4 topics) | 47 min | Main data |
+| Wrap-Up / Debrief | 5 min | Catch-all, surprises, magic wand |
+
+*(Sums to 60. SKILL.md Step 2a has the worked splits for 30 to 90 minutes.)*
 
 Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosala). A closed clarifier may confirm one fact after an open response; it must not replace the open generative question.
 
@@ -80,12 +82,13 @@ Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosal
 | Section | Time | Purpose |
 |---------|------|---------|
 | Consent + session setup | 2 min | — |
-| Warm-Up + Think-Aloud Intro | 5-7 min | Rapport + protocol training |
-| Task 1 | 8-12 min | Observe |
-| Task 2 | 8-12 min | Observe |
-| Task 3 | 8-12 min | Observe |
-| Post-task SEQ / SUS (optional) | 2-5 min | Quant |
-| Wrap-Up | 8-10 min | Subjective reactions, what changed |
+| Warm-Up + Think-Aloud Intro | 5 min | Rapport + protocol training |
+| Task 1 | 16 min | Observe (any approved post-task rating fits inside) |
+| Task 2 | 16 min | Observe |
+| Task 3 | 16 min | Observe |
+| Wrap-Up | 5 min | Subjective reactions, what changed |
+
+*(Sums to 60, tasks 80%. SKILL.md Step 2a has the worked splits for 45 to 90 minutes.)*
 
 **Think-aloud intro script (Kate Moran / NN/g):**
 > "As you use this, please think out loud — say whatever comes to mind. What are you looking for, what do you expect, what surprises or confuses you. There's no right way to do this; just narrate your thinking. If you go quiet for a bit, I may gently remind you to keep talking."
@@ -111,8 +114,8 @@ Use the 5-second rule only when the approved concept-test objective, RQ, or hypo
 
 | Section | Time | Purpose |
 |---------|------|---------|
-| Consent / recording check | 2 min | Follow the approved protocol each session; never assume session-1 consent covers later recording or observation |
-| Warm-Up / How did the week go | 3-5 min | Reconnect |
+| Consent / recording check | 1 min | Follow the approved protocol each session; never assume session-1 consent covers later recording or observation |
+| Warm-Up / How did the week go | 4-6 min | Reconnect |
 | Entry Review (pick 3-5 entries) | 20-30 min | Probe specific entries — "Tell me what was going on when you wrote this one" |
 | Wrap-Up + Next Week Prompts | 5-8 min | Instructions for next phase |
 

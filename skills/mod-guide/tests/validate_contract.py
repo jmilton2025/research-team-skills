@@ -99,13 +99,17 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("Refute quote-mismatch findings", shared_review)
         self.assertNotIn("Every string in quotation marks appears word-for-word", shared_review)
 
-    def test_option4_is_the_only_documented_default(self) -> None:
-        self.assertIn("Option 4 — Leadership is the default deliverable look", self.skill)
-        self.assertIn("This is the default deliverable look", self.style_md)
-        self.assertNotRegex(
-            self.style_md,
-            r"optional\s+[\"\u201c]leadership design[\"\u201d]\s+path",
-        )
+    def test_team_template_is_the_only_documented_default(self) -> None:
+        """2026-12-07: every guide Doc uses the team template (the script Doc design)."""
+        self.assertIn("**The team template is the only deliverable look**", self.skill)
+        self.assertIn("references/guide-doc-design.md", self.skill)
+        self.assertNotIn("Option 4 — Leadership is the default", self.skill)
+        mine = (SKILL_DIR / "scripts" / "script_doc_layout.py").read_bytes()
+        theirs = (SKILL_DIR.parent / "usertesting-script" / "scripts" / "script_doc_layout.py").read_bytes()
+        self.assertEqual(mine, theirs, "mod-guide and usertesting-script builders must stay identical")
+        mine = (SKILL_DIR / "references" / "script-doc-style.json").read_bytes()
+        theirs = (SKILL_DIR.parent / "usertesting-script" / "references" / "script-doc-style.json").read_bytes()
+        self.assertEqual(mine, theirs, "the two template style files must stay identical")
 
     def test_formatter_is_package_relative_and_portable(self) -> None:
         script = SCRIPT_PATH.read_text(encoding="utf-8")
@@ -167,7 +171,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertEqual(route_row, last_row + 1)
         self.assertIn("only when `gws` is the only way to write", lines[route_row])
         for phrase in (
-            '"Section 1 > Step N of M: Google Docs write route"',
+            '"Section 1: Google Docs write route"',
             'with no "Brainstorm with me" option',
             '"Use the helper (Recommended)"',
             "\"Don't create the Doc\"",
@@ -175,7 +179,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, section1)
-        self.assertIn("The one exception is the yes/no **Google Docs write route** approval", self.skill)
+        self.assertIn("Two exceptions: the yes/no **Google Docs write route** approval", self.skill)
         self.assertIn("route chosen in Section 1", step6)
         self.assertIn("`drive files create --upload`", step6)
         self.assertNotIn("Use the helper", step6)
@@ -253,17 +257,152 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
                 with self.subTest(source=source_name, row=label):
                     self.assertRegex(row.casefold(), r"source|extracted|approved|\[tbd")
 
-    def test_raci_comes_from_the_researcher_not_a_directory_search(self) -> None:
-        self.assertIn("Ask the researcher for the RACI instead of looking people up", self.skill)
-        self.assertIn("Key people first", self.skill)
-        self.assertIn('"Confirm as shown (Recommended)"', self.skill)
-        self.assertRegex(self.skill, r"Add more people.{0,400}finishes the same Row 9 approval")
+    def test_raci_comes_from_the_source_not_a_directory_search(self) -> None:
+        self.assertIn("Row 9 (Stakeholders) is decided from the source", self.skill)
+        self.assertIn(
+            "Responsible defaults to the signed-in name from the connection check", self.skill
+        )
         self.assertIn("don't carry names over from memory or older project files", self.skill)
+        self.assertIn("Never fabricate a stakeholder name", self.skill)
         for source in (self.skill, self.interview, self.prototype):
             self.assertNotIn("employee_search", source)
             self.assertNotIn("people/directory search", source)
             self.assertNotIn("Directory / people search", source)
             self.assertNotIn("without a live check", source)
+
+    def test_quick_mode_asks_only_type_and_timing(self) -> None:
+        step3 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
+        step4 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
+        for phrase in (
+            "Ask the Section 1 questions one at a time, in order",
+            "never batch them in one call",
+            "**Never ask** the study title",
+            "Decisions I made",
+            "stop and hand off to `/usertesting-script`",
+            '**"Section 1: What type of study is this?"**',
+            '**"Section 1: Usability test or interview?"**',
+            '**"Section 1: How long is each session?"**',
+            "unmoderated: 20 min (Recommended), 15 min, 30 min",
+            "Never name only one platform",
+            "never repeat the topic",
+            "**Unmoderated remote (UserTesting or Maze)**",
+            "Show **minutes only**, never the time split",
+            "usability / prototype test: 60 min (Recommended), 45 min, 90 min",
+            "interview: 45 min (Recommended), 30 min, 60 min",
+            "for an **unmoderated usability test script** (runs on UserTesting or Maze).",
+            "Every question comes up front",
+            "Now I'll build out your unmoderated usability test script (about [N] minutes).",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, step3)
+        for stale in (
+            "Ask exactly two questions, in one call",
+            "Show the time split that results",
+            "Row 4's Recommended length is set from Row 0's Recommended type",
+            "the guide format as a separate question",
+        ):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, self.skill)
+        self.assertNotRegex(self.skill, r'"Section 1 > Step')
+        self.assertIn('**"Section 1: Interview vs. your plan"**', self.skill)
+        self.assertIn('**"Section 1: Interview vs. your plan"**', self.interview)
+        for stale in (
+            "Draft-first block-by-block approval",
+            "Whole-draft override",
+            "Quality-gate announcement",
+            "Pop-up for each",
+        ):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, step4)
+        self.assertNotIn("Accept this block as drafted", self.skill)
+        for template in (self.interview, self.prototype):
+            self.assertIn("**No pop-ups:**", template)
+            self.assertNotIn("draft \u2192 approved \u2192 locked", template)
+        moderation_row = next(
+            line for line in self.skill.splitlines() if "**Moderation style**" in line
+        )
+        self.assertNotIn("Unmoderated", moderation_row)
+
+    def test_wrap_up_is_capped_and_logistics_are_not_invented(self) -> None:
+        self.assertIn("never more than 5 min for 45 to 60 min sessions", self.skill)
+        self.assertIn("tasks stay at or under 80%", self.skill)
+        self.assertIn("60 min = 4 / 3 / 48 / 5", self.skill)
+        self.assertIn("75 min = 4 / 4 / 60 / 7", self.skill)
+        self.assertIn("45 min = 1 / 2 / 3 / 35 / 4", self.skill)
+        self.assertIn("**Never invent logistics.**", self.skill)
+        self.assertNotIn("assigned at recruiting", self.skill)
+        self.assertIn("Never assume who provides the device", self.skill)
+        self.assertIn("Never assume who provides the device", self.prototype)
+        self.assertIn("**plan wording** (only when the guide uses the plan's own words)", self.skill)
+        self.assertIn("never credit an unaided reading after a cue", self.skill)
+        self.assertIn("The plan's question count includes required follow-ups", self.prototype)
+        self.assertIn("Check the plan's header and title row first", self.skill)
+
+    def test_six_prd_check_fixes_stay_fixed(self) -> None:
+        """2026-12-07: 6 mock Meals PRDs, 6 runners + 3 checkers."""
+        sk = self.skill
+        refs = Path(__file__).resolve().parents[1] / "references"
+        safety = (refs / "source-and-delivery-safety.md").read_text()
+        proto = (refs / "template-prototype-usability.md").read_text()
+        interview = (refs / "template-interview.md").read_text()
+        self.assertIn("Options: **Moderated remote**, **Moderated in person**, **Unmoderated remote (UserTesting or Maze)**, and **Brainstorm with me**", sk)
+        self.assertIn("one inline line, not a pop-up", sk)
+        self.assertIn("I'll use this as a de-identified internal plan you're cleared to use with AI tools", sk)
+        self.assertIn("When participant-level data is already pasted", safety)
+        self.assertIn("don't take the participant count from it", safety)
+        self.assertIn("Accountable = the product owner or PM it names, Consulted = the other named partners", sk)
+        for label in ("Prototype \u2014 Concept Test", "Prototype \u2014 In-person observation", "Interview \u2014 Diary check-in"):
+            row = next(l for l in sk.splitlines() if l.startswith("| " + label))
+            found = re.findall(r"(\d+) min = ([\d /]+)", row)
+            self.assertTrue(found, label)
+            for total, parts in found:
+                nums = [int(x) for x in parts.split("/")]
+                self.assertEqual(sum(nums), int(total), (label, total, nums))
+        self.assertIn("Reaction per concept", proto)
+        self.assertIn("title each block by its stimulus", proto)
+        self.assertIn("Comprehension/trust prompt", proto)
+        self.assertIn("## Moderated in person and in-home observation", proto)
+        self.assertIn("that wins over the 4\u20136 rule", interview)
+        self.assertIn("Drive destination + audience and partial-artifact recovery questions come right after timing", sk)
+        self.assertIn("It still ends with a **Decisions I made** table", sk)
+
+    def test_codex_round2_conflicts_stay_fixed(self) -> None:
+        import re as _re
+        # every worked split sums to its total, and core stays at or under 80%
+        splits = _re.findall(r"(\d+) min = ((?:\d+ / )+\d+)", self.skill)
+        self.assertGreaterEqual(len(splits), 9)
+        for total, parts in splits:
+            nums = [int(x) for x in parts.split(" / ")]
+            with self.subTest(split=f"{total}: {parts}"):
+                self.assertEqual(sum(nums), int(total))
+                self.assertLessEqual(nums[-2] / int(total), 0.80 + 1e-9)
+        self.assertIn("75 min = 1 / 2 / 6 / 58 / 8", self.skill)
+        # timing shows minutes only, with no Brainstorm option
+        self.assertIn("which shows minute values only", self.skill)
+        self.assertIn("re-show the same question", self.skill)
+        # hand-off and demo gates
+        self.assertIn("For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built", self.skill)
+        # path (b): deferred is a valid audit disposition; sample rows are proposals
+        self.assertIn("**deferred, not tested**", self.skill)
+        self.assertIn("**Path (b) exception**", self.skill)
+        self.assertIn("on path (b): `[TBD", self.skill)
+        self.assertIn("in the plan's own mode", self.interview)
+        self.assertNotIn("build the prototype guide the plan specifies, or reframe", self.interview)
+        self.assertIn("SKILL.md Step 4.5 Part 2 defines", self.interview)
+        # honest reporting states
+        self.assertIn("**blocked (not field-ready)**", self.skill)
+        self.assertIn("**\"Here is your Google Doc:\"**", self.skill)
+        self.assertIn("Never open the Doc in the researcher's browser", self.skill)
+        self.assertIn("Now I'll build out your moderation guide (about [N] minutes).", self.skill)
+        self.assertNotIn("Row 0B and Row 4 only after a moderated pick", self.skill)
+        self.assertIn("**not applicable (hand-off)**", self.skill)
+        self.assertNotIn("source: plan wording or skill default", self.skill)
+        # Responsible comes from the source first
+        self.assertIn("Responsible = the source's named Responsible, else the signed-in name", self.skill)
+        # one assembly inventory per format
+        self.assertEqual(self.prototype.count("**Session Flow** \u2014 Phase/Time table"), 1)
+        self.assertIn("4b. **Comparisons**", self.skill)
+        self.assertIn("Introduction & Rapport \u2192 Background \u2192 thematic", self.skill)
 
     def test_connection_check_runs_first_and_flags_sign_in(self) -> None:
         connection = self.skill.index("### Connection check — first, before any questions")
@@ -457,8 +596,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_completion_contract_branches_real_and_demo_runs(self) -> None:
         self.assertIn("For a real-study run", self.skill)
         self.assertIn("For a demo, mock, sample, fixture, or pressure test", self.skill)
-        self.assertIn("gates 0–3", self.skill)
-        self.assertIn("gates 4–6", self.skill)
+        self.assertIn("all gates 0–6 apply", self.skill)
+        self.assertIn("titled `[TEST] …`", self.skill)
 
     def test_vendor_back_matter_is_source_grounded_and_style_compatible(self) -> None:
         lowered = self.prototype.casefold()
@@ -604,19 +743,21 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, combined)
 
-    def test_demo_branch_skips_destination_consistently(self) -> None:
+    def test_every_run_ends_in_a_google_doc(self) -> None:
+        """2026-12-07: the final output is always a Google Doc, test runs included."""
         section1 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
         section2 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
-        self.assertIn(
-            "For a real study, or a demo/test run whose tester explicitly requested a test Doc",
-            section1,
-        )
-        self.assertIn("For a demo/test run on the default no-Drive path", section1)
-        self.assertIn("No destination, recovery, or style approval is required", section1)
-        self.assertIn("**Real study or explicitly requested test Doc:**", section2)
-        self.assertIn("**No-Drive demo/test:**", section2)
+        self.assertIn("**The final output is always a Google Doc**", self.skill)
+        self.assertIn("For every run, the final sequence is **Drive destination + audience**", section1)
+        self.assertIn("recommend a private, owner-only destination", section1)
+        self.assertIn("**Every run:**", section2)
+        for gone in ("no-Drive", "labeled Markdown", "No-Drive"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, self.skill)
         self.assertNotRegex(section1, r"(?m)^The final batch ends with")
         self.assertNotIn("all parameters set and the destination confirmed", section2)
+        script = (SKILLS_ROOT / "usertesting-script" / "SKILL.md").read_text() if "SKILLS_ROOT" in globals() else (Path(__file__).resolve().parents[2] / "usertesting-script" / "SKILL.md").read_text()
+        self.assertIn("Deliver the script as a Google Doc, always", script)
 
     def test_option4_modes_distinguish_strict_and_fallback_enabled(self) -> None:
         gate = self.style_md.split("## Hard completion gate", 1)[1]
@@ -645,7 +786,9 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn(
             "must already have completed the planned Section 3 approval", step6
         )
-        self.assertIn("Reapprove material content changes", self.safety)
+        self.assertIn("Post-audit change control", self.safety)
+        self.assertIn("**Safety-critical:**", audit)
+        self.assertIn("What I changed after the audit", audit)
 
     def test_public_skill_has_no_person_specific_exceptions(self) -> None:
         person_specific_token = "sa" + "sha"
@@ -659,7 +802,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_prototype_wrapup_covers_reflection_catchall_questions_and_thanks(self) -> None:
         wrap_up = self.prototype_output.split("## Wrap-Up", 1)[1].split("---", 1)[0]
         self.assertIn("most important or confusing", wrap_up.casefold())
-        self.assertIn("didn't get a chance to share", wrap_up.casefold())
+        self.assertIn("didn't you get a chance to share", wrap_up.casefold())
+        self.assertNotIn("is there anything", wrap_up.casefold())
         self.assertIn("questions do you have for me", wrap_up.casefold())
         self.assertIn("thank you again", wrap_up.casefold())
         self.assertIn("standard three-question close plus a thank-you", self.skill)
@@ -667,7 +811,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_interview_wrapup_plays_back_themes_before_the_catchall(self) -> None:
         wrap_up = self.interview_output.split("## Wrap-Up", 1)[1].split("---", 1)[0]
         self.assertIn("play back the themes", wrap_up.casefold())
-        self.assertIn("didn't get a chance to share", wrap_up.casefold())
+        self.assertIn("didn't you get a chance to share", wrap_up.casefold())
+        self.assertNotIn("is there anything", wrap_up.casefold())
         self.assertIn("questions do you have for me", wrap_up.casefold())
         self.assertIn("thank you again", wrap_up.casefold())
 
