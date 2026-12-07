@@ -1,26 +1,60 @@
 # Guide Doc design (every moderation guide)
 
-Every moderation guide this skill delivers is a Google Doc in the **team template**: the same design as the unmoderated test script Doc (set 2026-12-07 by the research lead: "this is my template... this is how i want the final google docs to look like"). Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and verifies them. No other layout (Option 4, plain Docs, Jedi's Template) is layered on top, and Markdown is never the final output.
+Every moderation guide this skill delivers is a Google Doc in the **team template**: the same design as the unmoderated test script Doc (set 2026-12-07 by the research lead: "this is my template... this is how i want the final google docs to look like"), with the guide layout she set the same evening. Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and verifies them. No other layout (Option 4, plain Docs, Jedi's Template) is layered on top, and Markdown is never the final output. The Doc is a script a moderator can follow live: short, one flow per part, nothing they have to decode.
 
-## What the Doc looks like, top to bottom
+## Top block
 
-| Part | What goes there for a moderation guide |
+| Part | What goes there |
 |---|---|
 | Study topic (gray serif) | The study title, e.g. "Smart Swaps" |
-| Title (green serif) | The guide type: "Moderated Usability Test Guide", "Concept Test Guide", "Interview Guide", "Diary Check-in Guide", "Focus Group Guide", or "In-Home Observation Guide" |
-| Context line | quarter · mode ("Moderated remote" or "Moderated in person") · device or setting ("Smartphone", "Video call", "Participant's kitchen") · length ("45 minutes") |
+| Title (green serif) | "Moderated Usability Test Guide", "Concept Test Guide", "Interview Guide", "Diary Check-in Guide", "Focus Group Guide" or "In-Home Observation Guide" |
+| Context line | quarter · mode ("Moderated remote" / "Moderated in person") · device or setting · length ("45 minutes") |
 | Test banner | Only on a test run |
-| RACI | 4 bullets, Responsible / Accountable / Consulted / Informed (Row 9 rules) |
-| "Study Overview" | One two-column table with three dark-green bands |
-| **Key Information** band | Goal · Research questions (one value per question) · Format · Participants · Length · Session flow (one line: "Intro 2 min · Warm-up 3 min · Task 1 14 min · … · Wrap-up 5 min") · Prototype or stimulus · Recording and privacy · any other parameter row the guide has. Unknowns stay `[TBD — fill in]`. |
-| **Script** band | One row per guide part, in order (Consent, Introduction, Background, each Phase / Task / Concept / Theme, Comparison, Wrap-Up). Left: the part name and its minutes ("Task 1: Make it dairy-free (14 min)"). Right: an italic moderator instruction (setup, scenario, stimulus to show), then bold type labels, each once per group: **Read aloud** (round bullets, word for word), **Ask** and **Task** (numbered Q1…QN straight through the guide, bold green), **Probes** and **Watch for** (round bullets). |
-| **Notes for the Moderator** band | Pre-session checklist · Observation cues that apply to the whole session · Post-session debrief · Not built (anything the source names but the guide does not cover) |
+| RACI | 4 bullets (Responsible, Accountable, Consulted, Informed), bold role label, **every named person as a Google people chip** (the same as `/research-plan`): put each named person's work email in the spec's `people` map, found in the company directory (used only to find the email, never to add people). `[TBD — fill in]` stays plain. A name with no email found stays plain text and is listed in the delivery note. |
+
+## Study Overview table
+
+**Key Information** band, in this order, nothing else:
+
+1. **Goal**
+2. **Research questions** (one line each)
+3. **Hypotheses** (one line each; "None stated in the plan" when the source has none)
+4. **Background** (2 to 3 sentences)
+5. **Format** (e.g. "Moderated usability test, remote, on a smartphone")
+6. **Participants**
+7. **Length**
+8. **Session flow**: the whole session at a high level, one line per step, with what is tested and its link. This one row replaces task order, prototype/stimulus and links. Usability example:
+   - Introduction (5 min): welcome, think-aloud setup and warm-up questions
+   - Phase 1 (14 min): Smart Swaps prototype, Variant A: make the lasagna dairy-free. Link: [TBD — fill in]
+   - Phase 2 (12 min): the second prototype, if there is one. Link: [TBD — fill in]
+   - Conclusion (5 min): wrap-up questions
+   Interview: Introduction · Theme 1 … · Conclusion. Rotation or task order goes on the phase lines ("order rotates per participant").
+
+No Recording and privacy row, no separate Links, Task order or Prototype rows.
+
+**Script** band, one row per part, label with minutes:
+
+| Row | Right-hand cell, in this order |
+|---|---|
+| **Introduction & think-aloud (N min)** | **Read aloud**: at most 3 short bullets (welcome and purpose; think aloud and no wrong answers; recording consent only when recording is planned) |
+| **Warm-up questions (background questions) (N min)** | **Read aloud** (one short bullet, if any) → numbered questions Q1, Q2 … → **Watch for / cues** bullets |
+| **Phase 1: [what is tested] (N min)** | italic moderator setup line (what to share, link) → **Read aloud** (the scenario) → numbered questions and tasks Q3, Q4 … → **Watch for / cues** bullets → **Probes (additional questions)** bullets |
+| Phase 2 …, Comparison … | same shape |
+| **Wrap-up (N min)** | numbered questions → **Read aloud** thank-you bullet |
+
+Interview guides use the same shape: Introduction & consent, Warm-up questions (background questions), one row per theme, Wrap-up. Questions are numbered Q1…QN straight through the Script band (bold green). The only group labels are **Read aloud**, **Questions**, **Watch for / cues** and **Probes (additional questions)**.
+
+**Notes for the Moderator** band, two rows only:
+
+- **Pre-session checklist**: one checkbox per item.
+- **Post-session debrief**: one round bullet per item.
+
+No observation-cue row, no pacing, decisions or "not built" rows (those stay in chat).
 
 ## Content rules
 
-- Every line the moderator reads, asks or does is copied word for word from the approved guide. Nothing is dropped, nothing is added.
-- A participant-facing prompt that expects an answer is a numbered **Ask** or **Task** question; consent and welcome lines are **Read aloud** bullets.
-- Time split, Decisions I made and audit results are not in the Doc: the split goes into Session flow, the rest stays in chat.
+- Questions, tasks, probes and cues keep the approved guide's wording. The Introduction is the one place to shorten: cut it to at most 3 short bullets that keep the welcome, the think-aloud ask and (when planned) the consent question.
+- Time split, Decisions I made and audit results are not in the Doc beyond the Session flow minutes.
 
 ## The spec
 
@@ -30,16 +64,22 @@ Same schema as `script-doc-design.md` (usertesting-script), plus:
 {
   "kind": "guide",
   "notes_band": "Notes for the Moderator",
+  "people": {"Priya Raman": "<her work email>"},
+  "key_information": [["Session flow", ["Introduction (5 min): …", "Phase 1 (14 min): …"]]],
   "script": [
-    {"label": "Introduction (2 min)", "groups": [{"type": "Read aloud", "questions": [{"bullet": "Hi, thanks for joining…"}]}]},
-    {"label": "Task 1: Make it dairy-free (14 min)", "instruction": "Share the prototype on the lasagna recipe.",
-      "groups": [{"type": "Task", "questions": [{"n": 3, "text": "Imagine you need this recipe to be dairy-free…"}]},
-                 {"type": "Probes", "questions": [{"bullet": "What made you pick that one?"}]}]}
-  ]
+    {"label": "Introduction & think-aloud (2 min)", "groups": [{"type": "Read aloud", "questions": [{"bullet": "Thanks for joining…"}]}]},
+    {"label": "Phase 1: Make it dairy-free (14 min)", "instruction": "Share the Smart Swaps prototype.",
+      "groups": [{"type": "Read aloud", "questions": [{"bullet": "Imagine you…"}]},
+                 {"type": "Questions", "questions": [{"n": 3, "text": "…"}]},
+                 {"type": "Watch for / cues", "questions": [{"bullet": "…"}]},
+                 {"type": "Probes (additional questions)", "questions": [{"bullet": "…"}]}]}
+  ],
+  "programmer_notes": [["Pre-session checklist", [{"check": "Prototype link tested"}]],
+                       ["Post-session debrief", [{"bullet": "Task outcomes per phase"}]]]
 }
 ```
 
-A group item is either a numbered question `{"n": 3, "text": "…"}` or a round bullet `{"bullet": "…"}`. Numbers run Q1…QN across the whole Script band. For `kind: "guide"`, the Script band does not need to start or end with a card.
+A Key Information or Notes value can be a string, a list of strings (one line each), `{"bullet": "…"}` (round bullet) or `{"check": "…"}` (checkbox).
 
 ## How to build it
 
@@ -48,4 +88,4 @@ python3 scripts/script_doc_layout.py validate --spec spec.json
 python3 scripts/script_doc_layout.py build --doc-id <new empty Doc id> --spec spec.json
 ```
 
-With another Docs connector use `plan --phase 1…5` and `verify` (see the docstring). Only a PASS counts.
+`build` runs 6 phases (the 6th turns RACI names into people chips) and prints PASS only when layout, fonts, colors, bands, question numbers, bullets, checkboxes, chips and text all match. With another Docs connector use `plan --phase 1…6` and `verify`.

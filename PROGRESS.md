@@ -8,6 +8,14 @@
 
 ---
 
+## 2026-12-07 (night) ,  guide Doc layout: her 9 changes
+
+- RACI names are Google people chips (builder phase 6, `people` map, same rule as /research-plan; mock PRD names have no emails so only the researcher is a chip in the test Docs).
+- Key Information: Goal, Research questions, Hypotheses, Background, Format, Participants, Length, one high-level Session flow (folds in task order, prototype/stimulus, links). Recording and privacy removed.
+- Script rows: Introduction (max 3 read-aloud bullets), Warm-up questions (background questions), phases, Wrap-up; each row Read aloud -> Questions (Q1..QN) -> Watch for / cues -> Probes (additional questions).
+- Notes for the Moderator: Pre-session checklist as checkboxes, Post-session debrief as bullets; observation cues removed.
+- Rebuilt the 5 test guide Docs (same links), all PASS. Tests: usertesting-script 26, mod-guide 45 + 43, all OK.
+
 ## 2026-12-07 (evening) ,  her template is the one design for guides and scripts
 
 - Jedida sent her script Doc three times: "this is my template actually. this is how i want the final google docs to look like." This replaces the Option 4 pick she made in the pop-up minutes earlier.

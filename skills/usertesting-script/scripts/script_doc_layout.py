@@ -8,15 +8,16 @@ invents content: every word in the Doc comes from the spec.
 Commands
   validate --spec S                  check the spec only (no network)
   plan --phase N --doc D --spec S    print the batchUpdate requests for phase N
-                                     (1..5) against fetched Doc JSON D. Use this
+                                     (1..6) against fetched Doc JSON D. Use this
                                      with any Docs connector: apply the requests,
                                      fetch the Doc again, run the next phase.
-  build --doc-id ID --spec S         run phases 1..5 with gws (each write is
+  build --doc-id ID --spec S         run phases 1..6 with gws (each write is
                                      bound to the revision it was planned on)
   verify --doc D --spec S            read-back check of a fetched Doc
 
 Phases: 1 page + top block + table placeholder, 2 insert table, 3 merge the
-band rows + widths + fills, 4 fill the cells, 5 style the cells.
+band rows + widths + fills, 4 fill the cells, 5 style the cells, 6 turn RACI
+names with a work email in spec['people'] into Google people chips.
 Exit codes: 0 ok, 1 verify failed / bad spec, 2 tool or network error.
 """
 from __future__ import annotations
@@ -113,7 +114,15 @@ def table_rows(spec: dict[str, Any]) -> list[dict[str, Any]]:
 
     def kv(label: str, value: Any, kind: str = "value") -> None:
         values = value if isinstance(value, list) else [value]
-        rows.append({"band": False, "cells": [[("label", label, {})], [(kind, v, {}) for v in values]]})
+        cell = []
+        for v in values:
+            if isinstance(v, dict) and "check" in v:
+                cell.append(("option", v["check"], {}))      # checkbox line (e.g. pre-session checklist)
+            elif isinstance(v, dict) and "bullet" in v:
+                cell.append(("bullet", v["bullet"], {}))     # round bullet (e.g. post-session debrief)
+            else:
+                cell.append((kind, v, {}))
+        rows.append({"band": False, "cells": [[("label", label, {})], cell]})
 
     band(bands[0])
     for label, value in spec["key_information"]:
@@ -172,8 +181,61 @@ def body(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return doc["tabs"][0]["documentTab"]["body"]["content"]
 
 
+PEOPLE_BY_EMAIL: dict[str, str] = {}
+
+
 def para_text(p: dict[str, Any]) -> str:
-    return "".join(e.get("textRun", {}).get("content", "") for e in p.get("elements", []))
+    """Paragraph text; a people chip reads as the spec name for its email (else the chip's own name)."""
+    out = []
+    for e in p.get("elements", []):
+        if "person" in e:
+            props = e["person"].get("personProperties", {})
+            out.append(PEOPLE_BY_EMAIL.get(props.get("email", "").lower(), props.get("name", "")))
+        else:
+            out.append(e.get("textRun", {}).get("content", ""))
+    return "".join(out)
+
+
+def raci_names(value: str) -> list[str]:
+    """Names in a RACI value: 'Priya Raman (Product), Leo Park (Design)' -> ['Priya Raman', 'Leo Park']."""
+    import re
+    names = []
+    for part in re.split(r",\s*(?![^()]*\))", value):
+        name = re.sub(r"\s*\(.*?\)\s*$", "", part).strip()
+        if name and not name.startswith("[TBD"):
+            names.append(name)
+    return names
+
+
+def phase6(doc: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
+    """Turn every RACI name that has a work email in spec['people'] into a Google people chip."""
+    people = {k: v.strip() for k, v in spec.get("people", {}).items() if v and "@" in v}
+    ops: list[tuple[int, int, str]] = []
+    roles = {f"{role}:": who for role, who in spec["raci"]}
+    for el in body(doc):
+        if "table" in el:
+            break
+        para = el.get("paragraph")
+        if not para or any("textRun" not in x for x in para.get("elements", [])):
+            continue
+        words = para_text(para)
+        label = next((r for r in roles if words.startswith(r)), None)
+        if not label:
+            continue
+        cursor = len(label)
+        for name in raci_names(roles[label]):
+            pos = words.find(name, cursor)
+            if pos < 0:
+                continue
+            cursor = pos + len(name)
+            if name in people:
+                start = para["elements"][0]["startIndex"] + u16(words[:pos])
+                ops.append((start, start + u16(name), people[name]))
+    reqs: list[dict[str, Any]] = []
+    for start, end, email in sorted(ops, reverse=True):
+        reqs.append({"deleteContentRange": {"range": {"startIndex": start, "endIndex": end}}})
+        reqs.append({"insertPerson": {"location": {"index": start}, "personProperties": {"email": email}}})
+    return reqs
 
 
 def text_req(start: int, end: int, *, font: str | None = None, size: float | None = None, bold: bool | None = None,
@@ -351,7 +413,7 @@ def phase5(doc: dict[str, Any], spec: dict[str, Any]) -> list[dict[str, Any]]:
     return reqs
 
 
-PHASES = {1: phase1, 2: phase2, 3: phase3, 4: phase4, 5: phase5}
+PHASES = {1: phase1, 2: phase2, 3: phase3, 4: phase4, 5: phase5, 6: phase6}
 
 
 # ---------------------------------------------------------------- verify
@@ -386,6 +448,8 @@ def verify(doc: dict[str, Any], spec: dict[str, Any]) -> list[str]:
     paras = [el["paragraph"] for el in content if "paragraph" in el and para_text(el["paragraph"]).strip()]
     expected_top = [p for p in top_paragraphs(spec) if p[0] != "placeholder"]
     lists = tab.get("lists", {})
+    PEOPLE_BY_EMAIL.clear()
+    PEOPLE_BY_EMAIL.update({v.strip().lower(): k for k, v in spec.get("people", {}).items() if v and "@" in v})
     NAMED.clear()
     for ns in tab.get("namedStyles", {}).get("styles", []):
         NAMED[ns["namedStyleType"]] = ns.get("textStyle", {})
@@ -404,6 +468,13 @@ def verify(doc: dict[str, Any], spec: dict[str, Any]) -> list[str]:
             fails.append(f"top {kind}: font {run['font']} {run['size']}pt {run['color']}, expected {F[t['font']]} {t['size']}pt {want_color}")
         if kind == "raci" and not ("bullet" in p and _ts(_runs(p)[0])["bold"]):
             fails.append(f"top raci '{extra['label']}' needs a bullet and a bold label")
+        if kind == "raci":
+            chips = {e["person"].get("personProperties", {}).get("email", "").lower() for e in p.get("elements", []) if "person" in e}
+            value = text.split(":", 1)[1]
+            for name in raci_names(value):
+                email = spec.get("people", {}).get(name, "")
+                if email and "@" in email and email.strip().lower() not in chips:
+                    fails.append(f"RACI name '{name}' is not a people chip")
     if len(paras) < len(expected_top):
         fails.append(f"top block has {len(paras)} paragraphs, expected {len(expected_top)}")
     found = tables(doc)

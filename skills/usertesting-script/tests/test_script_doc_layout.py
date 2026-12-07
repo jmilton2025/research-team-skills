@@ -102,6 +102,49 @@ class Plan(unittest.TestCase):
             L.phase2(doc, SPEC)
 
 
+class GuideLayout(unittest.TestCase):
+    """2026-12-07 guide layout: checkbox and bullet value lines, people chips."""
+
+    def guide(self):
+        g = copy.deepcopy(SPEC)
+        g["kind"] = "guide"
+        g["raci"][0] = ["Responsible", "Pat Lee (UX Research)"]
+        g["raci"][2] = ["Consulted", "Sam Ortiz (Engineering), Leo Park (Design)"]
+        at = "@"
+        g["people"] = {"Pat Lee": "pat.lee" + at + "example.com", "Leo Park": "leo.park" + at + "example.com"}
+        g["programmer_notes"] = [["Pre-session checklist", [{"check": "Prototype link tested"}, {"check": "Recording on"}]],
+                                 ["Post-session debrief", [{"bullet": "Task outcomes"}]]]
+        return g
+
+    def test_notes_band_and_value_kinds(self):
+        rows = L.table_rows(self.guide())
+        self.assertIn("Notes for the Moderator", [r["cells"][0][0][1] for r in rows if r["band"]])
+        kinds = [p[0] for r in rows for p in r["cells"][1]]
+        self.assertEqual(kinds.count("option") >= 2, True)
+        self.assertIn("bullet", kinds)
+
+    def test_raci_names_split(self):
+        self.assertEqual(L.raci_names("Sam Ortiz (Engineering), Leo Park (Design)"), ["Sam Ortiz", "Leo Park"])
+        self.assertEqual(L.raci_names("[TBD \u2014 fill in]"), [])
+
+    def test_phase6_chips_only_names_with_email(self):
+        g = self.guide()
+        L.validate_spec(g)
+        reqs = L.phase1(empty_doc(), g)
+        text = next(r["insertText"]["text"] for r in reqs if "insertText" in r)
+        # simulate the Doc after phase 1: one paragraph per line, starting at index 1
+        content, i = [], 1
+        for line in text.split("\n")[:-1]:
+            content.append({"startIndex": i, "endIndex": i + L.u16(line) + 1,
+                            "paragraph": {"elements": [{"startIndex": i, "textRun": {"content": line + "\n"}}]}})
+            i += L.u16(line) + 1
+        ops = L.phase6({"body": {"content": content}}, g)
+        emails = [r["insertPerson"]["personProperties"]["email"] for r in ops if "insertPerson" in r]
+        self.assertEqual(sorted(emails), sorted(g["people"].values()))
+        starts = [r["insertPerson"]["location"]["index"] for r in ops if "insertPerson" in r]
+        self.assertEqual(starts, sorted(starts, reverse=True))
+
+
 class Verify(unittest.TestCase):
     def test_empty_doc_fails_with_reasons(self):
         fails = L.verify(empty_doc(), SPEC)
