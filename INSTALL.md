@@ -26,7 +26,8 @@ done
 
 - Claude Code.
 - Python 3.9 or later. On a Mac, `/usr/bin/python3` works once Apple's Command Line Tools are installed (`xcode-select --install`). The skills' scripts use only the standard library.
-- For skills that deliver a Google Doc (such as `/research-plan` and `/mod-guide`): a Google Docs integration that can create, batch-update, and export a Doc. For `/research-plan`, the `gws` command-line tool also works.
+- For skills that deliver a Google Doc (such as `/research-plan` and `/mod-guide`): a Google Docs integration that can create, batch-update, and export a Doc. The easiest route is **Gohan**, the company setup tool that provides `gws`: install it and sign in before your first run. `/research-plan`, `/mod-guide` and `/usertesting-script` check for it at the start and tell you how to fix it if it's missing.
+- **Glean signed in** in Claude Code, so the skills can read a PRD or plan you link to: type `/mcp`, pick Glean, choose **Authenticate**. You can also paste the PRD text instead.
 
 The interactive `/research-plan` review is included in the skill directory (`assets/section-review.html` and `scripts/review_page.py`). Keep the whole directory when installing; copying `SKILL.md` alone is not a complete install. A local browser is enough. No separate HTML skill, browser extension, or server is required.
 
