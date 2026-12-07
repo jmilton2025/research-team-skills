@@ -167,7 +167,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertEqual(route_row, last_row + 1)
         self.assertIn("only when `gws` is the only way to write", lines[route_row])
         for phrase in (
-            '"Section 1 > Step N of M: Google Docs write route"',
+            '"Section 1: Google Docs write route"',
             'with no "Brainstorm with me" option',
             '"Use the helper (Recommended)"',
             "\"Don't create the Doc\"",
@@ -175,7 +175,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, section1)
-        self.assertIn("The one exception is the yes/no **Google Docs write route** approval", self.skill)
+        self.assertIn("Two exceptions: the yes/no **Google Docs write route** approval", self.skill)
         self.assertIn("route chosen in Section 1", step6)
         self.assertIn("`drive files create --upload`", step6)
         self.assertNotIn("Use the helper", step6)
@@ -270,13 +270,38 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         step3 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
         step4 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
         for phrase in (
-            "Ask exactly two questions, in one call",
+            "Ask the Section 1 questions one at a time, in order",
+            "never batch them in one call",
             "**Never ask** the study title",
             "Decisions I made",
             "stop and hand off to `/usertesting-script`",
+            '**"Section 1: What type of study is this?"**',
+            '**"Section 1: Usability test or interview?"**',
+            '**"Section 1: How long is each session?"**',
+            "unmoderated: 20 min (Recommended), 15 min, 30 min",
+            "Never name only one platform",
+            "never repeat the topic",
+            "**Unmoderated remote (UserTesting or Maze)**",
+            "Show **minutes only**, never the time split",
+            "usability / prototype test: 60 min (Recommended), 45 min, 90 min",
+            "interview: 45 min (Recommended), 30 min, 60 min",
+            "for an **unmoderated usability test script** (runs on UserTesting or Maze).",
+            "Every question comes up front",
+            "Now I'll build out your unmoderated usability test script (about [N] minutes).",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, step3)
+        for stale in (
+            "Ask exactly two questions, in one call",
+            "Show the time split that results",
+            "Row 4's Recommended length is set from Row 0's Recommended type",
+            "the guide format as a separate question",
+        ):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, self.skill)
+        self.assertNotRegex(self.skill, r'"Section 1 > Step')
+        self.assertIn('**"Section 1: Interview vs. your plan"**', self.skill)
+        self.assertIn('**"Section 1: Interview vs. your plan"**', self.interview)
         for stale in (
             "Draft-first block-by-block approval",
             "Whole-draft override",
@@ -296,8 +321,56 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
 
     def test_wrap_up_is_capped_and_logistics_are_not_invented(self) -> None:
         self.assertIn("never more than 5 min for 45 to 60 min sessions", self.skill)
+        self.assertIn("tasks stay at or under 80%", self.skill)
+        self.assertIn("60 min = 4 / 3 / 48 / 5", self.skill)
+        self.assertIn("75 min = 4 / 4 / 60 / 7", self.skill)
+        self.assertIn("45 min = 1 / 2 / 3 / 35 / 4", self.skill)
         self.assertIn("**Never invent logistics.**", self.skill)
+        self.assertNotIn("assigned at recruiting", self.skill)
+        self.assertIn("Never assume who provides the device", self.skill)
+        self.assertIn("Never assume who provides the device", self.prototype)
+        self.assertIn("**plan wording** (only when the guide uses the plan's own words)", self.skill)
+        self.assertIn("never credit an unaided reading after a cue", self.skill)
+        self.assertIn("The plan's question count includes required follow-ups", self.prototype)
         self.assertIn("Check the plan's header and title row first", self.skill)
+
+    def test_codex_round2_conflicts_stay_fixed(self) -> None:
+        import re as _re
+        # every worked split sums to its total, and core stays at or under 80%
+        splits = _re.findall(r"(\d+) min = ((?:\d+ / )+\d+)", self.skill)
+        self.assertGreaterEqual(len(splits), 9)
+        for total, parts in splits:
+            nums = [int(x) for x in parts.split(" / ")]
+            with self.subTest(split=f"{total}: {parts}"):
+                self.assertEqual(sum(nums), int(total))
+                self.assertLessEqual(nums[-2] / int(total), 0.80 + 1e-9)
+        self.assertIn("75 min = 1 / 2 / 6 / 58 / 8", self.skill)
+        # timing shows minutes only, with no Brainstorm option
+        self.assertIn("which shows minute values only", self.skill)
+        self.assertIn("re-show the same question", self.skill)
+        # hand-off and demo gates
+        self.assertIn("For the Unmoderated hand-off, only gates 0 and 1 apply", self.skill)
+        # path (b): deferred is a valid audit disposition; sample rows are proposals
+        self.assertIn("**deferred, not tested**", self.skill)
+        self.assertIn("**Path (b) exception**", self.skill)
+        self.assertIn("on path (b): `[TBD", self.skill)
+        self.assertIn("in the plan's own mode", self.interview)
+        self.assertNotIn("build the prototype guide the plan specifies, or reframe", self.interview)
+        self.assertIn("SKILL.md Step 4.5 Part 2 defines", self.interview)
+        # honest reporting states
+        self.assertIn("**blocked (not field-ready)**", self.skill)
+        self.assertIn("**\"Here is your Google Doc:\"**", self.skill)
+        self.assertIn("Never open the Doc in the researcher's browser", self.skill)
+        self.assertIn("Now I'll build out your moderation guide (about [N] minutes).", self.skill)
+        self.assertNotIn("Row 0B and Row 4 only after a moderated pick", self.skill)
+        self.assertIn("**not applicable (hand-off)**", self.skill)
+        self.assertNotIn("source: plan wording or skill default", self.skill)
+        # Responsible comes from the source first
+        self.assertIn("Responsible = the source's named Responsible, else the signed-in name", self.skill)
+        # one assembly inventory per format
+        self.assertEqual(self.prototype.count("**Session Flow** \u2014 Phase/Time table"), 1)
+        self.assertIn("4b. **Comparisons**", self.skill)
+        self.assertIn("Introduction & Rapport \u2192 Background \u2192 thematic", self.skill)
 
     def test_connection_check_runs_first_and_flags_sign_in(self) -> None:
         connection = self.skill.index("### Connection check — first, before any questions")
@@ -695,7 +768,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_prototype_wrapup_covers_reflection_catchall_questions_and_thanks(self) -> None:
         wrap_up = self.prototype_output.split("## Wrap-Up", 1)[1].split("---", 1)[0]
         self.assertIn("most important or confusing", wrap_up.casefold())
-        self.assertIn("didn't get a chance to share", wrap_up.casefold())
+        self.assertIn("didn't you get a chance to share", wrap_up.casefold())
+        self.assertNotIn("is there anything", wrap_up.casefold())
         self.assertIn("questions do you have for me", wrap_up.casefold())
         self.assertIn("thank you again", wrap_up.casefold())
         self.assertIn("standard three-question close plus a thank-you", self.skill)
@@ -703,7 +777,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_interview_wrapup_plays_back_themes_before_the_catchall(self) -> None:
         wrap_up = self.interview_output.split("## Wrap-Up", 1)[1].split("---", 1)[0]
         self.assertIn("play back the themes", wrap_up.casefold())
-        self.assertIn("didn't get a chance to share", wrap_up.casefold())
+        self.assertIn("didn't you get a chance to share", wrap_up.casefold())
+        self.assertNotIn("is there anything", wrap_up.casefold())
         self.assertIn("questions do you have for me", wrap_up.casefold())
         self.assertIn("thank you again", wrap_up.casefold())
 

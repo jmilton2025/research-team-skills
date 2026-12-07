@@ -144,7 +144,7 @@ def banner(result: dict) -> str:
     lines.append("│")
     fix = result["gohan"]["fix"] or result["gws"]["fix"]
     if result["all_ok"]:
-        lines.append("│ ✅ Ready: Google Docs and Drive will work for this run.")
+        lines.append("│ ✅ Ready: signed in, and a Drive metadata read worked. Creating, sharing and rendering the Doc are checked at delivery.")
     elif fix == FIX_SANDBOX:
         lines.append("│ 🟡 Not checked yet: the sandbox blocked the check.")
         lines.append(f"│ Fix: {fix}")

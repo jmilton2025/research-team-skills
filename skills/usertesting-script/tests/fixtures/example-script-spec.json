@@ -1,0 +1,219 @@
+{
+ "topic": "Meals Remix Pill Design",
+ "title": "Unmoderated Usability Test Script",
+ "context": [
+  "Q4 2026",
+  "UserTesting or Maze",
+  "Smartphone",
+  "20 minutes"
+ ],
+ "test_artifact": true,
+ "raci": [
+  [
+   "Responsible",
+   "[Researcher name] (UX Research)"
+  ],
+  [
+   "Accountable",
+   "[PM name] (Product)"
+  ],
+  [
+   "Consulted",
+   "[Engineering lead] (Engineering), [Designer names] (Design)"
+  ],
+  [
+   "Informed",
+   "[TBD — fill in]"
+  ]
+ ],
+ "key_information": [
+  [
+   "Goal",
+   "Learn whether customers notice the Remix pills and read them as recipe changes, not filters, and which design, Variant A or Variant B, gets them to a recipe that fits in one or two taps."
+  ],
+  [
+   "Format",
+   "Unmoderated usability test on a smartphone, run on UserTesting or Maze"
+  ],
+  [
+   "Participants",
+   "12 people who viewed or shopped a Meals recipe in the past 90 days. At least 4 cook around a dietary restriction. A mix of iOS and Android. No Instacart employees."
+  ],
+  [
+   "Versions",
+   "Everyone tries both designs. 6 people see Variant A first, 6 see Variant B first."
+  ],
+  [
+   "Prototypes",
+   "Figma Variant A and Variant B [TBD — fill in] links"
+  ],
+  [
+   "Length",
+   "20 minutes"
+  ]
+ ],
+ "script": [
+  {
+   "label": "Intro card",
+   "card": "Thanks for joining! This study takes about 20 minutes. Speak your answers out loud as you go; there's nothing to type. There are no right or wrong answers: we're testing the design, not you. The recipes here are just examples for this study, so please answer based on what's on the screen and how it works, not on whether you like this particular recipe."
+  },
+  {
+   "label": "Before the prototype",
+   "groups": [
+    {
+     "type": "Verbal response",
+     "questions": [
+      {
+       "n": 1,
+       "text": "Think about the last time you changed a recipe before cooking it, or a change you'd want to make to one. What was the change? If you've never done this, just say so."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "First design",
+   "instruction": "Open the first link on your phone. You'll see a recipe page. Keep it open for the next few questions.",
+   "groups": [
+    {
+     "type": "Verbal response",
+     "questions": [
+      {
+       "n": 2,
+       "text": "Before you tap anything, look over this page for a few seconds. What do you notice?"
+      },
+      {
+       "n": 3,
+       "text": "Still without tapping, what do you think you can do from this page?"
+      },
+      {
+       "n": 4,
+       "text": "Using this page, try to get a version of this recipe that fits the change you named in Q1. Think out loud as you go. When you have a version you'd be happy to cook, say \"done.\" If at any point you would no longer continue, say so and move on."
+      },
+      {
+       "n": 5,
+       "text": "Now add what you'd need for the version you ended with to your cart. If you didn't get a version that works for you, say so and skip this step."
+      },
+      {
+       "n": 6,
+       "text": "Now go back to the recipe as it was when you first opened it. If you never changed it, say so."
+      },
+      {
+       "n": 7,
+       "text": "In your own words, what did the things you tapped on this page do? If you didn't tap anything, say so."
+      }
+     ]
+    },
+    {
+     "type": "Single choice",
+     "questions": [
+      {
+       "n": 8,
+       "text": "How well does the version you ended with fit the change you wanted?",
+       "options": [
+        "It fits completely",
+        "It fits partly",
+        "It doesn't fit",
+        "I didn't end up with a changed version"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Second design",
+   "instruction": "Now open the second link on your phone. You'll see another version of a recipe page. Keep it open for the next few questions.",
+   "groups": [
+    {
+     "type": "Verbal response",
+     "questions": [
+      {
+       "n": 9,
+       "text": "Before you tap anything, look over this page for a few seconds. What do you notice?"
+      },
+      {
+       "n": 10,
+       "text": "Still without tapping, what do you think you can do from this page?"
+      },
+      {
+       "n": 11,
+       "text": "Using this page, try to get a version of this recipe that fits the change you named in Q1. Think out loud as you go. When you have a version you'd be happy to cook, say \"done.\" If at any point you would no longer continue, say so and move on."
+      },
+      {
+       "n": 12,
+       "text": "Now add what you'd need for the version you ended with to your cart. If you didn't get a version that works for you, say so and skip this step."
+      },
+      {
+       "n": 13,
+       "text": "Now go back to the recipe as it was when you first opened it. If you never changed it, say so."
+      },
+      {
+       "n": 14,
+       "text": "In your own words, what did the things you tapped on this page do? If you didn't tap anything, say so."
+      }
+     ]
+    },
+    {
+     "type": "Single choice",
+     "questions": [
+      {
+       "n": 15,
+       "text": "How well does the version you ended with fit the change you wanted?",
+       "options": [
+        "It fits completely",
+        "It fits partly",
+        "It doesn't fit",
+        "I didn't end up with a changed version"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Comparing the two designs",
+   "groups": [
+    {
+     "type": "Verbal response",
+     "questions": [
+      {
+       "n": 16,
+       "text": "Thinking about the first and second versions you tried, how did they compare for getting a recipe that works for you?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Thank-you card",
+   "card": "Thank you so much for taking the time to share your thoughts with us today. Your feedback is incredibly helpful and will directly shape how we improve this experience. We really appreciate you."
+  }
+ ],
+ "programmer_notes": [
+  [
+   "Question types",
+   "Program each question as the type it sits under. Never use \"Written response\". Verbal questions end with \"Please give a verbal response.\" Single-choice questions end with \"Please select one option.\""
+  ],
+  [
+   "Two versions",
+   "Version 1 shows Variant A, then Variant B. Version 2 shows Variant B, then Variant A. 6 people each; how people are assigned: [TBD — fill in]."
+  ],
+  [
+   "No logic, no shuffling",
+   "Everyone sees every question. Keep the Q8 and Q15 answer options in order."
+  ],
+  [
+   "Keep the prototype open",
+   "For all questions about that design."
+  ],
+  [
+   "Recording",
+   "Only with consent; recordings stay with the Meals team. Consent wording: [TBD — confirm ResOps standard language]."
+  ],
+  [
+   "Not asked, to keep the plan's one comparison question",
+   "A separate \"why\", a recap, a closing question, demographics."
+  ]
+ ]
+}

@@ -18,13 +18,13 @@ An interview guide is the right shape when there is **no artifact to test** — 
 
 Tie-breaker: if there is a testable artifact AND a "can they do X" question → build the prototype guide instead.
 
-> **⚠️ Source-plan mismatch guardrail (2026-10-02):** if the source plan's Method & approach / Stimuli & protocol define artifact-based tasks (prototype sessions, order comparisons, think-aloud tasks) but the researcher asks for an interview guide anyway, the plan's hypotheses cannot be answered by a talk-only guide. Flag it and pick one path with the researcher (per SKILL.md Step 2a): build the prototype guide the plan specifies, or reframe as a **separate pre-prototype discovery round** — its own goal and dates in the parameter table (never the plan's session dates), and an interpretation limit stating that testing the module itself needs the plan's prototype sessions.
+> **⚠️ Source-plan mismatch guardrail (2026-10-02):** if the source plan's Method & approach / Stimuli & protocol define artifact-based tasks (prototype sessions, order comparisons, think-aloud tasks) but the researcher asks for an interview guide anyway, the plan's hypotheses cannot be answered by a talk-only guide. Flag it and ask the one allowed follow-up, **"Section 1: Interview vs. your plan"** (per SKILL.md Step 2a): (a) keep the prototype test the plan specifies, in the plan's own mode (for an unmoderated plan, the Unmoderated hand-off; never a silent switch to moderated), or (b) reframe as a **separate pre-prototype discovery round** — its own goal and dates in the parameter table (never the plan's session dates), and an interpretation limit stating that testing the module itself needs the plan's prototype sessions.
 
 ---
 
 ## Section 1 — Interview-specific parameters
 
-Decide these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/themes**, **Row 8 Say-Do**, stakeholders/RACI, Drive destination & delivery). **None of these is asked** (quick mode, 2026-12-04): use the Recommended value as the decision, ground it in the source, and list it in **Decisions I made**. Only the type of study and the timing are ever asked. A row tagged **(= Row N)** is the shared row realized for this format, decided once.
+Decide these **in addition to** the shared Section 1 rows (study title, moderation style, duration, participants, profile, **Row 7 topics/themes**, **Row 8 Say-Do**, stakeholders/RACI, Drive destination & delivery). **None of these is asked** (quick mode, 2026-12-04): use the Recommended value as the decision, ground it in the source, and list it in **Decisions I made**. Only the Section 1 questions are ever asked: type of study, then format and timing for a moderated study (plus the "Interview vs. your plan" follow-up when it applies). A row tagged **(= Row N)** is the shared row realized for this format, decided once.
 
 | # | Question | Select | Recommended | Alternatives |
 |---|----------|--------|-------------|--------------|
@@ -90,6 +90,7 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 | **Duration** | [X] minutes — [consent / post-consent introduction / background / deep-dive / wrap split in minutes] |
 | **Format** | Moderated [remote / in-person], [approved tool or location] |
 | **Recruit** | [approved source], N=[N] |
+| **Dates** | *(path (b) discovery round only; otherwise omit this row)* the round's own dates, else `[TBD — fill in]` |
 | **Goal** | [1–2 sentence research goal] |
 
 ---
@@ -101,6 +102,10 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 - [Source objective 3, if supplied]
 
 *(Plain goal bullets — no hypotheses, no P0 labels, no priority tiers.)*
+
+## Interpretation limit
+
+*(Path (b) discovery round only; otherwise omit this section.)* [One short paragraph: this round grounds the premises behind the plan's hypotheses; testing [the module] itself needs the plan's prototype sessions. List the plan's objectives, research questions, and hypotheses as **deferred, not tested**, each with the evidence the prototype sessions still need.]
 
 ---
 
@@ -123,7 +128,7 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 | **Purpose** | "I want to learn from your experience with [domain] — there are no right or wrong answers." |
 | **Recording / observation — include only when planned** | "With your permission, I'd like to [approved recording modalities], and [approved observer disclosure, if applicable]. **Is that okay?**" |
 | **Privacy** | "[State only the approved access, use, clip-sharing, retention, and deletion language. If it is not confirmed, use `[TBD — confirm ResOps standard language]`; never promise anonymity or internal-only use by default.]" |
-| **Open floor** | "Any questions before we start?" |
+| **Open floor** | "What questions do you have before we start?" |
 
 > When recording or observing, wait for the protocol's required explicit consent before beginning.
 
@@ -133,13 +138,12 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 
 **Goal:** Build rapport, set expectations, and screen out gracefully if needed.
 
-> "Hi [name]! I'm [moderator name], [approved role framing]. There are no right or wrong answers — I want to understand your experience in your own words."
+> "Thanks again, [name]. There are no right or wrong answers — I want to understand your experience in your own words."
 
 - **Consent transition:** "Thanks for confirming."
 - **What we'll do:** "We're going to spend about [X] minutes talking about your [domain] experience. I want to hear what it was really like for you."
 - **Control:** "You can skip any question or stop at any time. [Approved incentive language only if confirmed.]"
 
-> Any questions before we start?
 
 > **Screen-out (if they don't fit the profile):** "Thank you — it sounds like your background is a bit different from what we're exploring today, so I don't want to take more of your time. [Use only the approved screen-out and incentive language from the plan/ResOps. End session.]"
 
@@ -157,7 +161,8 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 - *[After an incident is confirmed]* Who, if anyone, was involved that time?
 - *[After an incident is confirmed]* What led you to handle it that way?
 - [What experience, if any, have you had with [product/concept]?]
-  - *[If they name an experience]* Where / when? How did it go?
+  - *[If they name an experience]* Tell me about that.
+  - *[After they describe it]* How did it go?
 - [Any contextual grounding question specific to the study location or setup.]
 
 **Grocery/in-store shopping studies — standard background block:**
@@ -167,7 +172,8 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 - *After a trip is confirmed:* Who, if anyone, was involved that time?
   - What role did you play?
 - *After a trip is confirmed:* What led you to shop that way (for example, in-store or online) on that occasion?
-- What, if anything, did you use to carry or organize items? How did that work for you?
+- What, if anything, did you use to carry or organize items?
+  - *[After they describe it]* How did that work for you?
 - Tell me about your most recent experience with this store, if you have one.
 
 ---
@@ -196,7 +202,7 @@ Diary/photo pre-work and participant artifact collection are off unless the appr
 *(Standard close.)*
 
 - **Reflection — play back the themes:** "I heard [brief, neutral summary]. What, if anything, would you change or add?"
-- Thinking back to everything we've discussed, is there anything you didn't get a chance to share that you'd like to?
+- Thinking back to everything we've discussed, what else, if anything, didn't you get a chance to share that you'd like to?
 - What questions do you have for me?
 - Thank you again for your time today! [Incentive delivery note only if the plan/ResOps confirms it.]
 
@@ -225,14 +231,14 @@ Emergent topics not yet covered, grouped for later rounds:
 ## Interview-specific content-generation rules
 
 1. **Body = open questions as nested prose bullets** (main → indented probes). No task tables in the body.
-2. **No leading, hypothetical-about-future-behavior, or compound questions.** Generative research questions are open-ended. Closed forms are limited to exact approved consent confirmation, eligibility screening, one-fact clarifiers after an open response, and an approved rating scale; they never elicit the participant's opinion or reasons.
+2. **No leading, hypothetical-about-future-behavior, or compound questions.** Generative research questions are open-ended. Closed forms are limited to exact approved consent confirmation, eligibility screening, one-fact clarifiers after an open response, an approved rating scale, and a §2b.5 recent-window count about a behavior the participant has already described, when the Say-Do module is Included; they never elicit the participant's opinion or reasons.
 3. **Funnel each theme:** broad grand-tour question → specific-incident probes → optional factual clarifier.
 4. **Objectives are plain goals** — no hypotheses, no P0 labels (unlike prototype guides).
 5. **Conditional coverage:** flag themes that run only for some participants in the heading; the moderator runs the blocks that fit each person. Time budget can be non-additive.
 6. **Screen-out script** is included whenever recruiting risk exists (expert networks especially).
 7. **Say-Do Gap module** applies here when the study asks about stated behavior/preferences — ground in artifacts, use critical-incident phrasing, counter social desirability (methodology §2). **When the module is Included (Section 1, Row 8), each affected theme block's draft must carry a visible `**Say-Do Gap Probe:**` prose line** directly under the block's goal, naming which §2b techniques apply to that block's questions (grounding in an artifact §2b.2, diary/photo pre-work §2b.3, probing a stated/observed gap non-accusatorially §2b.4, and the §2c social-desirability counter-moves). This line is what makes Include vs. Skip visibly different in the delivered guide — without it, both settings produce an identical document.
 8. **Horizon framing** (1/3/5-year) for future/vision studies, scoped consistently to the domain.
-9. **Baseline safety scan always runs:** remove unsupported privacy/recording/incentive claims, future-behavior hypotheticals, presuppositions, and questions that imply the answer. Before claiming a phrasing pass, build an audit-only inventory of every participant-facing research question and probe, including conditional and fallback lines. Mark every item for closed yes/no and compound framing; classify any closed item as approved consent, eligibility screening, a one-fact clarifier after an open response, or an approved rating scale, and rewrite every other failure. Report the checked-item count in the audit summary and keep the inventory outside the guide. Reframe future-looking research as expert judgment about drivers, constraints, or plausible scenarios — not the participant's predicted personal behavior. Verify the required Research Objectives section is physically present before claiming objective coverage.
+9. **Baseline safety scan always runs:** remove unsupported privacy/recording/incentive claims, future-behavior hypotheticals, presuppositions, and questions that imply the answer. Before claiming a phrasing pass, build the audit-only inventory SKILL.md Step 4.5 Part 2 defines (every participant-facing research question and probe, including conditional and fallback lines, spoken transitions, and moderator-note text read aloud). Mark every item for closed yes/no and compound framing; classify any closed item using SKILL.md's allowed closed forms (including the recent-window count about a behavior already described, when the Say-Do module is Included), and rewrite every other failure. Report the checked-item count in the audit summary and keep the inventory outside the guide. Reframe future-looking research as expert judgment about drivers, constraints, or plausible scenarios — not the participant's predicted personal behavior. Verify the required Research Objectives section is physically present before claiming objective coverage.
 10. **Collection boundary:** Diary/photo pre-work and participant artifact collection are off unless the approved plan and protocol explicitly define the collection, participant permission/consent, transfer channel, audience/access, and retention/deletion. Describing an artifact is not permission to upload, display, copy, or retain it.
 
 ---

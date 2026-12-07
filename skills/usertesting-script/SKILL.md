@@ -208,7 +208,7 @@ Whenever a question references an action the participant "took," quote the butto
 
 **Why:** participants cross-check the prompt against the button. Any mismatch — even a paraphrase — causes them to pause and disambiguate, wasting the first ~5 seconds of every task.
 
-**When no stimulus HTML exists yet** (common in a standalone script-only run, before [[usertesting-html]] has built anything): write the best-available CTA text as a clearly marked placeholder — `[PLACEHOLDER — unconfirmed button text: "Add all 6 ingredients to cart"]` — and list every placeholder CTA together in the Programming Instructions block as an open item for design/HTML to confirm before fielding. Never present an invented quote as if it were confirmed, and never stall the whole script waiting on it.
+**When no stimulus HTML exists yet** (common in a standalone script-only run, before [[usertesting-html]] has built anything): write the best-available CTA text as a clearly marked placeholder — `[PLACEHOLDER — unconfirmed button text: "Add all 6 ingredients to cart"]` — and list every placeholder CTA together in the Programming Instructions block as an open item for design/HTML to confirm before fielding. Never present an invented quote as if it were confirmed, and never stall the whole script waiting on it. The one-question checker flags a placeholder in participant copy on purpose: the script is not participant-ready until the CTA is confirmed, so don't rename the token to make the check pass.
 
 ### 16. Pre-reveal context cards must be neutral
 
@@ -228,7 +228,7 @@ After an abstract question ("when you're [doing X] and [Y happens] — what do y
 ### 18. Intro card — first screen of every study
 
 First screen = warm intro that:
-- Sets time expectation ("This will take about [N] minutes")
+- Sets time expectation ("This will take about [N] minutes"), using only the approved session length; when none is approved yet, write `[TBD — confirm session length]`, never the internal workload estimate
 - States the format ("Speak your answers out loud — there's nothing to type")
 - Establishes "no right or wrong answers"
 - Includes the personal-preference caveat (see Rule 19)
@@ -241,6 +241,8 @@ Adapt the wording to the subject, but always include:
 
 **Why:** prevents refusals based on personal taste rather than UX evaluation. Without this, you lose data on every item a participant personally objects to.
 
+**Exception (2026-12-04):** when a task asks participants to use their own needs (for example "adapt a recipe to a constraint of your own", or a sample recruited for a dietary restriction), drop the restriction clause and keep only the "not whether you like the example" part. Never ask for medical details.
+
 ### 20. Warm thank-you closing card
 
 Always end with a warm, specific thank-you card (display-only, NOT a Question).
@@ -252,9 +254,9 @@ Always end with a warm, specific thank-you card (display-only, NOT a Question).
 
 ### 21. Directive closing prompt, never generic
 
-The final feedback question must be directive — ask 2–3 specific things, not "any final thoughts?"
+The final feedback question must be directive — one specific question (Rule 28: one question per prompt), not "any final thoughts?"
 
-✅ "What could we improve about this experience? What would make this process easier for you? Was there anything you didn't like, or any features you wished worked differently?" (~60 sec)
+✅ "What would you change first to make this experience easier for you?" (~60 sec)
 ❌ "Any final thoughts?"
 
 **Why:** generic prompts get generic non-answers; specific prompts get specific answers.
@@ -280,7 +282,7 @@ If a stack-rank already captures pain-point hierarchy at the end, don't ALSO ask
 
 Built from a four-group behavioral study whose scripts took 5 rounds before these checks existed. Run every check before showing ANY version, and on every later round (the researcher's earlier corrections stay locked).
 
-1. **No moderator is there.** Every task and open question tells the participant exactly what to do, where, for how long, and what "done" looks like. Add "If you don't remember, just say so" and a "None of these" / "Doesn't apply to me" exit wherever a forced pick could make up data.
+1. **No moderator is there.** Every task and open question tells the participant exactly what to do, where, for how long (an approved time only; never an invented one), and what "done" looks like. Add "If you don't remember, just say so" and a "None of these" / "Doesn't apply to me" exit wherever a forced pick could make up data.
 2. **Behavior, by cohort.** Each group's questions ask about what THAT group actually did (last visit, last order, what they did instead), not opinions or hypotheticals. Start with one short "what kind of shopper are you" question so the group is confirmed; drop other warm-up questions.
 3. **Every question earns its place.** For each question, write (internally) the one thing it lets the researcher learn. If you can't, cut it ("why are we asking what they did right before?").
 4. **Never lead.** No "from opening it to leaving it", no listing the steps you expect, no positive-only statements. Open prompts are neutral ("walk us through what you did").
@@ -289,16 +291,18 @@ Built from a four-group behavioral study whose scripts took 5 rounds before thes
 7. **Short intro, ~15-minute budget.** Fill the time the researcher set (e.g. 15 min) and no more; run the step 9 time check with think-aloud pace.
 8. **Groups in the decision-maker's frame.** Order and name the groups the way the decision-maker set them (for example, the decision-maker's 2×2: the first split first, then the behavior within it).
 
-### 27. Review copy for a manager or stakeholder (added 2026-11-17)
+### 27. Every script Doc uses the team design (updated 2026-12-07)
 
-When the researcher wants scripts simplified so a manager or stakeholder can give feedback: one Google Doc, **one tab per group**, each tab = (1) the study's **RACI table** (same format as the research plan, never bullets), (2) **Study at a glance** as a short table, (3) the script as numbered questions with bold keywords, **not in a table**. Strip everything a reviewer doesn't need: timings ("Verbal response · 2 min"), programming instructions, question maps, method appendix, sources. The full programmer version (Output structure below) stays a separate file.
+Whenever a script goes into a Google Doc (a hand-off from `/mod-guide`, a teammate's request, or a review copy for a manager or stakeholder), it uses the one team design in `references/script-doc-design.md`: study topic, title, context line, RACI bullets, then "Study Overview" as one two-column table with dark-green **Key Information**, **Script** and **Notes for the Programmer** bands. Inside the Script band, group the questions under one type label per group ("Verbal response", "Single choice") instead of tagging every question, number them Q1…QN straight through, and show answer options as checkboxes. Build it only with `scripts/script_doc_layout.py` (write the spec, `build`, then read back until it prints PASS); never restyle by hand or layer another template on top. For a study with several groups, one tab per group, each built the same way. Strip what a reviewer doesn't need: timings ("Verbal response — 2 min"), question maps, method appendix, sources. The full programmer version (Output structure below) stays a separate file.
+
+**Why:** on 2026-12-07 the research lead redesigned the demo Doc and set it as "the final document whenever my teammates ask for or run the unmoderated test script."
 
 ### 28. Review and fix passes keep the approved layout; agent edits go to a labelled copy (added 2026-11-18)
 
 On 11-18 a four-agent review ("master reviewer fixes the doc") rewrote the layout of the approved scripts, packed 2–3 questions into single prompts and put the internal Maze setup inside the participant copy. The researcher had to say "you completely changed the format… ask one question at a time" and then "don't make any changes to the original document" (pasted 4×). **what the researcher means:** reviewers fix content, never the approved format, and the researcher must always be able to tell whose version is whose.
 
 1. **Layout is locked.** A review or fix pass changes wording inside the existing structure: same sections, order, checklist style, question numbering. Restructuring needs the researcher's OK first (CLAUDE.md rule #1).
-2. **One question per prompt, checked by script.** After every agent pass and before showing any version, run `/usr/bin/python3 scripts/check_one_question.py <doc.json|script.md>` (this folder). FAIL → split the prompt and rerun until PASS. Proven 11-18: it flags 9 of 39 prompts in the rejected version and passes the final (0 of 57).
+2. **One question per prompt, checked by script.** After every agent pass and before showing any version, run `/usr/bin/python3 scripts/check_one_question.py <doc.json|script.md>` (this folder). COMPOUND → split the card and rerun. BUILDER NOTE from an unconfirmed CTA placeholder → confirm the CTA (Rule 15); never split or rename it. A PASS is a linter result on the cards it read: a person still checks each card has one intent, and the report's card count must match the script's Q count. Proven 11-18: it flags 9 of 39 prompts in the rejected version and passes the final (0 of 57).
 3. **Participant copy only.** Maze setup, programmer notes and timings go in their own tab ("Maze setup, not participant facing"), never in a group's script.
 4. **Agent rewrites go to a new copy unless the researcher said "edit the original".** Put `Edited by <Claude Code / model> · <date, time PT>` at the top of every tab so the researcher can compare it with Codex/ChatGPT copies. Leave the original untouched and give both links. When the same request runs in 2+ chats or apps, each writes its own labelled copy. Only the one named writer touches the main Doc (CLAUDE.md "one named writer").
 5. **Reviewing one group's Maze test:** first name the group from the Maze title or tab, and load that group's definition from the current study's brief and recruitment rules. Review it for that group only, using that study's own recruitment rules (screener or not), never an earlier study's. When the researcher asks for "a list of what to change", give a numbered list, not a table.
@@ -306,12 +310,21 @@ On 11-18 a four-agent review ("master reviewer fixes the doc") rewrote the layou
    - **Optional link check (not a walkthrough):** Only with permission to contact Maze, run `node scripts/maze_walk.js <new-local-report.md>` with a current Node runtime. Supply the link through a protected stdin pipe or an already-set `MAZE_PREVIEW_URL`, never as a command-line argument or shell-history literal. This sends one HTTPS HEAD request; the destination can log that request. No cookies, redirect following, page scripts, or answers. The helper checks the response URL’s origin and refuses redirects, unsupported HEAD responses, and origin changes. Exit 0 means **link check only**, not preview verification. Exit 3 means refused; exit 1 means input, network, or output failure. Do not retry with a browser. Use a new file in a private directory; the report contains no URL, page text, or study identifiers.
 7. **Maze facts and change lists (2026-11-20).** Maze has no automatic branching. Rule: **every participant sees every question**, so write questions everyone can answer, with an "I don't remember / doesn't apply" option. Never write builder or routing notes in participant copy ("(Set skip in builder)", "skip ahead"). `check_one_question.py` now fails on them. When the researcher asks "what do I change in Maze?", reply in the chat with a paste-ready numbered list, no table and no file: `N. Block <n> "<title>": replace "<old>" with "<new>"` (or add/delete). End with one line saying what the researcher does next, e.g. "Next: paste 1–6 into Maze, then confirm the manual preview walkthrough". When the researcher pastes Maze AI's reply and asks "so what do I do?", give the one next click or paste, not a new review. She asked "so what do I do?" 3× and "give me the whole list here" 3× on 11-19.
 
+### 29. The approved plan's question budget wins (added 2026-12-04)
+
+When the approved plan names how many questions a part gets (for example "then one question comparing the two variants"), that count includes required follow-ups. Write exactly that many: for "one comparison question", one comparison card and no separate required "why" (Rule 13 applies only when the plan allows a follow-up). Rules 10 (recap), 11 (pain point), 21 (directive closing) and the demographics block are added only when the plan asks for them or leaves room for them; otherwise the study ends with its last planned question and the display-only thank-you card (Rule 20). The budget limits the parts whose count the plan names; parts it doesn't name (for example pre-task warm-ups) stay lean under Rules 26.2 and 26.3 and never add a second question about a named part. List anything dropped for budget in the Programming Instructions as "not asked: outside the plan's question budget".
+
+**Why:** the 2026-12-04 Remix check found an unmoderated script that asked the plan's one comparison question plus a separately numbered reason and a synthesis battery, which broke the approved protocol.
+
 ## Standing preferences
+
+- **Hand-off from `/mod-guide` (2026-12-04):** all researcher questions were already asked up front in `/mod-guide` Section 1. Take the plan and the session length from the hand-off, ask nothing, skip the "show 2-3 wording approaches" gate, and deliver the whole script in the same turn. The researcher isn't waiting around for questions.
 
 - **Show 2–3 wording approaches before significant rewrites.** Don't pick one and run. This gate is for reworking existing content or genuinely open structural calls (e.g., which action ladder fits an undocumented stimulus type) — not for a first draft under a stated deadline. When the requester has declined discussion ("just write the script," a hard deadline) or has already locked the structure, draft straight through; still flag every judgment call and invented input inline (per the rule below) instead of silently resolving it.
 - **Flag every mismatch explicitly.** If a question references a stimulus element that doesn't exist or has different wording, surface the conflict — don't paper over it.
 - **Pending vs. live edits labeled clearly.** Mark `v2-queued (not pushed)` vs. `v1-live (in Google Doc)`. Don't cite pending changes as canonical.
-- **Auto-open created docs.** After uploading a script to Google Doc, open it in the browser.
+- **Native Doc hand-off:** never open the researcher’s browser. After a permitted write and native readback, end with **Here is your Google Doc:** and a Markdown link to `https://docs.google.com/document/d/<verified-id>/edit`. A folder or Drive search is not the Doc. If chat hides an ID, resolve the existing file through an authorized Docs/Drive read and verify its title; do not create a duplicate.
+- **The reader-facing Doc is not the programming copy.** The team design (Rule 27) is for reading and review; keep required per-question tags in the separate programming copy. If a researcher supplies a different design reference, read the actual Doc before building and ask whether it replaces the team design for this study only; if it cannot be read, report that instead of claiming a match.
 
 ## Output structure
 
@@ -325,7 +338,7 @@ The script deliverable contains:
 3. **Intro card** — display-only, with time / format / no-right-answers / personal-preference caveat
 4. **Pre-task questions** — mental-model + concrete-grounding questions
 5. **Task questions** — Q1 → QN, flat numbering, each task block with stimulus + questions
-6. **Synthesis tail** — recap multi-select, verbal why, pain-point question, detection timing, directive closing
+6. **Synthesis tail** — recap multi-select, verbal why, pain-point question, detection timing, directive closing, **only within the approved plan's question budget (Rule 29)**
 7. **Demographics** — at the end, never the start
 8. **Warm thank-you closing card** — display-only
 
@@ -335,12 +348,12 @@ The script deliverable contains:
 2. Draft the banner + Programming Instructions block.
 3. Draft the intro card + Pre-task questions.
 4. For each task, draft the question block with proper 4-way tagging, action ladder, and probing rules.
-5. Draft the synthesis tail using the matched format.
+5. Draft the synthesis tail using the matched format, within the approved plan's question budget (Rule 29).
 6. Draft demographics + warm closing card.
 7. Run the 4-way tagging audit: every Q has header tag + block label + spoken trailer + programming opener. If MULTI-SELECT appears, banner declares it.
 8. Run the wording audit: CTA quotes match stimulus button wording verbatim (Rule 15); side-by-side wording uses "image 1 / image 2" (Rule 14); verbal follow-ups use the standard "previous option" wording (Rule 13).
-9. Run a time-budget check: tally realistic per-question time (~10–15 sec for SINGLE CHOICE/MULTI-SELECT, ~20–30 sec for a standard VERBAL, ~60 sec for anything tagged `~60 sec`) against the session-length target from intake. Flag it if the total leaves less than ~15% slack for stimulus-reading and platform lag — don't ship an overloaded script silently.
-10. Output the script. Auto-open if uploaded to Google Doc.
+9. Run a time-budget check: tally realistic per-question time (~10–15 sec for SINGLE CHOICE/MULTI-SELECT, ~20–30 sec for a standard VERBAL, ~60 sec for anything tagged `~60 sec`) against the session-length target from intake (a `/mod-guide` hand-off carries the researcher’s chosen length; if a standalone or incomplete intake lacks a target, estimate the workload, keep the estimate out of participant copy, mark the target fit "unverified", and confirm the session length with the researcher before launch; never assume one). Flag it if the total leaves less than ~15% slack for stimulus-reading and platform lag — don't ship an overloaded script silently.
+10. Return the script. If a Doc was requested (always, on a `/mod-guide` hand-off), write the spec, run `scripts/script_doc_layout.py build` (or the `plan` phases with another Docs connector), and only after it prints PASS end with **Here is your Google Doc:** and the verified link. Never launch the browser for the researcher.
 
 ## Bundled resources
 
@@ -348,6 +361,8 @@ The script deliverable contains:
 - `references/action-ladder-library.md` — pre-written 3-option and 4-option ladders for common decisions
 - `references/closing-card-templates.md` — warm thank-you cards and directive closing prompts
 - `references/probing-rule-cheatsheet.md` — when to probe, how to probe, soft vs. accusatory wording
+- `references/script-doc-design.md` + `references/script-doc-style.json` — the team Google Doc design for every script (Rule 27) and its exact values
+- `scripts/script_doc_layout.py` — builds the Doc from a spec in 5 revision-bound phases and verifies it (`validate`, `plan`, `build`, `verify`); example spec in `tests/fixtures/example-script-spec.json`
 
 ## Hand-offs
 

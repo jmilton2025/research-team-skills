@@ -8,6 +8,33 @@
 
 ---
 
+## 2026-12-07 — usertesting-script: team Google Doc design locked in (uncommitted)
+
+- Jedida redesigned the demo script Doc and set it as the output for every teammate's unmoderated test script.
+- New: `references/script-doc-style.json` (exact values read from her Doc), `references/script-doc-design.md` (look + spec schema), `scripts/script_doc_layout.py` (validate / plan / build / verify, 5 revision-bound phases), `tests/test_script_doc_layout.py` (12 tests) + `tests/fixtures/example-script-spec.json` (placeholder names).
+- SKILL.md Rule 27 now says every script Doc uses this design; workflow step 10 builds with the script and only links after PASS. `/mod-guide` hand-off line points to it.
+- Proof: verifier PASSes on her Doc; a fresh Doc built by the script PASSes, has identical text (PDF text md5 match), pages 2—4 pixel-identical, page 1 differs only by 1-px line rounding.
+- Tests: usertesting-script 23 OK, mod-guide 45 OK + contract 42 OK, analysis + research-plan OK.
+- Not done: commit + push (waiting for her OK).
+
+## 2026-12-04 — Doc hand-off audit repair (local only)
+
+Kept the two-question unmoderated demo separate from moderated intake and real-write approvals. Removed both automatic browser-open instructions from the downstream script and the conflicting last-line direction from the guide. A design example now requires a native read by ID; the reader layout does not replace the tagged programming copy. Cross-skill regression tests cover the link and design instructions; no new Doc, commit or push. No shared style JSON change was needed: the defect was delivery behavior, not the visual tokens.
+
+## 📅 2026-12-04 (Thu, afternoon), mod-guide multi-agent check with Codex: 4 of 4 options pass after fixes (uncommitted)
+
+### What changed
+- Ran a multi-agent check: one runner + one fresh checker per option (unmoderated hand-off; moderated usability 60 min; moderated interview 45 min; in person 75 min). Codex ran the same brief. All 4 options failed at commit `a83c039` (both agreed).
+- Two rounds of back and forth with Codex in `Research/mod-guide-runs/2026-12-04-live-test/exchange/`; fixed every confirmed bug as found. Jedida's corrections J10 to J16 applied (one question at a time, minutes-only timing, "Unmoderated remote (UserTesting or Maze)", method-named hand-off).
+- Fixed files: mod-guide SKILL.md, both templates, methodology, check_connections.py (3 copies), contract tests; usertesting-script SKILL.md (new Rule 29 question budget), closing templates, rebuilt check_one_question.py + new tests.
+- Re-ran all 4 options on the fixed files: 4 of 4 PASS. All suites pass. Merged report: `exchange/FINAL.md`.
+
+### Open / next
+- Jedida's final live demo of `/mod-guide`, then commit and push (she approved the push after the demo).
+- J14 (garbled voice note) still unclear.
+
+---
+
 ## 📅 2026-12-04 (Thu), mod-guide live test on Meals 201: Remix (in progress)
 
 ### What changed
