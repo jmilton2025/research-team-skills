@@ -10,7 +10,7 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 |---------|-------|--------------|
 | `/research-plan` | Research Plan | Generates a structured research plan and delivers it as an edited, verified Google Doc in the exact Option 4 — Leadership visual system |
 | `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Option 4 Google Doc |
-| `/analysis` | Analysis | Thematic analysis, tagging, and pattern recognition for qualitative and quantitative data |
+| `/analysis` | Analysis | Coded Google Sheet first (five study-type lenses: usability, interview, unmoderated, concept test, diary check-in), then a short findings Doc written from it; pilot signals, affinity, thematic analysis and tagging |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
 | `/two-reviewer-agent-check` | Two-Reviewer Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |
 | `/usertesting-plan` | UserTesting Plan | Designs the study-level structure for an unmoderated UserTesting study — task count, ordering, coverage levels, stimulus type per task, synthesis tail |

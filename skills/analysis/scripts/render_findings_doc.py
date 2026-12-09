@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+"""Create an Instacart Green findings Google Doc from skeleton Markdown with gws.
+
+Run outside the Claude Code sandbox: gws reads the system keychain.
+
+  create FINDINGS.md --title "[TEST] ... findings" --folder FOLDER_ID --links-out links.json --sheet-url URL
+  html FINDINGS.md --out page.html [--sheet-url URL]      (offline preview; nothing printed but a summary)
+
+Steps: Markdown (one skeleton variant) -> styled HTML -> Drive import as a Google Doc inside the
+folder -> Docs API pass for thin Kale section bands and single line spacing -> read back and
+compare the returned Doc with the approved Markdown block by block: every paragraph in order, every
+section band, every table row by row and cell by cell, and the Sheet URL on every "Coded Sheet"
+label (Google may split a label across text runs; each run must carry the URL). --sheet-url and a
+[Coded Sheet] placeholder on the Links line are both required. A retry resumes only a Doc this run imported (found by the ID in its recovery record and
+carrying the skill's Drive marker); a delivered Doc is only re-read, never rewritten; any other
+same-title Doc is refused before anything is formatted. The lock is held through read-back.
+Printed output never contains a file ID or link; IDs go only to --links-out or its
+.recovery.json sibling.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+from itertools import groupby
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from typing import Any, Sequence
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import style_instacart_green as style  # noqa: E402
+from build_coded_sheet import (  # noqa: E402
+    MARKER, GwsError, claim_or_create, creation_lock, finalize, find_gws, gws, public_view, remember_id, rgb, sanitize, scrub,
+)
+
+DOC_MIME = "application/vnd.google-apps.document"
+EM = "—"
+RUN_IN = re.compile(r"^\*\*([^*]+)\*\*\s*" + EM + r"\s*(.*)$")
+BOLD = re.compile(r"\*\*([^*]+)\*\*")
+ITALIC = re.compile(r"(?<![*\w])\*([^*]+)\*(?![*\w])")
+TABLE_RULE = re.compile(r":?-{3,}:?")
+MARKDOWN_LINK = re.compile(r"\[([^\[\]\n]+)\]\((https?://(?:[^\s()<>]+|\([^\s()<>]*\))+)\)")
+STATUS_WORDS = ("TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY")
+
+
+def _lines(markdown: str) -> list[str]:
+    return [ln.rstrip() for ln in re.sub(r"<!--.*?-->", "", markdown, flags=re.S).splitlines()]
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def _styled_text(text: str) -> str:
+    escaped = html.escape(text, quote=False)
+    return ITALIC.sub(r"<i>\1</i>", BOLD.sub(r"<b>\1</b>", escaped))
+
+
+def inline(text: str, sheet_url: str | None) -> str:
+    # Match URLs before escaping or adding markup, so URL characters are never styled.
+    def literal(fragment: str) -> str:
+        out = _styled_text(fragment)
+        if sheet_url:
+            out = out.replace("[Coded Sheet]", f'<a href="{html.escape(sheet_url)}">Coded Sheet</a>')
+        return out
+
+    parts, offset = [], 0
+    for match in MARKDOWN_LINK.finditer(text):
+        parts.append(literal(text[offset:match.start()]))
+        parts.append(f'<a href="{html.escape(match[2])}">{_styled_text(match[1])}</a>')
+        offset = match.end()
+    return "".join(parts) + literal(text[offset:])
+
+
+def p(text: str, css: str) -> str:
+    return f'<p style="margin:0;font-family:\'{style.SANS}\';{css}">{text}</p>'
+
+
+def table(lines: list[str], sheet_url: str | None) -> str:
+    rows = [r for r in (_cells(line) for line in lines) if not all(TABLE_RULE.fullmatch(c) for c in r)]
+    head, body = rows[0], rows[1:]
+    th = "".join(
+        f'<td style="background-color:{style.CASHEW};color:{style.KALE};font-weight:bold;'
+        f'font-family:\'{style.SANS}\';font-size:10pt;padding:4px">{inline(c, sheet_url)}</td>' for c in head)
+    trs = "".join(
+        "<tr>" + "".join(
+            f'<td style="font-family:\'{style.SANS}\';font-size:10pt;padding:4px">{inline(c, sheet_url)}</td>' for c in r
+        ) + "</tr>" for r in body)
+    return f'<table style="border-collapse:collapse;width:100%" border="1"><tr>{th}</tr>{trs}</table>'
+
+
+def markdown_to_html(markdown: str, sheet_url: str | None = None) -> str:
+    lines = _lines(markdown)
+    parts: list[str] = []
+    masthead = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if line.startswith("|"):
+            block = []
+            while i < len(lines) and lines[i].startswith("|"):
+                block.append(lines[i])
+                i += 1
+            parts.append(table(block, sheet_url))
+            parts.append(p("&nbsp;", "font-size:10pt"))
+            continue
+        i += 1
+        if line.startswith("## "):
+            masthead = 99
+            parts.append(f'<h2 style="font-family:\'{style.SANS}\';font-size:12pt;color:{style.WHITE};'
+                         f'font-weight:bold;margin:0">{inline(line[3:], sheet_url)}</h2>')
+        elif line.startswith("### "):
+            parts.append(f'<h3 style="font-family:\'{style.SANS}\';font-size:13pt;color:{style.KALE};'
+                         f'font-weight:bold">{inline(line[4:], sheet_url)}</h3>')
+        elif masthead == 0 and any(word in line for word in STATUS_WORDS):
+            parts.append(p(f"<b>{inline(line, sheet_url)}</b>", f"font-size:9pt;color:{style.POMEGRANATE}"))
+        elif masthead < 99 and line.startswith("Research"):
+            parts.append(p(f"<i>{inline(line, sheet_url)}</i>", f"font-size:8pt;color:{style.KALE}"))
+            masthead = 1
+        elif masthead == 1:
+            parts.append(p(f"<b>{inline(line, sheet_url)}</b>", f"font-size:18pt;color:{style.KALE}"))
+            masthead = 2
+        elif masthead == 2:
+            parts.append(p(inline(line, sheet_url), f"font-size:10pt;color:{style.KALE}"))
+            masthead = 3
+        elif masthead == 3:
+            parts.append(p(f"<b>{inline(line, sheet_url)}</b>", f"font-size:12pt;color:{style.LIME}"))
+            masthead = 4
+        else:
+            match = RUN_IN.match(line)
+            if match:
+                label, rest = match.groups()
+                body = inline(rest, sheet_url)
+                if label.strip() == "Quote":
+                    body = f'<i style="color:{style.QUOTE}">{body}</i>'
+                color = style.KALE if label.strip() in ("Method", "Links", "Limitations") else style.OCHRE
+                parts.append(p(f'<b style="color:{color}">{html.escape(label)}</b> {EM} {body}', "font-size:10pt"))
+            elif line.startswith("*") and line.endswith("*") and not line.startswith("**"):
+                parts.append(p(f"<i>{inline(line.strip('*'), sheet_url)}</i>", f"font-size:9pt;color:{style.KALE}"))
+            else:
+                parts.append(p(inline(line, sheet_url), "font-size:10pt"))
+    return "<html><head><meta charset=\"utf-8\"></head><body>" + "".join(parts) + "</body></html>"
+
+
+def _plain(text: str, sheet_url: str | None) -> str:
+    text = MARKDOWN_LINK.sub(r"\1", text).replace("**", "")
+    text = ITALIC.sub(r"\1", text)
+    if sheet_url:
+        text = text.replace("[Coded Sheet]", "Coded Sheet")
+    return _norm(text)
+
+
+def _norm(text: str) -> str:
+    text = text.replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
+    return re.sub(r"\s+", " ", text.replace(" ", " ")).strip()
+
+
+def expected_blocks(markdown: str, sheet_url: str | None = None) -> list[tuple[str, Any]]:
+    """The approved Doc in reading order: ('band', text), ('p', text) or ('table', [[cell, ...], ...])."""
+    blocks: list[tuple[str, Any]] = []
+    lines = _lines(markdown)
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if line.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = _cells(lines[i])
+                if not all(TABLE_RULE.fullmatch(c) for c in cells):
+                    rows.append([_plain(c, sheet_url) for c in cells])
+                i += 1
+            blocks.append(("table", rows))
+            continue
+        i += 1
+        if line.startswith("## "):
+            blocks.append(("band", _plain(line[3:], sheet_url)))
+            continue
+        if line.startswith("### "):
+            line = line[4:]
+        elif line.startswith("*") and line.endswith("*") and not line.startswith("**"):
+            line = line.strip("*")
+        text = _plain(line, sheet_url)
+        if text:
+            blocks.append(("p", text))
+    return blocks
+
+
+def expected_parts(markdown: str, sheet_url: str | None = None) -> dict[str, Any]:
+    """Counts the returned Doc must match: blocks, section bands and tables."""
+    blocks = expected_blocks(markdown, sheet_url)
+    return {"blocks": len(blocks), "bands": sum(1 for kind, _ in blocks if kind == "band"),
+            "tables": sum(1 for kind, _ in blocks if kind == "table")}
+
+
+def _walk(elements: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
+    for el in elements:
+        for run in el.get("paragraph", {}).get("elements", []):
+            if "textRun" in run:
+                runs.append(run["textRun"])
+        for row in el.get("table", {}).get("tableRows", []):
+            for cell in row.get("tableCells", []):
+                _walk(cell.get("content", []), runs)
+
+
+def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
+    body = document.get("body", {}).get("content", [])
+    end = body[-1]["endIndex"] if body else 2
+    requests: list[dict[str, Any]] = [{
+        "updateParagraphStyle": {
+            "range": {"startIndex": 1, "endIndex": end - 1},
+            "paragraphStyle": {"lineSpacing": 100},
+            "fields": "lineSpacing",
+        }
+    }]
+    for element in body:
+        para = element.get("paragraph")
+        if not para or para.get("paragraphStyle", {}).get("namedStyleType") != "HEADING_2":
+            continue
+        rng = {"startIndex": element["startIndex"], "endIndex": element["endIndex"]}
+        requests.append({"updateParagraphStyle": {
+            "range": rng,
+            "paragraphStyle": {"shading": {"backgroundColor": {"color": {"rgbColor": rgb(style.KALE)}}},
+                               "spaceAbove": {"magnitude": 0, "unit": "PT"}, "spaceBelow": {"magnitude": 0, "unit": "PT"},
+                               "lineSpacing": 100},
+            "fields": "shading,spaceAbove,spaceBelow,lineSpacing",
+        }})
+        requests.append({"updateTextStyle": {
+            "range": {"startIndex": rng["startIndex"], "endIndex": rng["endIndex"] - 1},
+            "textStyle": {"bold": True, "fontSize": {"magnitude": 12, "unit": "PT"},
+                          "foregroundColor": {"color": {"rgbColor": rgb(style.WHITE)}},
+                          "weightedFontFamily": {"fontFamily": style.SANS}},
+            "fields": "bold,fontSize,foregroundColor,weightedFontFamily,backgroundColor",
+        }})
+    return requests
+
+
+def _run_text(runs: list[dict[str, Any]]) -> str:
+    return _norm("".join(r.get("content", "") for r in runs))
+
+
+def doc_blocks(document: dict[str, Any]) -> list[tuple[str, Any]]:
+    """The returned Doc in reading order, in the same shape as expected_blocks()."""
+    blocks: list[tuple[str, Any]] = []
+    for el in document.get("body", {}).get("content", []):
+        para = el.get("paragraph")
+        if para is not None:
+            text = _run_text([r["textRun"] for r in para.get("elements", []) if "textRun" in r])
+            if text:
+                kind = "band" if para.get("paragraphStyle", {}).get("namedStyleType") == "HEADING_2" else "p"
+                blocks.append((kind, text))
+        if "table" in el:
+            rows = []
+            for row in el["table"].get("tableRows", []):
+                cells = []
+                for cell in row.get("tableCells", []):
+                    runs: list[dict[str, Any]] = []
+                    _walk(cell.get("content", []), runs)
+                    cells.append(_run_text(runs))
+                rows.append(cells)
+            blocks.append(("table", rows))
+    return blocks
+
+
+def _paragraph_links(elements: list[dict[str, Any]], out: list[tuple[str, list[str | None]]]) -> None:
+    """(text, link URL of each character) for every paragraph, table cells included."""
+    for el in elements:
+        para = el.get("paragraph")
+        if para is not None:
+            text, urls = "", []
+            for run in para.get("elements", []):
+                tr = run.get("textRun")
+                if tr:
+                    content = tr.get("content", "")
+                    text += content
+                    urls += [tr.get("textStyle", {}).get("link", {}).get("url")] * len(content)
+            out.append((text, urls))
+        for row in el.get("table", {}).get("tableRows", []):
+            for cell in row.get("tableCells", []):
+                _paragraph_links(cell.get("content", []), out)
+
+
+def sheet_link_check(document: dict[str, Any], markdown: str, sheet_url: str | None) -> dict[str, Any]:
+    """Every '[Coded Sheet]' in the Markdown must come back as 'Coded Sheet' linked, run by run, to SHEET_URL."""
+    visible = "\n".join(_lines(markdown))
+    wanted = visible.count("[Coded Sheet]")
+    paragraphs: list[tuple[str, list[str | None]]] = []
+    _paragraph_links(document.get("body", {}).get("content", []), paragraphs)
+    linked = wrong = 0
+    for text, urls in paragraphs:
+        for match in re.finditer(r"Coded\s+Sheet", text):
+            span = set(urls[match.start():match.end()])
+            if sheet_url and span == {sheet_url}:
+                linked += 1
+            elif span - {None}:
+                wrong += 1
+    expected_sources = [(_plain(m[1], None), m[2]) for m in MARKDOWN_LINK.finditer(visible) if m[1] != "Coded Sheet"]
+    labels = {label for label, _ in expected_sources}
+    found_sources = []
+    for text, urls in paragraphs:
+        for url, chars in groupby(zip(text, urls), key=lambda pair: pair[1]):
+            label = _norm("".join(char for char, _ in chars))
+            if url and label in labels:
+                found_sources.append((label, url))
+    sources_ok = found_sources == expected_sources
+    ok = wrong == 0 and (wanted == 0 or (bool(sheet_url) and linked == wanted)) and sources_ok
+    return {"ok": ok, "expected": wanted, "linked": linked, "wrong": wrong, "url_given": bool(sheet_url),
+            "source_links_expected": len(expected_sources), "source_links_match": sources_ok}
+
+
+def verify(document: dict[str, Any], title: str, markdown: str, sheet_url: str | None = None) -> dict[str, Any]:
+    """Compare the returned Doc with the approved Markdown exactly, block by block and cell by cell;
+    then the band shading, the URL on every Coded Sheet label, the test label and the title."""
+    body = document.get("body", {}).get("content", [])
+    runs: list[dict[str, Any]] = []
+    _walk(body, runs)
+    text = _norm(" ".join(r.get("content", "") for r in runs))
+    want = expected_blocks(markdown, sheet_url)
+    got = doc_blocks(document)
+    mismatch = next((i for i in range(max(len(want), len(got)))
+                     if i >= len(want) or i >= len(got) or want[i] != got[i]), None)
+    bands = [el for el in body if el.get("paragraph", {}).get("paragraphStyle", {}).get("namedStyleType") == "HEADING_2"]
+    shaded = [el for el in bands if el["paragraph"]["paragraphStyle"].get("shading", {}).get("backgroundColor")]
+    link = sheet_link_check(document, markdown, sheet_url)
+    first = None
+    if mismatch is not None:
+        first = {"block": mismatch + 1,
+                 "expected": sanitize(json.dumps(want[mismatch], ensure_ascii=False)[:160]) if mismatch < len(want) else "(nothing)",
+                 "found": sanitize(json.dumps(got[mismatch], ensure_ascii=False)[:160]) if mismatch < len(got) else "(nothing)"}
+    checks = {
+        "title_ok": document.get("title") == title,
+        "blocks_expected": len(want),
+        "blocks_found": len(got),
+        "blocks_match": mismatch is None,
+        "first_mismatch": first,
+        "bands_expected": sum(1 for kind, _ in want if kind == "band"),
+        "bands_shaded": len(shaded),
+        "sheet_link": link,
+        "sheet_link_ok": link["ok"],
+        "test_label_present": ("TEST RUN" in text) if title.startswith("[TEST]") else None,
+    }
+    checks["ok"] = (
+        checks["title_ok"] and mismatch is None and len(bands) == checks["bands_expected"] == len(shaded)
+        and link["ok"] and checks["test_label_present"] is not False
+    )
+    return checks
+
+
+def _import(markdown: str, title: str, folder: str, sheet_url: str | None) -> str:
+    with tempfile.TemporaryDirectory() as tmp:
+        page = Path(tmp) / "findings.html"
+        page.write_text(markdown_to_html(markdown, sheet_url), encoding="utf-8")
+        try:
+            proc = subprocess.run(
+                [find_gws(), "drive", "files", "create",
+                 "--params", json.dumps({"supportsAllDrives": True, "fields": "id"}),
+                 "--json", json.dumps({"name": title, "mimeType": DOC_MIME, "parents": [folder], "appProperties": MARKER}),
+                 "--upload", page.name, "--upload-content-type", "text/html"],
+                capture_output=True, text=True, timeout=180, check=False, cwd=tmp)
+        except subprocess.TimeoutExpired:
+            raise GwsError("Doc import timed out after 180 seconds") from None
+    if proc.returncode != 0:
+        raise GwsError("Doc import failed: " + " | ".join((proc.stderr or proc.stdout).strip().splitlines()[-3:]))
+    return json.loads(proc.stdout)["id"]
+
+
+def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, links_out: str) -> dict[str, Any]:
+    markdown = Path(markdown_path).read_text(encoding="utf-8")
+    link_lines = [match[2].strip() for line in _lines(markdown)
+                  if (match := RUN_IN.match(line)) and match[1] == "Links"]
+    if not sheet_url or not any(line.startswith("[Coded Sheet]") for line in link_lines):
+        return {"ok": False, "stage": "validate", "title": title,
+                "errors": ["the Doc must link its Coded Sheet: keep [Coded Sheet] on the Links line and pass --sheet-url "
+                           "with the verified Sheet's link"]}
+    with creation_lock(folder, title):
+        doc_id, state, refusal = claim_or_create(
+            "doc", title, folder, DOC_MIME, links_out, lambda: _import(markdown, title, folder, sheet_url))
+        if refusal:
+            return refusal
+        if state != "delivered":
+            document = gws("docs", "documents", "get", params={"documentId": doc_id})
+            gws("docs", "documents", "batchUpdate", params={"documentId": doc_id}, body={"requests": band_requests(document)})
+        checks = verify(gws("docs", "documents", "get", params={"documentId": doc_id}), title, markdown, sheet_url)
+        outcome: dict[str, Any] = {"ok": checks["ok"], "title": title, "doc_id": doc_id,
+                                   "url": f"https://docs.google.com/document/d/{doc_id}/edit", "verify": checks}
+        if not checks["ok"]:
+            outcome["stage"] = "verify"
+            outcome["errors"] = ["the returned Doc does not match the approved Markdown; see verify"]
+        return finalize(links_out, outcome, "doc", doc_id, state)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    make = sub.add_parser("create")
+    make.add_argument("markdown")
+    make.add_argument("--title", required=True)
+    make.add_argument("--folder", required=True)
+    make.add_argument("--links-out", required=True, help="JSON file that keeps the file IDs and links")
+    make.add_argument("--sheet-url", required=True, help="link of the verified Coded Sheet")
+    html_only = sub.add_parser("html", help="write the HTML preview to a file (no network)")
+    html_only.add_argument("markdown")
+    html_only.add_argument("--out", required=True)
+    html_only.add_argument("--sheet-url")
+    args = parser.parse_args(argv)
+    if args.command == "html":
+        page = markdown_to_html(Path(args.markdown).read_text(encoding="utf-8"), args.sheet_url)
+        Path(args.out).write_text(page, encoding="utf-8")
+        print(json.dumps({"wrote": sanitize(Path(args.out).name), "characters": len(page)}))
+        return 0
+    remember_id(args.folder)
+    try:
+        outcome = create(args.markdown, args.title, args.folder, args.sheet_url, args.links_out)
+    except Exception as exc:  # never let a traceback print IDs
+        print(json.dumps({"ok": False, "errors": [sanitize(f"{type(exc).__name__}: {exc}")]}))
+        return 2
+    view = public_view(outcome) | {"verify": scrub(outcome.get("verify"))}
+    print(json.dumps(view, ensure_ascii=False, indent=2))
+    return 0 if outcome["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

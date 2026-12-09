@@ -1,0 +1,50 @@
+name: Analysis install and contract tests
+
+on:
+  pull_request:
+    paths:
+      - 'install.sh'
+      - 'INSTALL.md'
+      - 'skills/*/SKILL.md'
+      - 'skills/analysis/**'
+      - 'skills/research-plan/scripts/check_connections.py'
+      - 'skills/mod-guide/scripts/check_connections.py'
+      - 'tests/test_analysis_install.py'
+      - '.github/workflows/analysis.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'install.sh'
+      - 'INSTALL.md'
+      - 'skills/*/SKILL.md'
+      - 'skills/analysis/**'
+      - 'skills/research-plan/scripts/check_connections.py'
+      - 'skills/mod-guide/scripts/check_connections.py'
+      - 'tests/test_analysis_install.py'
+      - '.github/workflows/analysis.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-install:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.9'
+      - name: Run install smoke and analysis suite without Google credentials
+        shell: bash
+        run: |
+          HOME=$(mktemp -d "${RUNNER_TEMP:?}/analysis-home.XXXXXXXX")
+          export HOME
+          export PATH="$(dirname "$(command -v python3)"):/usr/bin:/bin"
+          if command -v gws >/dev/null; then echo 'Expected a test environment without gws' >&2; exit 1; fi
+          status=0
+          python3 -B tests/test_analysis_install.py -v || status=1
+          python3 -B -m unittest discover -s skills/analysis/tests -p 'test_*.py' || status=1
+          exit "$status"

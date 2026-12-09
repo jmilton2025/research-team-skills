@@ -2,7 +2,7 @@
 
 Use this reference twice:
 
-1. **Early Evidence QA** after the evidence ledger and draft claims exist, before researcher approval.
+1. **Early Evidence QA** after the coded Sheet (its Evidence tab is the evidence ledger) and draft claims exist, before researcher approval.
 2. **Final Mode-Aware QA** after researcher approval and before delivery.
 
 These gates assess evidence and method. Researcher approval does not waive a failed check.
@@ -82,8 +82,10 @@ After researcher approval, check every retained claim and the analysis as a whol
 | **Authorization and purpose** | Authorization, consent/reuse basis, secondary-use status, and deidentification are documented truthfully. |
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
-| **Provenance completeness** | Evidence ledger fields are complete for every cited item. |
-| **Quote and attribution audit** | Mechanical quote check and attribution check passed. |
+| **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
+| **Doc traces to Sheet** | Every finding's support matches its Codebook row, and its evidence supports the finding's primary code (and choice): a quote with an Evidence ID matching an Evidence row, or, on a counts-only Sheet, a selection matching the case's cell in a block of that code; only a 0-of-N finding may cite counterexamples alone (`analysis_contract.py validate PACKET.json --sheet sheet.json`). |
+| **Provenance completeness** | Evidence ledger fields are complete for every cited item; on a counts-only Sheet (no Evidence tab) every cited selection names a case and a block of that code whose cell holds the case's answer. |
+| **Quote and attribution audit** | Mechanical quote check (`scripts/check_quotes.py`) passed with nothing missing or unverified: quotes tie to the credited participant's own speaker turn, and quoted selections match the case's cell on the Sheet. A counts-only Doc needs no Evidence row for its selections. |
 | **Evidence/claim separation** | Observation, interpretation, implication, and recommendation/hypothesis are not collapsed. |
 | **Contradictions** | Disconfirming and boundary evidence is visible and affects confidence where appropriate. |
 | **Claim calibration** | Counts, percentages, frequency language, causality, and transferability do not exceed the evidence. |
@@ -138,7 +140,7 @@ Apply only the row for the selected mode. Mark other modes `N/A` with the reason
 
 ## Independent review
 
-When an independent reviewer or two-reviewer check is available inside the approved data environment, use it after researcher approval and before finalizing. Give the reviewer the approved scope, evidence ledger, draft, method, and deidentified source. Ask for:
+When an independent reviewer or two-reviewer check is available inside the approved data environment, use it after researcher approval and before finalizing. Give the reviewer the approved scope, the coded Sheet packet (its Evidence tab is the evidence ledger), the draft Doc, the method, and the deidentified source. Ask for:
 
 - quote and locator verification;
 - scope and attribution errors;
