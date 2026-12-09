@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""Validate a coded-sheet packet against references/coded-sheet-blueprint.md.
+
+A sheet packet is the JSON form of the coded Google Sheet: one entry per tab with
+its role, exact header and rows. The check is offline (no API calls) and runs
+before the Sheet is written and again after it is read back.
+
+Commands:
+  validate PACKET.json              print {ok, counts, errors}; exit 0 when ok, 1 when not
+  fill-support PACKET.json [--out]  recompute every Codebook support cell from Case Coding
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+from dataclasses import dataclass, field
+import json
+from pathlib import Path
+import re
+import sys
+from typing import Any, Mapping, Sequence
+
+LENSES = ("usability", "interview", "unmoderated", "concept_test", "diary_checkin")
+LENS_LANES = {
+    "usability": {"Observed behavior", "Think-aloud", "Pre-task expectation", "Post-task answer", "Moderator note", "Recall / background"},
+    "interview": {"Recalled behavior", "Current practice", "Opinion / attitude", "Hypothetical / future intention", "Prompted reaction"},
+    "unmoderated": {"Prompted study task", "Platform-captured result", "Recall / background", "Future intention", "Think-aloud"},
+    "concept_test": {"First reaction (unprompted)", "Comprehension check", "Prompted rating", "Concern / trust probe", "Preference / comparison", "Stated intent", "Recall / background"},
+    "diary_checkin": {"In-the-moment entry", "Retrospective entry", "Diary entry (timing unknown)", "Check-in answer", "Researcher follow-up", "Moderator note", "Recall / background"},
+}
+COMMON_LANES = {"Study instructions", "Restricted", "Screener", "Wrap-up reflection", "Session metadata"}
+STATUS_LABELS = {"TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY"}
+
+ROLE_ORDER = ["start_here", "group", "question_map", "case_coding", "codebook", "decision_audit", "cohort_why", "evidence"]
+ALWAYS_REQUIRED = {"start_here", "group", "question_map", "case_coding", "codebook", "decision_audit"}
+
+START_HEADER = ["Label", "Text"]
+START_REQUIRED = ["Study", "Record grain", "How to use", "Question cells", "Missingness",
+                  "Restricted fields", "Separation", "Analysis eligibility", "Coding", "Last updated"]
+GROUP_START = ["Case key", "Source data row", "Study disposition", "Cohort check",
+               "Guide or platform version", "Start", "Completed"]
+QA_END = ["QA flag", "QA reason"]
+QUESTION_MAP_HEADER = ["Group", "Block", "Sheet question / task", "Evidence lane", "Source location", "Notes"]
+CASE_START = ["Case key", "Group", "Source data row", "Eligibility status"]
+CODEBOOK_START = ["Code", "Operational definition", "Include / exclude", "Evidence and prompting", "Decision objective"]
+CODEBOOK_END = ["Action / interpretation"]
+DECISION_HEADER = ["Objective", "What evidence says", "Counterexample or missing data", "Confidence / severity", "Next validation"]
+COHORT_HEADER = ["Cohort / source", "Question / finding", "Result", "Applicable base", "Type", "Source locator",
+                 "Evidence / interpretation", "Limit / counterexample", "Supporting case keys", "Applicable case keys"]
+EVIDENCE_HEADER = ["Evidence ID", "Case key", "Source", "Locator", "Evidence text", "Origin", "Attribution",
+                   "Claim status", "Representation", "Code or theme", "Love / Pain", "Where it is used", "Source check"]
+
+DISPOSITIONS = {"Completed non-pilot", "Unfinished non-pilot", "Internal pilot • complete", "Internal pilot • unfinished"}
+CODED_DISPOSITION = "Completed non-pilot"
+QA_FLAGS = {"OK", "REVIEW", "EXCLUDE"}
+MARKERS = {"[Not applicable on this route]", "[Not asked]", "[No response]", "[Not reached or unknown]", "[Restricted; not copied]"}
+CODE_STANDARD = {"Yes", "Not supported by usable answer", "Not coded for this group", "Out of scope / no usable branch"}
+BASE_OUT = {"Not coded for this group", "Out of scope / no usable branch"}
+ORIGINS = {"observed", "spontaneous", "prompted", "annotation"}
+ATTRIBUTIONS = {"certain", "probable", "uncertain"}
+CLAIM_STATUSES = {"stated", "inferred"}
+REPRESENTATIONS = {"verbatim", "normalized_verbatim", "paraphrase", "observed_description"}
+LOVE_PAIN = {"Love", "Pain", "n/a"}
+
+BLOCK_RE = re.compile(r"^([A-Z]\d+[a-z]?) · \S")
+BLOCK_ID_RE = re.compile(r"^[A-Z]\d+[a-z]?$")
+CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,}$")
+CASE_KEY_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$")
+EVIDENCE_ID_RE = re.compile(r"^E\d{2,}$")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+PHONE_RE = re.compile(r"(?<![\d:])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d:])")
+COUNT_RE = re.compile(r"^(\d+) of (\d+)\b")
+BASE_RE = re.compile(r"^base (\d+)\b")
+VALUES_RE = re.compile(r"Values:\s*(.+?)\s*$")
+
+
+@dataclass
+class SheetResult:
+    errors: list[str] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"ok": self.ok, "counts": self.counts, "errors": self.errors}
+
+
+def _text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _keys(cell: Any) -> list[str]:
+    return [k.strip() for k in _text(cell).split(",") if k.strip() and k.strip() != "n/a"]
+
+
+def _tabs(packet: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    tabs = packet.get("tabs")
+    return [t for t in tabs if isinstance(t, Mapping)] if isinstance(tabs, list) else []
+
+
+def _by_role(packet: Mapping[str, Any], role: str) -> list[Mapping[str, Any]]:
+    return [t for t in _tabs(packet) if t.get("role") == role]
+
+
+def _rows(tab: Mapping[str, Any]) -> list[list[str]]:
+    rows = tab.get("rows")
+    return [r for r in rows if isinstance(r, list)] if isinstance(rows, list) else []
+
+
+def _declared_choices(include_exclude: str) -> list[str]:
+    match = VALUES_RE.search(include_exclude or "")
+    return [v.strip() for v in match.group(1).split("|") if v.strip()] if match else []
+
+
+def _code_columns(header: Sequence[str]) -> list[int]:
+    if len(header) < len(CASE_START) + len(QA_END):
+        return []
+    middle = range(len(CASE_START), len(header) - len(QA_END))
+    first = next((i for i in middle if CODE_RE.match(str(header[i]))), None)
+    return [] if first is None else list(range(first, len(header) - len(QA_END)))
+
+
+def _support_table(packet: Mapping[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    """Return {(code, group): {"base": N, "yes": n, "choices": {value: count}}} from Case Coding."""
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    groups = [_text(t.get("name")) for t in _by_role(packet, "group")]
+    cc_tabs = _by_role(packet, "case_coding")
+    if not cc_tabs:
+        return out
+    cc = cc_tabs[0]
+    header = [str(h) for h in cc.get("header", [])]
+    qa = len(header) - 2
+    for ci in _code_columns(header):
+        code = header[ci]
+        for g in groups:
+            stats = {"base": 0, "yes": 0, "choices": {}}
+            for row in _rows(cc):
+                if len(row) != len(header) or _text(row[1]) != g or _text(row[qa]) == "EXCLUDE":
+                    continue
+                value = _text(row[ci])
+                if value in BASE_OUT:
+                    continue
+                stats["base"] += 1
+                if value == "Yes":
+                    stats["yes"] += 1
+                elif value not in CODE_STANDARD:
+                    stats["choices"][value] = stats["choices"].get(value, 0) + 1
+            out[(code, g)] = stats
+    return out
+
+
+def _pii_scan(packet: Mapping[str, Any], errors: list[str]) -> None:
+    for t in _tabs(packet):
+        name = _text(t.get("name"))
+        cells = [("header", c) for c in t.get("header", []) if isinstance(t.get("header"), list)]
+        cells += [(f"row {i + 1}", c) for i, r in enumerate(_rows(t)) for c in r]
+        for where, cell in cells:
+            if not isinstance(cell, str):
+                continue
+            if EMAIL_RE.search(cell):
+                errors.append(f"{name} {where}: contains an email address; replace it with [Restricted; not copied]")
+            if PHONE_RE.search(cell):
+                errors.append(f"{name} {where}: contains a phone number; replace it with [Restricted; not copied]")
+
+
+def _check_packet_fields(packet: Mapping[str, Any], errors: list[str]) -> None:
+    if packet.get("schema_version") != 1:
+        errors.append("schema_version must be 1")
+    if not _text(packet.get("title")):
+        errors.append("title must be non-empty text")
+    if packet.get("lens") not in LENSES:
+        errors.append("lens must be one of: " + ", ".join(LENSES))
+    if not isinstance(packet.get("groups_by_past_behavior"), bool):
+        errors.append("groups_by_past_behavior must be true or false")
+    labels = packet.get("status_labels", [])
+    if not isinstance(labels, list) or not all(isinstance(x, str) and x in STATUS_LABELS for x in labels):
+        errors.append("status_labels may contain only TEST RUN, SIMULATED DATA, or DRAFT REAL STUDY")
+        labels = []
+    is_test = packet.get("test_artifact")
+    if not isinstance(is_test, bool):
+        errors.append("test_artifact must be true or false")
+    elif is_test:
+        if not _text(packet.get("title")).startswith("[TEST]"):
+            errors.append("test sheet title must start with [TEST]")
+        if "TEST RUN" not in labels:
+            errors.append("test sheets must carry the TEST RUN status label")
+        if "DRAFT REAL STUDY" in labels:
+            errors.append("TEST RUN and DRAFT REAL STUDY must not be combined")
+
+
+def _check_tabs_shape(packet: Mapping[str, Any], errors: list[str]) -> None:
+    tabs = _tabs(packet)
+    if not tabs:
+        errors.append("tabs must be a non-empty list")
+        return
+    names: set[str] = set()
+    last = -1
+    for t in tabs:
+        name, role = _text(t.get("name")), t.get("role")
+        if not name:
+            errors.append("every tab needs a name")
+        elif name in names:
+            errors.append(f"duplicate tab name {name}")
+        names.add(name)
+        if role not in ROLE_ORDER:
+            errors.append(f"{name}: unknown tab role {role!r}")
+            continue
+        index = ROLE_ORDER.index(role)
+        if index < last:
+            errors.append(f"{name}: tab order must follow " + " > ".join(ROLE_ORDER))
+        last = max(last, index)
+        header = t.get("header")
+        if not isinstance(header, list) or not all(isinstance(h, str) and h.strip() for h in header):
+            errors.append(f"{name}: header must be a list of non-empty text")
+            continue
+        rows = _rows(t)
+        if not rows:
+            errors.append(f"{name}: has no rows; leave the tab out instead of creating it blank")
+        for i, row in enumerate(rows):
+            if len(row) != len(header):
+                errors.append(f"{name} row {i + 1}: has {len(row)} cells, header has {len(header)}")
+            elif not all(isinstance(c, str) for c in row):
+                errors.append(f"{name} row {i + 1}: every cell must be text")
+    roles = [t.get("role") for t in tabs]
+    for role in ROLE_ORDER:
+        if role != "group" and roles.count(role) > 1:
+            errors.append(f"only one {role} tab is allowed")
+    required = set(ALWAYS_REQUIRED)
+    if packet.get("lens") != "unmoderated":
+        required.add("evidence")
+    if packet.get("groups_by_past_behavior") is True:
+        required.add("cohort_why")
+    elif "cohort_why" in roles:
+        errors.append("Cohort why is only for studies whose groups were recruited by past behavior")
+    for role in ROLE_ORDER:
+        if role in required and role not in roles:
+            errors.append(f"missing required tab role {role}")
+
+
+def _check_start_here(packet: Mapping[str, Any], groups: list[str], errors: list[str]) -> None:
+    for t in _by_role(packet, "start_here"):
+        if t.get("header") != START_HEADER:
+            errors.append("Start here: header must be Label | Text")
+            return
+        labels = [_text(r[0]) for r in _rows(t) if len(r) == 2]
+        for r in _rows(t):
+            if len(r) == 2 and _text(r[0]) and not _text(r[1]):
+                errors.append(f"Start here: {r[0]} has no text")
+        positions = [labels.index(x) for x in START_REQUIRED if x in labels]
+        for label in START_REQUIRED:
+            if label not in labels:
+                errors.append(f"Start here: missing the {label} row")
+        if positions != sorted(positions):
+            errors.append("Start here: required rows must follow the blueprint order")
+        for g in groups:
+            if f"{g} source" not in labels:
+                errors.append(f"Start here: missing the '{g} source' row")
+        if packet.get("test_artifact") is True:
+            status = next((r[1] for r in _rows(t) if len(r) == 2 and _text(r[0]) == "Status"), "")
+            if "TEST RUN" not in status:
+                errors.append("Start here: test sheets need a Status row that says TEST RUN")
+            elif "SIMULATED DATA" in packet.get("status_labels", []) and "SIMULATED DATA" not in status:
+                errors.append("Start here: the Status row must also say SIMULATED DATA")
+
+
+def _check_groups(packet: Mapping[str, Any], errors: list[str]) -> dict[str, dict[str, Any]]:
+    """Validate group tabs; return {case_key: {"group", "source_row", "disposition", "qa"}}."""
+    cases: dict[str, dict[str, Any]] = {}
+    for t in _by_role(packet, "group"):
+        name = _text(t.get("name"))
+        header = t.get("header") if isinstance(t.get("header"), list) else []
+        if header[: len(GROUP_START)] != GROUP_START:
+            errors.append(f"{name}: header must start with " + " | ".join(GROUP_START))
+            continue
+        if header[-len(QA_END):] != QA_END:
+            errors.append(f"{name}: header must end with QA flag | QA reason")
+            continue
+        blocks = header[len(GROUP_START): -len(QA_END)]
+        if not blocks:
+            errors.append(f"{name}: needs at least one block column")
+        seen_ids: set[str] = set()
+        for h in blocks:
+            match = BLOCK_RE.match(h)
+            if not match:
+                errors.append(f"{name}: block column header '{h}' must look like 'Q3 · prompt text'")
+            elif match.group(1) in seen_ids:
+                errors.append(f"{name}: block ID {match.group(1)} is used twice")
+            else:
+                seen_ids.add(match.group(1))
+        for i, row in enumerate(_rows(t)):
+            if len(row) != len(header):
+                continue
+            where = f"{name} row {i + 1}"
+            key = _text(row[0])
+            if not CASE_KEY_RE.match(key) or len(key) > 16:
+                errors.append(f"{where}: case key '{key}' must be a short code like G1-P01, never a name")
+            elif key in cases:
+                errors.append(f"{where}: duplicate case key {key}")
+            disposition, qa_flag, qa_reason = _text(row[2]), _text(row[-2]), _text(row[-1])
+            if disposition not in DISPOSITIONS:
+                errors.append(f"{where}: Study disposition '{disposition}' is not in the list")
+            if qa_flag not in QA_FLAGS:
+                errors.append(f"{where}: QA flag must be OK, REVIEW or EXCLUDE")
+            if qa_flag in {"REVIEW", "EXCLUDE"} and not qa_reason:
+                errors.append(f"{where}: QA reason is required for {qa_flag}")
+            for ci, cell in enumerate(row[:-1]):
+                value = _text(cell)
+                if not value:
+                    errors.append(f"{where}: blank cell under '{header[ci]}'; use an answer or a missingness marker")
+                elif value.startswith("[") and value.endswith("]") and value not in MARKERS:
+                    errors.append(f"{where}: unknown missingness marker {value}")
+            if key and key not in cases:
+                cases[key] = {"group": name, "source_row": _text(row[1]), "disposition": disposition, "qa": qa_flag}
+    return cases
+
+
+def _check_question_map(packet: Mapping[str, Any], errors: list[str]) -> None:
+    lanes = LENS_LANES.get(packet.get("lens"), set()) | COMMON_LANES
+    expected = {}
+    for t in _by_role(packet, "group"):
+        header = t.get("header") if isinstance(t.get("header"), list) else []
+        for h in header[len(GROUP_START): -len(QA_END)]:
+            expected[(_text(t.get("name")), h)] = 0
+    for t in _by_role(packet, "question_map"):
+        if t.get("header") != QUESTION_MAP_HEADER:
+            errors.append("Question map: header must be " + " | ".join(QUESTION_MAP_HEADER))
+            return
+        for i, row in enumerate(_rows(t)):
+            if len(row) != len(QUESTION_MAP_HEADER):
+                continue
+            where = f"Question map row {i + 1}"
+            group, block, question, lane = (_text(x) for x in row[:4])
+            if (group, question) not in expected:
+                errors.append(f"{where}: '{question}' is not a block column on tab '{group}'")
+            else:
+                expected[(group, question)] += 1
+                match = BLOCK_RE.match(question)
+                if match and block != match.group(1):
+                    errors.append(f"{where}: Block {block} does not match the column header")
+            if not BLOCK_ID_RE.match(block):
+                errors.append(f"{where}: Block must be a block ID like Q3")
+            if lane not in lanes:
+                errors.append(f"{where}: Evidence lane '{lane}' is not a {packet.get('lens')} lane")
+    for (group, question), count in expected.items():
+        if count == 0:
+            errors.append(f"{group}: block '{question}' has no Question map row")
+        elif count > 1:
+            errors.append(f"{group}: block '{question}' has {count} Question map rows")
+
+
+def _check_case_coding(packet: Mapping[str, Any], cases: Mapping[str, Mapping[str, Any]],
+                       errors: list[str]) -> tuple[list[str], dict[str, list[str]]]:
+    """Return (code names, {code: declared choices})."""
+    cc_tabs = _by_role(packet, "case_coding")
+    book_tabs = _by_role(packet, "codebook")
+    if not cc_tabs:
+        return [], {}
+    cc = cc_tabs[0]
+    header = [str(h) for h in cc.get("header", [])] if isinstance(cc.get("header"), list) else []
+    if header[: len(CASE_START)] != CASE_START or header[-len(QA_END):] != QA_END:
+        errors.append("Case Coding: header must start with " + " | ".join(CASE_START) + " and end with QA flag | QA reason")
+        return [], {}
+    code_cols = _code_columns(header)
+    if not code_cols:
+        errors.append("Case Coding: needs at least one ALL_CAPS code column")
+        return [], {}
+    summary = header[len(CASE_START): code_cols[0]]
+    if "Evidence locator" not in summary:
+        errors.append("Case Coding: summary columns must include Evidence locator")
+    for ci in code_cols:
+        if not CODE_RE.match(header[ci]):
+            errors.append(f"Case Coding: '{header[ci]}' sits among the code columns but is not an ALL_CAPS code")
+    codes = [header[ci] for ci in code_cols]
+    choices: dict[str, list[str]] = {}
+    if book_tabs:
+        for row in _rows(book_tabs[0]):
+            if len(row) >= 3:
+                choices[_text(row[0])] = _declared_choices(_text(row[2]))
+    locator_col = header.index("Evidence locator") if "Evidence locator" in header else None
+    coded: set[str] = set()
+    for i, row in enumerate(_rows(cc)):
+        if len(row) != len(header):
+            continue
+        where = f"Case Coding row {i + 1}"
+        key = _text(row[0])
+        if key in coded:
+            errors.append(f"{where}: duplicate case key {key}")
+        coded.add(key)
+        source = cases.get(key)
+        if source is None:
+            errors.append(f"{where}: case key {key} is not on any group tab")
+        else:
+            if source["disposition"] != CODED_DISPOSITION:
+                errors.append(f"{where}: {key} is not a completed non-pilot case; keep it on the group tab only")
+            if _text(row[1]) != source["group"]:
+                errors.append(f"{where}: Group must be '{source['group']}'")
+            if _text(row[2]) != source["source_row"]:
+                errors.append(f"{where}: Source data row differs from the group tab")
+            if _text(row[-2]) != source["qa"]:
+                errors.append(f"{where}: QA flag differs from the group tab ({source['qa']})")
+        if not _text(row[3]):
+            errors.append(f"{where}: Eligibility status is blank")
+        if locator_col is not None and not _text(row[locator_col]):
+            errors.append(f"{where}: Evidence locator is blank")
+        for ci in code_cols:
+            value = _text(row[ci])
+            allowed = CODE_STANDARD | set(choices.get(header[ci], []))
+            if value not in allowed:
+                errors.append(f"{where}: {header[ci]} value '{value}' is not a standard value or a declared choice")
+    for key, info in cases.items():
+        if info["disposition"] == CODED_DISPOSITION and key not in coded:
+            errors.append(f"{key} is a completed non-pilot case but is missing from Case Coding")
+    return codes, choices
+
+
+def _check_codebook(packet: Mapping[str, Any], groups: list[str], codes: list[str],
+                    choices: Mapping[str, list[str]], errors: list[str]) -> None:
+    for t in _by_role(packet, "codebook"):
+        expected = CODEBOOK_START + [f"{g} support and base" for g in groups] + CODEBOOK_END
+        if t.get("header") != expected:
+            errors.append("Codebook: header must be " + " | ".join(expected))
+            return
+        stats = _support_table(packet)
+        seen: set[str] = set()
+        for i, row in enumerate(_rows(t)):
+            if len(row) != len(expected):
+                continue
+            code = _text(row[0])
+            where = f"Codebook row {i + 1} ({code})"
+            if code in seen:
+                errors.append(f"{where}: duplicate code")
+            seen.add(code)
+            if code not in codes:
+                errors.append(f"{where}: has no Case Coding column")
+                continue
+            for ci in (1, 2, 3, 4, len(expected) - 1):
+                if not _text(row[ci]):
+                    errors.append(f"{where}: '{expected[ci]}' is blank")
+            for gi, g in enumerate(groups):
+                cell = _text(row[len(CODEBOOK_START) + gi])
+                s = stats.get((code, g), {"base": 0, "yes": 0})
+                if s["base"] == 0:
+                    if not cell.startswith("n/a"):
+                        errors.append(f"Codebook {code}, {g}: base is 0, support must be n/a")
+                    continue
+                if choices.get(code):
+                    match = BASE_RE.match(cell)
+                    if not match:
+                        errors.append(f"Codebook {code}, {g}: choice-code support must start 'base N'")
+                    elif int(match.group(1)) != s["base"]:
+                        errors.append(f"Codebook {code}, {g}: {match.group(0)} but Case Coding gives base {s['base']}")
+                    continue
+                match = COUNT_RE.match(cell)
+                if not match:
+                    errors.append(f"Codebook {code}, {g}: support must start 'n of N'")
+                elif (int(match.group(1)), int(match.group(2))) != (s["yes"], s["base"]):
+                    errors.append(f"Codebook {code}, {g}: support says {match.group(0)} but Case Coding gives {s['yes']} of {s['base']}")
+        for code in codes:
+            if code not in seen:
+                errors.append(f"Case Coding column {code} has no Codebook row")
+
+
+def _check_decision_audit(packet: Mapping[str, Any], errors: list[str]) -> None:
+    for t in _by_role(packet, "decision_audit"):
+        if t.get("header") != DECISION_HEADER:
+            errors.append("Decision audit: header must be " + " | ".join(DECISION_HEADER))
+            return
+        for i, row in enumerate(_rows(t)):
+            for ci, cell in enumerate(row):
+                if not _text(cell):
+                    errors.append(f"Decision audit row {i + 1}: '{DECISION_HEADER[ci]}' is blank")
+
+
+def _check_cohort(packet: Mapping[str, Any], cases: Mapping[str, Any], errors: list[str]) -> None:
+    for t in _by_role(packet, "cohort_why"):
+        if t.get("header") != COHORT_HEADER:
+            errors.append("Cohort why: header must be " + " | ".join(COHORT_HEADER))
+            return
+        for i, row in enumerate(_rows(t)):
+            if len(row) != len(COHORT_HEADER):
+                continue
+            where = f"Cohort why row {i + 1}"
+            for ci in (0, 1, 2, 3, 4, 5):
+                if not _text(row[ci]):
+                    errors.append(f"{where}: '{COHORT_HEADER[ci]}' is blank")
+            supporting, applicable = _keys(row[8]), _keys(row[9])
+            for key in supporting + applicable:
+                if key not in cases:
+                    errors.append(f"{where}: unknown case key {key}")
+            if not set(supporting) <= set(applicable):
+                errors.append(f"{where}: every supporting case key must also be an applicable case key")
+            match = COUNT_RE.match(_text(row[2]))
+            if match and (int(match.group(1)), int(match.group(2))) != (len(supporting), len(applicable)):
+                errors.append(
+                    f"{where}: Result says {match.group(0)} but lists {len(supporting)} supporting and "
+                    f"{len(applicable)} applicable case keys"
+                )
+
+
+def _check_evidence(packet: Mapping[str, Any], cases: Mapping[str, Any], codes: list[str],
+                    errors: list[str]) -> dict[tuple[str, str], int]:
+    """Return {(case_key, code): count of evidence rows}."""
+    backing: dict[tuple[str, str], int] = {}
+    for t in _by_role(packet, "evidence"):
+        if t.get("header") != EVIDENCE_HEADER:
+            errors.append("Evidence: header must be " + " | ".join(EVIDENCE_HEADER))
+            return backing
+        ids: set[str] = set()
+        for i, row in enumerate(_rows(t)):
+            if len(row) != len(EVIDENCE_HEADER):
+                continue
+            where = f"Evidence row {i + 1}"
+            eid, key = _text(row[0]), _text(row[1])
+            if not EVIDENCE_ID_RE.match(eid):
+                errors.append(f"{where}: Evidence ID must look like E01")
+            elif eid in ids:
+                errors.append(f"{where}: duplicate Evidence ID {eid}")
+            ids.add(eid)
+            if key not in cases:
+                errors.append(f"{where}: unknown case key {key}")
+            for ci in (2, 3, 4, 11, 12):
+                if not _text(row[ci]):
+                    errors.append(f"{where}: '{EVIDENCE_HEADER[ci]}' is blank")
+            checks = ((5, ORIGINS, "Origin"), (6, ATTRIBUTIONS, "Attribution"), (7, CLAIM_STATUSES, "Claim status"),
+                      (8, REPRESENTATIONS, "Representation"), (10, LOVE_PAIN, "Love / Pain"))
+            for ci, allowed, label in checks:
+                if _text(row[ci]) not in allowed:
+                    errors.append(f"{where}: {label} must be one of " + ", ".join(sorted(allowed)))
+            for raw_token in re.split(r"[,;\s]+", _text(row[9])):
+                token = raw_token.strip(".()[]")
+                counter = token.startswith("counter:")
+                code = token[len("counter:"):] if counter else token
+                # A token is a code reference when it is a known code, or looks like one (has an underscore).
+                if CODE_RE.match(code) and (code in codes or "_" in code):
+                    if code not in codes:
+                        errors.append(f"{where}: code {code} is not in Case Coding")
+                    if not counter:
+                        backing[(key, code)] = backing.get((key, code), 0) + 1
+    return backing
+
+
+def _check_yes_has_evidence(packet: Mapping[str, Any], backing: Mapping[tuple[str, str], int],
+                            errors: list[str]) -> None:
+    if not _by_role(packet, "evidence"):
+        return
+    for cc in _by_role(packet, "case_coding"):
+        header = [str(h) for h in cc.get("header", [])]
+        for row in _rows(cc):
+            if len(row) != len(header):
+                continue
+            for ci in _code_columns(header):
+                if _text(row[ci]) == "Yes" and not backing.get((_text(row[0]), header[ci])):
+                    errors.append(f"Case Coding {row[0]}: {header[ci]} is Yes without evidence on the Evidence tab")
+
+
+def validate_sheet(packet: Any) -> SheetResult:
+    result = SheetResult()
+    errors = result.errors
+    if not isinstance(packet, Mapping):
+        errors.append("packet must be a JSON object")
+        return result
+    _check_packet_fields(packet, errors)
+    _check_tabs_shape(packet, errors)
+    groups = [_text(t.get("name")) for t in _by_role(packet, "group")]
+    _pii_scan(packet, errors)
+    _check_start_here(packet, groups, errors)
+    cases = _check_groups(packet, errors)
+    _check_question_map(packet, errors)
+    codes, choices = _check_case_coding(packet, cases, errors)
+    _check_codebook(packet, groups, codes, choices, errors)
+    _check_decision_audit(packet, errors)
+    _check_cohort(packet, cases, errors)
+    backing = _check_evidence(packet, cases, codes, errors)
+    _check_yes_has_evidence(packet, backing, errors)
+    evidence_rows = sum(len(_rows(t)) for t in _by_role(packet, "evidence"))
+    cc_rows = sum(len(_rows(t)) for t in _by_role(packet, "case_coding"))
+    result.counts = {
+        "tabs": len(_tabs(packet)),
+        "group_tabs": len(groups),
+        "group_records": len(cases),
+        "cases_coded": cc_rows,
+        "codes": len(codes),
+        "evidence_items": evidence_rows,
+    }
+    return result
+
+
+def fill_support(packet: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a copy of the packet with every Codebook support cell recomputed from Case Coding."""
+    out = copy.deepcopy(dict(packet))
+    groups = [_text(t.get("name")) for t in _by_role(out, "group")]
+    stats = _support_table(out)
+    for t in _by_role(out, "codebook"):
+        for row in _rows(t):
+            if len(row) < len(CODEBOOK_START) + len(groups) + 1:
+                continue
+            code = _text(row[0])
+            choices = _declared_choices(_text(row[2]))
+            for gi, g in enumerate(groups):
+                ci = len(CODEBOOK_START) + gi
+                s = stats.get((code, g), {"base": 0, "yes": 0, "choices": {}})
+                if s["base"] == 0:
+                    row[ci] = "n/a"
+                elif choices:
+                    parts = [f"{c} {s['choices'][c]}" for c in choices if s["choices"].get(c)]
+                    row[ci] = f"base {s['base']}" + (": " + ", ".join(parts) if parts else "")
+                else:
+                    old = _text(row[ci])
+                    match = COUNT_RE.match(old)
+                    note = old[match.end():] if match else ""
+                    row[ci] = f"{s['yes']} of {s['base']}{note}"
+    return out
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Validate a coded-sheet packet or recompute its Codebook support cells.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    validate = sub.add_parser("validate", help="check the packet against the blueprint")
+    validate.add_argument("packet")
+    fill = sub.add_parser("fill-support", help="recompute Codebook support cells from Case Coding")
+    fill.add_argument("packet")
+    fill.add_argument("--out", help="write the updated packet here (default: print it)")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        packet = json.loads(Path(args.packet).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(json.dumps({"ok": False, "errors": [str(exc)]}, ensure_ascii=False))
+        return 2
+    if args.command == "validate":
+        result = validate_sheet(packet)
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        return 0 if result.ok else 1
+    updated = fill_support(packet)
+    text = json.dumps(updated, ensure_ascii=False, indent=2)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        print(json.dumps(validate_sheet(updated).to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

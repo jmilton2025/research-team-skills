@@ -438,6 +438,225 @@ class ContractValidationTests(unittest.TestCase):
         self.assertEqual([], result.errors)
 
 
+def _pilot_evidence(eid: str, participant: str, text: str) -> dict:
+    return {
+        "id": eid,
+        "task": "Task 1",
+        "participant_id": participant,
+        "source": f"session {participant}",
+        "source_locator": "00:06:20",
+        "evidence_origin": "observed",
+        "evidence_kind": "behavior",
+        "attribution_certainty": "certain",
+        "claim_status": "stated",
+        "scope_status": "included",
+        "text_representation": "observed_description",
+        "evidence_text": text,
+    }
+
+
+def _pilot_confidence(cross: str = "medium") -> dict:
+    return {
+        "source_integrity": {"rating": "high", "basis": "Clear transcripts."},
+        "attribution_certainty": {"rating": "high", "basis": "Speaker labels present."},
+        "evidence_directness": {"rating": "high", "basis": "Observed."},
+        "within_case_coherence": {"rating": "medium", "basis": "One hint given."},
+        "cross_case_support": {"rating": cross, "basis": "2 of 3 sessions."},
+        "transferability": {"rating": "low", "basis": "Three simulated sessions."},
+    }
+
+
+def pilot_packet() -> dict:
+    shared = _pilot_evidence("E1", "P01", "Found Swap on first scan, unaided.")
+    return {
+        "schema_version": 1,
+        "mode": "pilot_signals",
+        "title": "Pilot signals",
+        "test_artifact": False,
+        "status_labels": [],
+        "research_question": "Can shoppers find and trust swaps?",
+        "audience": ["Research"],
+        "method": {"name": "Pilot Signals", "scope": "Three sessions", "participant_ids": ["P01", "P02", "P03"]},
+        "links": [{"label": "Coded Sheet", "url": "https://example.com/sheet"}],
+        "findings": [
+            {
+                "id": "F1",
+                "label": "Finding \u2014 signal",
+                "title": "Swap was found without help in two sessions.",
+                "analysis": "Two participants found the control unaided; one needed a hint.",
+                "support": "2 of 3 participants",
+                "evidence": [shared, _pilot_evidence("E2", "P03", "Found Swap after a short scan.")],
+                "confidence": _pilot_confidence(),
+                "next_research_step": {
+                    "kind": "validation_hypothesis",
+                    "label": "Validation question",
+                    "text": "Does unaided discovery hold across more sessions?",
+                },
+            },
+            {
+                "id": "F2",
+                "label": "Finding \u2014 signal",
+                "title": "Finding Swap fast went with lower effort.",
+                "analysis": "The participant who found it fastest described the task as easy.",
+                "support": "1 of 3 participants",
+                "evidence": [shared],
+                "confidence": _pilot_confidence("low"),
+                "next_research_step": {
+                    "kind": "validation_hypothesis",
+                    "label": "Validation question",
+                    "text": "Is perceived effort tied to discovery speed?",
+                },
+            },
+        ],
+        "limitations": [{"type": "sample", "text": "Three sessions; signals, not themes."}],
+    }
+
+
+class PilotSignalsTests(unittest.TestCase):
+    def test_pilot_packet_validates_and_reuses_identical_evidence(self) -> None:
+        result = analysis_contract.validate_packet(pilot_packet())
+        self.assertEqual([], result.errors)
+
+    def test_reused_evidence_id_must_be_identical(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][1]["evidence"][0] = dict(packet["findings"][1]["evidence"][0], evidence_text="Changed text.")
+        result = analysis_contract.validate_packet(packet)
+        self.assertIn("evidence IDs must be unique", result.errors)
+
+    def test_pilot_rejects_percentages_themes_and_priorities(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["analysis"] = "67% found it; a clear theme. Ship this feature as P0."
+        packet["priority_actions"] = [{"code": "P0", "action": "Ship it.", "confidence": "low"}]
+        errors = analysis_contract.validate_packet(packet).errors
+        for fragment in ("percentage", "theme language", "priority code", "priority_actions"):
+            self.assertTrue(any(fragment in e for e in errors), (fragment, errors))
+
+    def test_pilot_scans_every_authored_field(self) -> None:
+        packet = pilot_packet()
+        packet["executive_summary"] = "80% of users found it; Participant P09 and P10 agreed."
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("percentage" in e for e in errors), errors)
+        self.assertTrue(any("not in method.participant_ids: P09" in e for e in errors), errors)
+
+    def test_pilot_rejects_recommendation_field(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["recommendation"] = "Launch the swap button."
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("recommendation" in e for e in errors), errors)
+
+    def test_pilot_support_must_match_declared_participants(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["support"] = "2 of 4 participants"
+        packet["findings"][0]["evidence"][1]["participant_id"] = "P03"
+        packet["findings"][1]["support"] = "most participants"
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("support base cannot exceed the 3" in e for e in errors), errors)
+        self.assertTrue(any("support must read" in e for e in errors), errors)
+
+    def test_pilot_support_base_may_exclude_participants_not_asked(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][1]["support"] = "1 of 2 participants"
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+
+    def test_pilot_labels_may_say_signal(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["label"] = "Signal — found unaided"
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+        multi = pilot_packet()
+        multi["findings"][0]["label"] = "Signal — found unaided"
+        multi["mode"] = "multi_session"
+        self.assertTrue(any("label must start with" in e for e in analysis_contract.validate_packet(multi).errors))
+
+    def test_pilot_needs_two_to_four_participants(self) -> None:
+        packet = pilot_packet()
+        packet["method"]["participant_ids"] = ["P01"]
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("2 to 4 participants" in e for e in errors), errors)
+
+    def test_pilot_cross_case_support_cannot_be_high(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["confidence"] = _pilot_confidence("high")
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("cannot be high for pilot signals" in e for e in errors), errors)
+
+    def test_pilot_needs_validation_question(self) -> None:
+        packet = pilot_packet()
+        packet["findings"][0]["next_research_step"] = {"kind": "product_action", "label": "Do", "text": "Build it."}
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("validation_hypothesis" in e for e in errors), errors)
+
+
+class GroupPriorityTests(unittest.TestCase):
+    def _packet(self) -> dict:
+        packet = pilot_packet()
+        packet["mode"] = "multi_session"
+        for finding in packet["findings"]:
+            finding.pop("support", None)
+            finding["confidence"]["transferability"]["rating"] = "low"
+        packet["method"]["group_usable_n"] = {"Group 1": 4, "Group 2": 6}
+        return packet
+
+    def test_priority_on_small_group_is_refused(self) -> None:
+        packet = self._packet()
+        packet["priority_actions"] = [{"code": "P1", "action": "Test the sheet.", "confidence": "medium", "rests_on": ["Group 1"]}]
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("fewer than 5 usable cases" in e for e in errors), errors)
+
+    def test_priority_on_large_group_is_allowed(self) -> None:
+        packet = self._packet()
+        packet["priority_actions"] = [{"code": "P1", "action": "Test the sheet.", "confidence": "medium", "rests_on": ["Group 2"]}]
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+
+    def test_priority_needs_rests_on_when_groups_declared(self) -> None:
+        packet = self._packet()
+        packet["priority_actions"] = [{"code": "P0", "action": "Test the sheet.", "confidence": "medium"}]
+        errors = analysis_contract.validate_packet(packet).errors
+        self.assertTrue(any("rests_on must list" in e for e in errors), errors)
+
+
+class SheetCrosscheckTests(unittest.TestCase):
+    SHEET = {"tabs": [
+        {"role": "codebook", "header": ["Code", "Sessions support and base"], "rows": [["SWAP_FOUND", "2 of 3"], ["EFFORT", "base 3: Easier 2"]]},
+        {"role": "evidence", "header": ["Evidence ID", "Case key"], "rows": [["E1", "S-P01"], ["E2", "S-P03"]]},
+    ]}
+
+    def _packet(self) -> dict:
+        packet = pilot_packet()
+        packet["findings"] = packet["findings"][:1]
+        packet["findings"][0]["codes"] = ["SWAP_FOUND"]
+        return packet
+
+    def test_matching_finding_passes(self) -> None:
+        self.assertEqual([], analysis_contract.crosscheck_sheet(self._packet(), self.SHEET))
+
+    def test_support_mismatch_and_unknown_evidence(self) -> None:
+        packet = self._packet()
+        packet["findings"][0]["support"] = "3 of 3 participants"
+        packet["findings"][0]["evidence"][1]["id"] = "E9"
+        errors = analysis_contract.crosscheck_sheet(packet, self.SHEET)
+        self.assertTrue(any("does not match the Codebook support" in e for e in errors), errors)
+        self.assertTrue(any("E9 is not on the Sheet" in e for e in errors), errors)
+
+    def test_multi_group_support_names_its_group(self) -> None:
+        sheet = {"tabs": [{"role": "codebook", "header": ["Code", "G1 support and base", "G2 support and base"],
+                           "rows": [["SWAP_FOUND", "1 of 4", "2 of 3"]]}]}
+        packet = self._packet()
+        packet["findings"][0]["evidence"] = packet["findings"][0]["evidence"][:1]
+        packet["findings"][0]["support"] = "3 of 7 participants"
+        errors = analysis_contract.crosscheck_sheet(packet, sheet)
+        self.assertTrue(any("pooled counts are context" in e for e in errors), errors)
+        packet["findings"][0]["group"] = "G2"
+        packet["findings"][0]["support"] = "2 of 3 participants"
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def test_codes_required_and_known(self) -> None:
+        packet = self._packet()
+        packet["findings"][0]["codes"] = ["NOT_THERE"]
+        self.assertTrue(any("not in the Codebook" in e for e in analysis_contract.crosscheck_sheet(packet, self.SHEET)))
+        packet["findings"][0].pop("codes")
+        self.assertTrue(any("codes must list" in e for e in analysis_contract.crosscheck_sheet(packet, self.SHEET)))
+
+
 class ManifestAndStyleTests(unittest.TestCase):
     def setUp(self) -> None:
         self.packet = json.loads(FIXTURE.read_text(encoding="utf-8"))

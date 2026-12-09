@@ -1,217 +1,253 @@
 ---
 name: analysis
-description: Use when analyzing qualitative UX research data, from one transcript through larger interview or open-response corpora, including pilot-signal synthesis, affinity synthesis, thematic analysis, or qualitative tagging; not for moderation or final stakeholder storytelling.
+description: Use when analyzing qualitative UX research data (moderated usability sessions, interviews, UserTesting or Maze exports, concept tests, diary check-ins), from one transcript to large corpora. Step 1 is always a coded Google Sheet; a short findings Doc is then written from it. Covers pilot signals, affinity synthesis, thematic analysis and tagging; not for moderation guides or final stakeholder storytelling.
 ---
 
 # UX Research Analysis
 
-Use this skill to turn authorized, deidentified qualitative data into bounded, auditable research findings. The researcher owns the interpretation and final approval; AI extracts, organizes, challenges, and documents evidence.
+Use this skill to turn authorized, deidentified qualitative data into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and final approval; AI extracts, codes, counts, challenges and documents evidence.
 
 ## Non-negotiable contract
 
 1. **Do not open or process a source until the pre-ingestion authorization and privacy gate passes.**
-2. **Analyze only the exact approved scope.** A request for “five” items is not enough; identify the five tasks, sections, responses, files, or line ranges.
+2. **Analyze only the exact approved scope.** A request for "five" items is not enough; identify the five tasks, sections, responses, files or line ranges.
 3. **Trace every evidence item to an exact source locator and preserve how it was elicited.**
 4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes.
-5. **Match claim strength to the sample and method.** One session cannot establish a theme, pattern, prevalence, saturation, or transferable product recommendation.
-6. **Run evidence QA before asking the researcher to approve findings.** Do not use researcher approval to discover preventable evidence errors.
-7. **Run mode-aware final QA before delivery.** A limitation must stay visible; approval does not convert weak evidence into strong evidence.
+5. **Match claim strength to the sample and method.** One session cannot establish a theme, pattern, prevalence, saturation or transferable product recommendation.
+6. **Code before you write.** Every finding in the Doc traces to a code, a count and an evidence row in the coded Sheet. No Sheet row, no finding.
+7. **Counts come from the Sheet.** Support cells are computed from Case Coding with `fill-support`, never typed by hand.
+8. **Run evidence QA before asking the researcher to approve findings.** Do not use researcher approval to discover preventable evidence errors.
+9. **Run mode-aware final QA before delivery.** A limitation must stay visible; approval does not convert weak evidence into strong evidence.
 
 ## H.E.A.R.T. operating principles
 
 | Principle | Required behavior |
 |---|---|
-| **Human-centered** | Preserve participant meaning, context, contradictions, and potential harm. |
-| **Experience-focused** | Keep the workflow and output clear enough for the intended audience to use. |
-| **Amplifying** | The researcher chooses the question, scope, method, and final interpretation. |
-| **Responsible** | Enforce authorization, privacy, purpose limitation, and evidence boundaries. |
-| **Transparent** | Attribute AI assistance, document the method, and expose uncertainty and limitations. |
+| **Human-centered** | Preserve participant meaning, context, contradictions and potential harm. |
+| **Experience-focused** | Keep the Sheet and the Doc clear enough for the intended audience to use. |
+| **Amplifying** | The researcher chooses the question, scope, method and final interpretation. |
+| **Responsible** | Enforce authorization, privacy, purpose limitation and evidence boundaries. |
+| **Transparent** | Attribute AI assistance, document the method, expose uncertainty and limitations. |
 
 ## Workflow at a glance
 
 | Stage | Work | Gate |
 |---|---|---|
-| 0 | Run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message | Both lines ✅, or the researcher has the Fix line |
-| 1 | Intake metadata without opening sources | Authorization, reuse, and deidentification confirmed |
-| 2 | Open the approved source and audit data quality | No unexpected identifiers; provenance and scope recorded |
-| 3 | Route by sample and objective; propose method | Researcher approves framing, exact scope, and method |
-| 4 | Extract evidence and develop bounded claims | Evidence ledger complete |
-| 5 | Run early evidence QA | Unsupported or mis-scoped claims revised or removed |
-| 6 | Present the draft for researcher approval | Consolidated by default for n=1–4; unit-by-unit optional |
-| 7 | Run final QA, fold fixes, and deliver | Materially changed claims reapproved |
+| 0 | Run `scripts/check_connections.py`; show its banner first | Both lines ✅, or the researcher has the Fix line |
+| 1 | Intake metadata without opening sources | Authorization, reuse and deidentification confirmed |
+| 2 | Open the approved source; audit quality and scope | No unexpected identifiers; provenance and scope recorded |
+| 3 | Pick the **lens** (study type), then route by sample size | Lens and mode named |
+| 4 | Propose framing, scope, method and the **Sheet plan** | Researcher approves |
+| 5 | Build the **coded Sheet** packet | `sheet_contract.py validate` passes |
+| 6 | Early evidence QA on the Sheet | Failures fixed or removed |
+| 7 | Researcher reviews the Sheet and draft findings | Approval, read back |
+| 8 | Write the **findings Doc** from the Sheet; final QA | No applicable check fails |
+| 9 | Create the Sheet and the Doc in the confirmed folder; read both back | Both verified |
 
-## 0. Connection check — first, before any questions
+## 0. Connection check, first, before any questions
 
 Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no research data.
 
 - **✅ both lines:** continue.
-- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. The Google Doc deliverable can't be created until both lines are ✅; re-run the check before delivery.
+- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. The Sheet and Doc can't be created until both lines are ✅; re-run the check before delivery.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
 
-**The researcher's name comes from this check.** The person running the skill is the researcher. Put the name after “signed in as” in the banner wherever the deliverable names the researcher (the `[Researcher name]` line in the skeleton). Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: “What name should I put as the researcher?”
+**The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after "signed in as" wherever the deliverables name the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: "What name should I put as the researcher?"
 
 ## 1. Pre-ingestion authorization and privacy gate
 
-Before reading a pasted transcript, opening an attachment, following a document link, transcribing media, or sending content to another tool, gather only metadata:
+Before reading a pasted transcript, opening an attachment, following a document link, transcribing media or sending content to another tool, gather only metadata:
 
 - data type and volume;
 - source location and access method;
 - research question and intended audience;
 - exact requested scope;
 - whether the researcher is authorized to use the data for AI-assisted analysis;
-- whether participant consent, company policy, and the original collection purpose permit this use;
+- whether participant consent, company policy and the original collection purpose permit this use;
 - whether the source was deidentified **before** being supplied.
 
-Ask for a direct confirmation when any item is unknown. Record the basis, such as `researcher attestation`, an approved protocol, or a consent artifact.
+Ask for a direct confirmation when any item is unknown. Record the basis, such as `researcher attestation`, an approved protocol or a consent artifact.
 
 ### Gate decision
 
 - **Pass:** authorization and permitted use are confirmed, and the supplied source is already deidentified. Continue.
-- **Stop:** authorization, reuse scope, or deidentification is absent or uncertain. Do not open the source. Ask for an authorized, deidentified replacement or for processing in an organization-approved secure environment.
+- **Stop:** authorization, reuse scope or deidentification is absent or uncertain. Do not open the source. Ask for an authorized, deidentified replacement or for processing in an organization-approved secure environment.
 - An approved local preprocessing tool may redact the source only if it keeps raw content outside model and conversation context. Verify the redacted derivative before analysis.
 
-Never say that raw PII was “scrubbed after receipt.” Once raw content has entered model or conversation context, later redaction cannot remove that exposure or rewrite history. If unexpected PII appears after opening a source, do not repeat it; stop analysis, state that the exposure cannot be undone, and request a properly deidentified replacement.
+Never say that raw PII was "scrubbed after receipt." Once raw content has entered model or conversation context, later redaction cannot remove that exposure. If unexpected PII appears after opening a source, do not repeat it; stop analysis, state that the exposure cannot be undone, and request a properly deidentified replacement.
 
-## 2. Source, quality, and exact-scope audit
+Platform exports often keep contact or payment columns. When those columns arrive already blanked or redacted, keep the column header in the group tab and fill every cell with `[Restricted; not copied]`. Sensitive but task-relevant details (an allergy, a diet) are not identifiers; keep them only where they answer the research question and never next to anything that could identify the person.
+
+## 2. Source, quality and exact-scope audit
 
 After the gate passes, inspect the approved source and record:
 
-- legibility, completeness, truncation, transcription uncertainty, and missing stimuli;
+- legibility, completeness, truncation, transcription uncertainty and missing stimuli;
 - speaker separation and normalized participant IDs;
-- consent/provenance evidence and whether this is a secondary-use analysis;
+- consent and provenance evidence, and whether this is a secondary-use analysis;
 - residual direct or contextual identifiers;
-- exact included and excluded source units.
+- exact included and excluded source units;
+- which guide questions or tasks were asked in which session (this becomes the Question map and the `[Not asked]` markers).
 
-Define scope with stable locators: task or section IDs, question IDs, response IDs, timestamps, page/paragraph IDs, row IDs, or line ranges. If the source has none, assign stable IDs before analysis. Record exclusions explicitly. Do not draw evidence from material outside the approved scope, even when it is present in the same file.
+Define scope with stable locators: task or section IDs, question IDs, response IDs, timestamps, page or paragraph IDs, row IDs or line ranges. If the source has none, assign stable IDs before analysis. Record exclusions explicitly. Do not draw evidence from material outside the approved scope, even when it is in the same file.
 
-Minor transcription uncertainty may remain if it is flagged at the affected evidence item. Material ambiguity, uncertain speaker attribution, or residual identifiers block analysis of that passage.
+Minor transcription uncertainty may remain if it is flagged at the affected evidence item. Material ambiguity, uncertain speaker attribution or residual identifiers block analysis of that passage.
 
-## 3. Route by sample and research objective
+## 3. Pick the lens, then route by sample size
 
-Count independent participants or response units, not pages or excerpts. Use volume as a starting route and the research objective as the final decision.
+**Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first.
 
-| Sample | Default route | What it can support |
-|---|---|---|
-| **n=1** | **Single-Session Evidence Memo** | Participant-specific evidence, bounded interpretation, hypotheses, and research validation priorities |
-| **n=2–4** | **Pilot Signals** | Directional convergence, divergence, contradictions, and questions to validate; not cross-population themes |
-| **n=5–10** | **General Affinity Synthesis** | Cross-session clusters and patterns with exact participant support |
-| **n=10–30** | **Thematic Analysis, when the objective is patterns of shared meaning** | Developed themes with a coherent methodological variant |
-| **n=30+** | **Tagging** | Systematic coding, filtering, and frequency reporting; survey opens may require a larger threshold |
+**Sample size second.** Count independent participants or response units that will be coded and are usable (completed, non-pilot, QA flag not EXCLUDE), not pages or excerpts. When findings are reported per group, each group's claims follow that group's own n: a group with 2 to 4 usable cases gets pilot-signal language (exact counts, no percentages or priorities) even inside a multi-session Doc. Declare each group's usable n in the findings packet (`method.group_usable_n`); a priority code may rest only on groups with 5 or more usable cases (`rests_on`), and an action that needs a smaller group is written as a validation question instead. Pooled counts across groups are secondary context, never the headline. The count sets the analysis method, the claim language in the Doc and the findings packet mode.
 
-At **n=10**, choose by objective: use affinity for a rapid “what did we hear?” briefing, or thematic analysis for interpretive patterns of shared meaning. A pre-existing schema or counting objective may justify tagging at a smaller n; document the exception rather than pretending volume alone chose the method.
+| Sample | Default route | Packet mode | What it can support |
+|---|---|---|---|
+| **n=1** | **Single-Session Evidence Memo** | `single_session` | Participant-specific evidence, bounded interpretation, hypotheses and validation priorities |
+| **n=2–4** | **Pilot Signals** | `pilot_signals` | Directional convergence, divergence, contradictions and questions to validate; not cross-population themes |
+| **n=5–10** | **General Affinity Synthesis** | `multi_session` | Cross-session clusters and patterns with exact participant support |
+| **n=10–30** | **Thematic Analysis, when the objective is patterns of shared meaning** | `multi_session` | Developed themes with a coherent methodological variant |
+| **n=30+** | **Tagging** | `multi_session` | Systematic coding, filtering and frequency reporting; survey opens may need a larger threshold |
 
-When n=1, read [single-session-analysis.md](references/single-session-analysis.md) in full. For affinity, thematic analysis, tagging, method variants, codebook design, the ladder of inference, and IRR, read only the relevant section of [analysis-methodology.md](references/analysis-methodology.md). Preserve these coherence rules:
+At **n=10**, choose by objective: affinity for a rapid "what did we hear?" briefing, thematic analysis for interpretive patterns of shared meaning. A pre-existing schema or counting objective may justify tagging at a smaller n; document the exception rather than pretending volume alone chose the method.
+
+The coded Sheet is built at every n, including n=1. Its Codebook support cells show raw counts (`1 of 1` is fine in the Sheet); the Doc's language rules for each mode still apply.
+
+When n=1, read [single-session-analysis.md](references/single-session-analysis.md) in full. For affinity, thematic analysis, tagging, method variants, codebook design, the ladder of inference and IRR, read only the relevant section of [analysis-methodology.md](references/analysis-methodology.md). Preserve these coherence rules:
 
 - Reflexive thematic analysis constructs themes through researcher interpretation and does **not** use IRR.
 - Coding-reliability or codebook approaches may use agreement checks when the objective requires coder convergence.
-- Tagging requires explicit definitions, inclusion criteria, exclusion criteria, and examples.
-- Safety- or harm-relevant evidence is surfaced regardless of frequency and labeled low-n/high-severity.
+- Tagging requires explicit definitions, inclusion criteria, exclusion criteria and examples (the Codebook columns hold them).
+- Safety- or harm-relevant evidence is surfaced regardless of frequency and labelled low-n/high-severity.
 
 ### Pilot Signals, n=2–4
 
-Report each signal with exact support (`2 of 3 participants`), divergent or contradictory cases, source-backed evidence, multidimensional confidence, and a validation question. Call it a **signal**, not a theme or general user pattern. Do not convert small-n support into percentages, saturation claims, or population prevalence.
+Report each signal with exact support (`2 of 3 participants`; the base is the participants who could be coded for that signal, so it may be smaller than n when someone was not asked, never larger), divergent or contradictory cases, source-backed evidence, multidimensional confidence and a validation question. Call it a **signal**, not a theme or general user pattern. Do not convert small-n support into percentages, saturation claims or population prevalence, and do not attach priority codes or recommendations. A pre-set success criterion is reported as `x of n so far` when only part of the sample is in.
 
-### Behavioral cohort studies (groups defined by past behavior)
+### Behavioral cohort studies (groups recruited by past behavior)
 
-Added 2026-12-02 after the P15 Meals readout needed the same steer 4 times over 2 days ("why are they in that cohort?", "the main highlight is the why", "for repeat customers, this is the main reason they came back"). When participants were recruited into groups by a behavior (e.g. browsed 3+ times, never ordered; ordered 2+ times), the study exists to explain **why each group did its defining behavior**. First-try checks:
+When participants were recruited into groups by a behavior (for example browsed 3+ times and never ordered; ordered 2+ times), the study exists to explain **why each group did its defining behavior**.
 
-1. **Organize by group, lead with the why.** Each group's first line = the top reason behind its defining behavior (share of that group, base shown) + its biggest pain point. Journeys, task results and "what happened" go underneath as support, never as the headline.
-2. **Say when the why is not established.** If no reason reaches a majority, or answers are about the study task rather than the real past behavior, write "not established" with the top named reason and its share. Never stretch to "most" or "80%".
-3. **Two outputs, one source.** The coded response Sheet (her existing one, never rebuilt) feeds (a) the detailed analysis page, which grows with each new export, and (b) a separate leadership share-out. New exports go into the Sheet and the analysis first. The share-out changes only when the answer or confidence changes.
-4. **Leadership share-out format:** page 1 = overview, then one page per group; crisp bullets; percentages first with "n=" and counts on expand; actions as ideas or recommendations with no team assignments.
-5. **Before the first build**, check the group definitions she gave are applied verbatim, and check that her existing coded Sheet is used.
+1. **Build the Cohort why tab** (`groups_by_past_behavior: true`). Each group's first row is the top reason behind its defining behavior, with its count and base.
+2. **Check cohort fit.** The group tab's Cohort check column records whether each person's own answers fit the group they were recruited into (`Self-report fits: ...` or `MISMATCH: ...`). Do not silently move people between groups: a `MISMATCH` case stays in its recruited group's counts, but any count it is part of says so, and the group's result is also given for the cases that fit (`0 of 3 who fit the group`).
+3. **Say when the why is not established.** If no reason reaches a majority, or answers are about the study task rather than the real past behavior, write `Not established` with the top named reason and its count. Never stretch to "most".
+4. **Organize the Doc by group, lead with the why.** Journeys and task results go underneath as support, never as the headline.
+5. **Two outputs, one source.** The same coded Sheet feeds the detailed findings Doc and any leadership share-out. New exports go into the Sheet first; the share-out changes only when the answer or confidence changes. Share-out format: page 1 overview, then one page per group; percentages first with n= and counts; actions as ideas with no team assignments.
 
-## 4. Approve framing, method, and scope
+## 4. Approve framing, method, scope and the Sheet plan
 
 Before substantive analysis, show one compact proposal containing:
 
 - research question and audience;
-- data, sample, and exact included/excluded scope;
-- recommended mode and methodological variant;
+- data, sample and exact included and excluded scope;
+- lens, recommended mode and methodological variant;
+- **Sheet plan:** group tabs and what a row is, whether Cohort why and Evidence are on, and a first list of 4–15 draft codes tied to the research questions;
 - unit of analysis and intended claim language;
-- known data-quality, consent, or secondary-use limitations;
+- known data-quality, consent or secondary-use limitations;
 - approval cadence.
 
-Ask the researcher to approve or revise the proposal. For **n=1–4**, consolidate these decisions into one pre-analysis approval by default and plan one approval of the QA-checked draft. Offer unit-by-unit review when the researcher wants it or when risk and ambiguity make it useful. For larger studies, grouped or unit-by-unit approval is appropriate; a researcher may request one whole-draft review.
+Ask the researcher to approve or revise the proposal. For **n=1–4**, consolidate these decisions into one pre-analysis approval by default and plan one approval of the QA-checked Sheet and draft. Offer unit-by-unit review when the researcher wants it or when risk and ambiguity make it useful. For larger studies, grouped or unit-by-unit approval is appropriate; a researcher may request one whole-draft review.
 
-Do not add a separate style-selection gate to the analysis method. Formatting and publication decisions happen only after the analysis is approved.
+Do not add a separate style-selection gate. Formatting and publication decisions happen only after the analysis is approved.
 
-## 5. Build an evidence ledger before writing claims
+## 5. Build the coded Sheet
 
-Every quote, observed behavior, or analytic note used in a claim needs these fields:
+Follow [coded-sheet-blueprint.md](references/coded-sheet-blueprint.md) exactly; header text is checked character for character. Build the Sheet as a JSON **sheet packet** first (one entry per tab: `name`, `role`, `header`, `rows`, plus top-level `schema_version: 1`, `title`, `lens`, `test_artifact`, `status_labels`, `groups_by_past_behavior`); see `tests/fixtures/coded_sheet_mock.json` for a complete simulated example. Work in this order:
 
-| Field | Required value |
-|---|---|
-| **Evidence ID** | Stable unique ID |
-| **Participant / unit** | Deidentified ID |
-| **Source** | File, session, or response set |
-| **Source locator** | Exact timestamp, task/section, response ID, page/paragraph, row, or line |
-| **Evidence text** | Verbatim text or precise behavioral description; mark transcription uncertainty |
-| **Evidence origin** | `observed`, `spontaneous`, `prompted`, or `annotation` |
-| **Attribution certainty** | `certain`, `probable`, or `uncertain` with reason when not certain |
-| **Claim status** | `stated` or `inferred`; explain the inference |
-| **Scope status** | Included scope unit and any relevant exclusion |
+1. **Group tabs.** One row per source record, pilots and unfinished sessions included and labelled. One column per question, task or diary block, in guide order. Every cell holds the answer or one of the five missingness markers; a skipped guide question is `[Not asked]`, never a no.
+2. **Question map.** One row per block column with its evidence lane from the lens.
+3. **Codebook draft.** Codes in ALL_CAPS, each with an operational definition, include / exclude rule, evidence and prompting note, and the decision objective it serves. A code whose question offers fixed choices declares them as `Values: a | b | c`.
+4. **Case Coding.** One row per completed non-pilot case. Fill the lens's summary columns and the Evidence locator, then every code cell: `Yes` only when the usable answer supports it; otherwise `Not supported by usable answer`, `Not coded for this group` or `Out of scope / no usable branch`. A code whose eliciting block was not asked, not answered or not reached for that case is `Out of scope / no usable branch`, so the case leaves the base. Record contradictions and competing explanations instead of resolving them silently.
+5. **Evidence tab.** The evidence ledger (section 6). Every `Yes` needs an Evidence row for that case and code.
+6. **Counts.** Run `python3 scripts/sheet_contract.py fill-support sheet.json --out sheet.json` so every Codebook support cell is computed from Case Coding.
+7. **Decision audit** (one row per research objective), **Cohort why** when it applies, then **Start here** last (sources, counts, coding note, last updated; Status row on test runs).
+8. **Check.** Run `python3 scripts/sheet_contract.py validate sheet.json` (or `python3 scripts/analysis_contract.py sheet sheet.json`) and fix every error before moving on.
 
-Quotation marks mean verbatim. Mark paraphrases as paraphrases and do not put them in quotation marks. A platform label, moderator annotation, or analyst note is not participant speech. Prompted evidence remains valid but must not be presented as spontaneous. Observed behavior and self-report remain distinct.
+## 6. The Evidence tab is the evidence ledger
 
-Develop claims upward from this ledger:
+Every quote, observed behavior or analytic note used in a claim gets an Evidence row:
 
-`evidence → observation/finding → bounded interpretation → implication`
+| Ledger field | Evidence column | Required value |
+|---|---|---|
+| Evidence ID | Evidence ID | Stable unique ID (`E01`); reused, never duplicated, when one item backs several codes |
+| Participant / unit | Case key | Deidentified case key from the group tab |
+| Source | Source | File, session or response set |
+| Source locator | Locator | Exact timestamp, task or section, response ID, row or line |
+| Evidence text | Evidence text | Verbatim text in quotation marks, or a precise behavioral description; mark transcription uncertainty |
+| Evidence origin | Origin | `observed`, `spontaneous`, `prompted` or `annotation` |
+| Attribution certainty | Attribution | `certain`, `probable` or `uncertain`, with the reason in Source check when not certain |
+| Claim status | Claim status | `stated` or `inferred`; explain the inference in Code or theme |
+| Text form | Representation | `verbatim`, `normalized_verbatim`, `paraphrase` or `observed_description` |
+| Scope status | Where it is used | The Doc finding it supports, or `n/a` |
 
-Do not skip a rung. Actively seek negative, contradictory, and boundary evidence. Keep participant context separate from findings unless it directly answers the research question.
+Quotation marks mean verbatim participant speech; moderator and observer notes are copied without quotation marks. Mark paraphrases as paraphrases. Keep three levels apart: **volunteered** (no question pointed at it; Origin `spontaneous`), **open-question** (an answer to an open question such as "what worries you?" before the moderator named the topic; Origin `prompted`) and **topic-prompted** (raised only after the moderator named the topic; Origin `prompted`). Only volunteered evidence is called "unprompted" in the Doc; when a count mixes levels, show the split. In the Doc, write `Participant` plus the case key (`Participant P01`, `Participant G1-P01`); otherwise "they". Never assign a gender the source does not state. A platform label, moderator annotation or analyst note is not participant speech; when an annotation disagrees with what happened, record both and code the outcome from the observed behavior. Prompted evidence remains valid but must not be presented as spontaneous. Observed behavior and self-report remain distinct, and so do recall, in-task report and future intention.
 
-## 6. Confidence is multidimensional
+Develop claims upward from the Sheet: `evidence → code → count → finding → bounded interpretation → implication`. Do not skip a rung. Actively seek negative, contradictory and boundary evidence.
+
+## 7. Confidence is multidimensional
 
 Do not attach an unexplained single `High / Medium / Low` label to a finding. For each major claim, rate and justify:
 
-- **source integrity** — clarity and completeness of the underlying passage;
-- **attribution certainty** — confidence in who said or did it;
-- **evidence directness** — distance between the source and the claim;
-- **within-case coherence** — consistency or contradiction within a participant/response;
-- **cross-case support** — exact support across independent participants; `N/A` for n=1;
-- **transferability** — what contexts the evidence may reasonably inform; normally `Not assessable` for n=1.
+- **source integrity**: clarity and completeness of the underlying passage;
+- **attribution certainty**: confidence in who said or did it;
+- **evidence directness**: distance between the source and the claim;
+- **within-case coherence**: consistency or contradiction within a participant or response;
+- **cross-case support**: exact support across independent participants; `N/A` for n=1, never `High` for pilot signals;
+- **transferability**: what contexts the evidence may reasonably inform; normally `Not assessable` for n=1.
 
-Use `High`, `Medium`, `Low`, or `N/A / Not assessable` per dimension with a short rationale. Do not average dimensions into false precision. If a summary label is required, it cannot exceed the weakest dimension material to the claim.
+Use `High`, `Medium`, `Low` or `N/A / Not assessable` per dimension with a short rationale. For pilot signals transferability is low by design: state that once in Limitations, and let the one-line confidence name the weakest of the other five dimensions. Do not average dimensions into false precision. If a summary label is required, it cannot exceed the weakest dimension material to the claim. The full ratings live in the findings packet; the Sheet's Decision audit and the Doc show the weakest dimension in one line.
 
-## 7. Early evidence QA, then researcher approval
+## 8. Early evidence QA, then researcher approval
 
-Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md). Mechanically verify quote-marked text against the source, source locators, attribution, scope, evidence origin, stated-versus-inferred status, claim fit, contradictions, and confidence. Revise or remove failures first.
+Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILES...`, then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
 
-Then present the QA-checked draft:
+Then present the QA-checked Sheet and draft findings:
 
 - **n=1–4:** one consolidated approval by default, with an optional unit-by-unit path;
 - **n=5+:** grouped or unit-by-unit approval, with a whole-draft option;
-- show what is approved, revised, excluded, and still uncertain;
-- never interpret a partial selection as permission to silently drop the rest—read back the change.
+- show what is approved, revised, excluded and still uncertain;
+- never interpret a partial selection as permission to silently drop the rest; read back the change.
 
-The researcher may edit or reject any claim. Approval locks the analytic meaning, not hidden evidence defects.
+The researcher may edit or reject any code, count or claim. Approval locks the analytic meaning, not hidden evidence defects.
 
-## 8. Final QA and delivery
+## 9. Write the findings Doc from the Sheet
 
-After researcher approval, run the mode-aware final gate in `quality-gates.md`. Use only `Pass`, `Pass with limitation`, `Fail`, or `N/A`, with evidence and a reason for every limitation or N/A. Run an independent review when available without moving deidentified data outside its approved environment. Fold confirmed fixes into the draft. If a fix materially changes an approved claim, its evidence, confidence, or implication, return only that affected unit for reapproval.
+The Doc answers the research questions in as few pages as the evidence allows; the Sheet holds the detail.
+
+- Pick the variant in [instacart-green-analysis-skeleton.md](references/instacart-green-analysis-skeleton.md) by mode: Variant A (`single_session`), Variant P (`pilot_signals`), Variant B (`multi_session`).
+- **Short form:** about 1,200 words of body text (2 pages) for up to 10 participants, not counting tables, the test warning or the Appendix; findings beyond the top 5 go in a one-line-each "Other findings" table. Lead with the at-a-glance table. Each finding is one claim, its support copied from the Codebook (`2 of 3 participants`), one line of analysis, one line of confidence naming the weakest dimension, the mode's next-step line, and one quote with its Evidence ID.
+- Lead with what the lens says to lead with (see `lenses.md`): put that **lens lead** (task outcome table, what happened over time, each group's why) directly under the two-line brief, before the at-a-glance table.
+- The first link in the Appendix is the coded Sheet.
+- One count per claim: a finding's title, analysis and support line describe the same code and the same `n of N`. A clause that rests on a different count becomes its own line with its own support, or goes.
+- Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
+- Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
+- Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
+- Serialize the approved findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `pilot_packet()` in `tests/test_analysis_contract.py` is a complete pilot example.
+
+## 10. Final QA and delivery
+
+After researcher approval, run the mode-aware final gate in `quality-gates.md`. Use only `Pass`, `Pass with limitation`, `Fail` or `N/A`, with evidence and a reason for every limitation or N/A. Run an independent review when available, without moving deidentified data outside its approved environment: use the repo's `two-reviewer-agent-check` skill where it is installed, giving reviewers the source, the Sheet packet and the draft Doc. Fold confirmed fixes into the Sheet first, then the Doc. If a fix materially changes an approved claim, its evidence, count, confidence or implication, return only that unit for reapproval.
 
 Do not deliver while any applicable check is `Fail`. A final `Pass with limitation` is acceptable only when the limitation is explicit and does not invalidate the claims.
 
-After analytic approval and final QA, follow the [delivery rules](references/delivery-routing.md) as the single authoritative source for artifact type, formatting, test labeling, destination confirmation, creation, and verification. Do not duplicate or override those rules here.
+Then follow the [delivery rules](references/delivery-routing.md), the single authoritative source for artifact types, test labels, destination confirmation, creation and verification. The Sheet is created first (`scripts/build_coded_sheet.py create`, or a Sheets connector), then the Doc, both in the same confirmed folder.
 
 ## Completion contract
 
 A run is complete only when:
 
-1. pre-ingestion authorization, reuse, and deidentification were confirmed before the source was opened;
-2. source quality, provenance, and exact scope were recorded;
-3. the researcher approved the framing, method, and scope;
-4. the evidence ledger supports every retained claim;
-5. early evidence QA ran before findings approval;
-6. the researcher approved the QA-checked analysis;
+1. pre-ingestion authorization, reuse and deidentification were confirmed before the source was opened;
+2. source quality, provenance, exact scope and guide coverage were recorded;
+3. the lens was named and the researcher approved the framing, method, scope and Sheet plan;
+4. the coded Sheet passed `sheet_contract.py validate`, with counts computed by `fill-support`;
+5. every retained claim traces to Sheet codes, counts and Evidence rows;
+6. early evidence QA ran before findings approval, and the researcher approved the QA-checked analysis;
 7. final mode-aware QA ran, material fixes were reapproved, and no applicable check failed;
-8. the selected artifact was created and verified according to the authoritative delivery route.
+8. the Sheet and the Doc were created and verified according to the delivery route.
 
 If a required step could not run, say so precisely. Never report a blocked or skipped step as complete.
 
 ## Boundaries and handoffs
 
 - Use `/research-plan` upstream when the research question or study design is not yet defined.
-- Use `/mod-guide` for a discussion or usability-session guide.
+- Use `/mod-guide` for a discussion or usability-session guide, and `/usertesting-script` for an unmoderated script.
 - Use `/report` after the analysis is approved when the task is stakeholder storytelling rather than evidence synthesis.
 - Use a structured-data analysis workflow for large quantitative tables; this skill is for qualitative evidence.

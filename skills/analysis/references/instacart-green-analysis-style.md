@@ -40,6 +40,17 @@ Use for one participant/session. This is a directional evidence read, not a cros
 
 Do **not** use P0/P1/P2, `Priority`, or `Recommendation` in this variant. Do not imply prevalence, saturation, or product prioritization from one session.
 
+### Variant P — pilot signals, n=2–4
+
+Use when 2 to 4 participants were coded (findings packet mode `pilot_signals`). These are directional signals, not themes.
+
+1. **Applicable status label** and **masthead** as in Variant A; breadcrumb reads `Pilot signals`.
+2. **`## Executive Summary`** — a two-line brief, then `Signals at a glance`: `Signal | Support | Confidence (weakest dimension) | Validation question`.
+3. **`## Signals`** — each signal is a bounded claim followed by five lines: **`Support` —** exact `n of N participants` with the divergent cases named; **`Analysis`**; **`Confidence`** (weakest material dimension, one line); **`Validation question`**; **`Quote`** with its Evidence ID.
+4. **`## Appendix`** — Method · Links (coded Sheet first) · Limitations.
+
+Do **not** use P0/P1/P2, `Priority`, `Recommendation`, percentages, theme or pattern language in this variant.
+
 ### Variant B — multi-session synthesis
 
 Use only when evidence supports cross-participant synthesis and action prioritization.
@@ -55,7 +66,8 @@ Use only when evidence supports cross-participant synthesis and action prioritiz
    | P2 | [later action] | [dimensions and rationale] |
    | Guardrail | [optional hard do-not action] | — |
 
-4. **`## Findings`** — each finding is a plain claim followed by four lines:
+4. **`## Findings`** — each finding is a plain claim followed by five lines:
+   - **`Support` —** exact `n of N participants` copied from the Codebook, divergent cases named;
    - **`Analysis` —** why it was inferred;
    - **`Confidence` —** the reasoned confidence dimensions and the material constraint on the claim;
    - **`Recommendation` —** what to do;
@@ -79,7 +91,7 @@ P0/P1/P2 appear only in the priority table. Do not scatter priority codes throug
 | --- | --- | --- |
 | **Kale** | `#003D29` | Title, section bands, table-header text, breadcrumb, subtitle, finding headings, appendix labels, footer |
 | **Lime** | `#0AAD0A` | Author/date and positive status |
-| **Ochre** | `#B45F06` | Finding run-in labels: `Analysis`, `Confidence`, `Next research step` or `Recommendation`, and `Quote` |
+| **Ochre** | `#B45F06` | Finding run-in labels: `Support`, `Analysis`, `Confidence`, `Next research step`, `Validation question` or `Recommendation`, and `Quote` |
 | **Carrot** | `#FF7009` | P1 flag and caution status in multi-session documents only |
 | **Cashew** | `#FAF1E5` | Table-header fill |
 | **Pomegranate** | `#BA0239` | P0 flag and negative status in multi-session documents only |

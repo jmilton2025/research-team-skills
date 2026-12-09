@@ -6,12 +6,12 @@ These are the default delivery rules for the `analysis` skill only. They do not 
 
 | Scenario | Default completed deliverable | Google Doc creation rule | Style rule | If Google Docs is unavailable |
 | --- | --- | --- | --- | --- |
-| **Any researcher · real study** | One Instacart Green Google Doc. | After analysis approval and final QA, create and verify one Doc in the confirmed project folder. If the destination is unknown or ambiguous, ask once for it and wait. Do not ask for output-format or style confirmation. | Apply Instacart Green automatically. | Return the complete analysis in Markdown, preserve the Instacart Green structure as far as Markdown allows, and state that Drive placement, native Docs formatting, and link verification remain incomplete. |
-| **Any researcher · skill test or mock run** | One clearly labelled Instacart Green Google Doc. | After analysis approval and final QA, create and verify one test Doc only in a confirmed test/project folder. If the destination is unknown or ambiguous, ask once for it and wait; do not choose a Drive location. | Apply Instacart Green automatically and retain the required test/provenance label. | Return the complete, correctly labelled test artifact in Markdown and state the Docs-specific limitation. Missing Docs tooling is a delivery limitation, not an analysis failure. |
+| **Any researcher · real study** | One coded Google Sheet (built to `coded-sheet-blueprint.md`) plus one Instacart Green Google Doc written from it. | After analysis approval and final QA, create and verify the Sheet, then the Doc, in the confirmed project folder. If the destination is unknown or ambiguous, ask once for it and wait. Do not ask for output-format or style confirmation. | Apply Instacart Green automatically. | Return the complete analysis in Markdown, preserve the Instacart Green structure as far as Markdown allows, and state that Drive placement, native Docs formatting, and link verification remain incomplete. |
+| **Any researcher · skill test or mock run** | One clearly labelled coded Google Sheet plus one clearly labelled Instacart Green Google Doc, both titled `[TEST] ...` and private. | After analysis approval and final QA, create and verify the test Sheet and test Doc only in a confirmed test/project folder. If the destination is unknown or ambiguous, ask once for it and wait; do not choose a Drive location. | Apply Instacart Green automatically and retain the required test/provenance label. | Return the complete, correctly labelled test artifact in Markdown and state the Docs-specific limitation. Missing Docs tooling is a delivery limitation, not an analysis failure. |
 | **Explicit researcher override** | Change only the requested dimension: a format-only override keeps Instacart Green; a style-only override keeps one Google Doc. If both are specified, change both. | Follow the requested format. For any external write, ask once for a destination that is unknown or ambiguous, then wait. | Use an explicitly requested style; otherwise retain Instacart Green. | Return the complete content in an available format and identify only the unavailable format-specific verification. |
 | **Google Docs or GWS unavailable** | A complete Markdown artifact, not a partial preview. | Do not claim a Doc was created. Do not install or mandate a connector without separate authorization. | Preserve the selected structure and style semantics as far as Markdown allows. | Provide the artifact plus a short statement of what remains: Drive placement, native Docs formatting, and link verification. |
 
-The default route authorizes one completed Google Doc after the analysis and final-QA gates pass; it does not authorize early drafts, extra copies, or writing to an inferred destination. Before retrying after an ambiguous creation result, check the confirmed folder for the Doc to avoid duplicates. An explicit researcher request for a different format or style overrides the default.
+The default route authorizes one completed Google Sheet and one completed Google Doc after the analysis and final-QA gates pass; it does not authorize early drafts, extra copies, sharing, or writing to an inferred destination. If Google Sheets is unavailable, return the validated sheet packet JSON plus one CSV per tab and state that the Sheet was not created. Before retrying after an ambiguous creation result, check the confirmed folder for the Doc to avoid duplicates. An explicit researcher request for a different format or style overrides the default.
 
 ## Status labels are distinct
 
@@ -28,6 +28,7 @@ Labels may be combined only when both facts are independently true. The clearest
 ## Output structure routing
 
 - **One participant/session:** use the single-session/n=1 variant in `instacart-green-analysis-skeleton.md`. It keeps participant context separate from findings and uses `Validation priority · Research question / next step · Rationale · Evidence status` plus `Analysis · Confidence · Next research step · Quote`. Validation priority ranks the need for more evidence, never product work. It never uses P0/P1/P2 or Recommendation language.
+- **Two to four participants:** use Variant P (pilot signals). It uses `Signal · Support · Confidence (weakest dimension) · Validation question` and `Support · Analysis · Confidence · Validation question · Quote`. No priority codes, percentages or Recommendation lines.
 - **Multiple sessions with adequate cross-participant evidence:** use the multi-session variant. It uses `Priority · Action · Confidence basis` and `Analysis · Confidence · Recommendation · Quote`.
 - **Multiple sessions without adequate evidence for prioritization:** use the n=1 evidence language or a descriptive cross-session memo, and explain the limitation. Do not manufacture priority codes to fill a template.
 
@@ -51,5 +52,29 @@ python3 skills/analysis/tests/test_analysis_contract.py
 python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json
 python3 skills/analysis/scripts/analysis_contract.py manifest PACKET.json --backend custom_mcp --tab-id t.0
 ```
+
+Findings packet values the validator expects, beyond the fixture:
+
+| Field | Values |
+| --- | --- |
+| `mode` | `single_session` (n=1), `pilot_signals` (n=2–4), `multi_session` (n=5+) |
+| finding `label` | starts `Finding` + em dash + space; pilot packets may use `Signal` + em dash + space |
+| pilot finding `support` | `n of N participants`, N no larger than `method.participant_ids` |
+| `evidence_kind` | free text naming the evidence type, e.g. `self_report`, `observed_behavior`, `annotation` |
+| confidence `rating` | `high`, `medium`, `low`; `N/A` for cross-case support at n=1; `not_assessable` for transferability at n=1 (pilot: `low` or `not_assessable`) |
+| `next_research_step.kind` | `validation_hypothesis` for single-session and pilot packets |
+| `method.group_usable_n` | per-group usable cases, e.g. `{"Group 1": 4, "Group 2": 5}`; required when findings are reported per group |
+| `priority_actions[].rests_on` | the groups an action's support comes from; each must have 5+ usable cases |
+
+Check the coded Sheet the same way before it is created, and again after reading it back:
+
+```bash
+python3 skills/analysis/tests/test_sheet_contract.py
+python3 skills/analysis/scripts/sheet_contract.py fill-support SHEET.json --out SHEET.json
+python3 skills/analysis/scripts/sheet_contract.py validate SHEET.json
+python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --folder FOLDER_ID
+```
+
+`build_coded_sheet.py` uses `gws` (run it outside the sandbox): it refuses an invalid packet, writes every cell as plain text, applies frozen rows, header styling and QA-flag row colors, moves the Sheet into the folder, reads it back and re-runs the check. `render_findings_doc.py` is the matching `gws` route for the Doc. Neither is mandatory when a Sheets or Docs connector is available.
 
 Use `--backend docs_api` for `gws` or raw Google Docs API rendering. The manifest records the adapter-specific spacing and tab ID; it does not call a network service, authorize delivery, or replace evidence QA. A local `TEST RUN` may truthfully use an empty `links` list with a `links_note` instead of fabricated URLs.
