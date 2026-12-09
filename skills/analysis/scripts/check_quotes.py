@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""Check that quoted evidence is word for word in the source files.
+"""Check that quoted evidence is word for word in its own source file.
 
   check_quotes.py --sheet SHEET.json [--doc FINDINGS.md] SOURCE [SOURCE ...]
 
-Checks every Evidence-tab row whose Representation is verbatim or normalized_verbatim,
-and every quotation of 4+ words in the findings Doc. Whitespace, curly quotes and CSV
-doubled quotes are normalized; an ellipsis splits a quote into parts that must each
-appear in one source file. Offline; prints {ok, checked, missing}.
+Evidence rows (Representation verbatim or normalized_verbatim) must appear in the source file
+named in their Source column. Every quotation in the findings Doc, in prose or tables and of any
+length, is checked: a quotation followed by its Evidence ID must appear in that Evidence row's
+text and in that row's source file; an unattributed quotation of 4+ words fails; a shorter one
+(a label such as "Swap") must appear in at least one source file.
+
+Generated files are never sources: the Doc and Sheet passed in, any .json or .html file, and
+files named findings*, *-log.md, TRAPS.md, ANSWER-KEY.md, README.md or OPEN-*.md.
+Whitespace, curly quotes and CSV doubled quotes are normalized; an ellipsis splits a quote into
+parts that must each appear in the same file. Offline; prints {ok, sources, checked, missing}.
 """
 
 from __future__ import annotations
@@ -18,13 +24,16 @@ import re
 import sys
 from typing import Any, Iterable, Sequence
 
-QUOTE_IN_TEXT = re.compile(r"[\"“]([^\"“”]{3,}?)[\"”]")
+QUOTE_IN_TEXT = re.compile(r"[\"“]([^\"“”]+?)[\"”]")
+EVIDENCE_ID = re.compile(r"\b(E\d{2,})\b")
 ELLIPSIS = re.compile(r"\s*(?:\.\.\.|…)\s*")
+SOURCE_SUFFIXES = {".txt", ".csv", ".tsv", ".md", ".vtt", ".srt"}
+NEVER_SOURCES = {"TRAPS.md", "ANSWER-KEY.md", "README.md"}
 
 
 def normalize(text: str) -> str:
     text = text.replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
-    text = text.replace('""', '"')
+    text = text.replace('""', '"').replace(" ", " ")
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -35,58 +44,116 @@ def strip_outer_quotes(text: str) -> str:
     return text
 
 
-def load_sources(paths: Iterable[str]) -> dict[str, str]:
+def found_in(quote: str, text: str) -> bool:
+    parts = [p.strip(" ,.;") for p in ELLIPSIS.split(normalize(quote)) if p.strip(" ,.;")]
+    return all(part in text for part in parts) if parts else True
+
+
+def _is_generated(path: Path, excluded: set[Path]) -> bool:
+    name = path.name
+    return (
+        path.resolve() in excluded
+        or path.suffix.lower() not in SOURCE_SUFFIXES
+        or name in NEVER_SOURCES
+        or name.lower().startswith("findings")
+        or name.endswith("-log.md")
+        or name.startswith("OPEN-")
+    )
+
+
+def load_sources(paths: Iterable[str], excluded: Iterable[str] = ()) -> dict[str, str]:
+    """{file path: normalized text} for real source files only."""
+    skip = {Path(p).resolve() for p in excluded if p}
     sources: dict[str, str] = {}
     for raw in paths:
         path = Path(raw)
         files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
         for f in files:
-            if f.suffix.lower() in {".txt", ".csv", ".md", ".tsv"} and f.name not in {"TRAPS.md", "ANSWER-KEY.md", "README.md"}:
+            if not _is_generated(f, skip):
                 sources[str(f)] = normalize(f.read_text(encoding="utf-8", errors="replace"))
     return sources
 
 
-def found(quote: str, sources: dict[str, str]) -> bool:
-    parts = [p.strip(" ,.;") for p in ELLIPSIS.split(quote) if p.strip(" ,.;")]
-    if not parts:
-        return True
-    return any(all(part in text for part in parts) for text in sources.values())
+def resolve_source(name: str, sources: dict[str, str]) -> str | None:
+    """The source file an Evidence row names, matched by file name (or by stem when unambiguous)."""
+    name = Path(normalize(name)).name
+    exact = [p for p in sources if Path(p).name == name]
+    if len(exact) == 1:
+        return exact[0]
+    stem = Path(name).stem
+    by_stem = [p for p in sources if Path(p).stem == stem]
+    return by_stem[0] if len(by_stem) == 1 else None
 
 
-def evidence_quotes(sheet: dict[str, Any]) -> list[tuple[str, str]]:
-    out = []
+def evidence_rows(sheet: dict[str, Any]) -> dict[str, dict[str, str]]:
+    rows: dict[str, dict[str, str]] = {}
     for tab in sheet.get("tabs", []):
         if tab.get("role") != "evidence":
             continue
-        header = tab["header"]
-        i_id, i_text, i_rep = header.index("Evidence ID"), header.index("Evidence text"), header.index("Representation")
-        for row in tab["rows"]:
-            if row[i_rep] in {"verbatim", "normalized_verbatim"}:
-                out.append((f"Evidence {row[i_id]}", strip_outer_quotes(row[i_text])))
-    return out
+        h = tab["header"]
+        for r in tab["rows"]:
+            rows[r[h.index("Evidence ID")]] = {
+                "text": r[h.index("Evidence text")],
+                "source": r[h.index("Source")],
+                "representation": r[h.index("Representation")],
+            }
+    return rows
 
 
-def doc_quotes(markdown: str) -> list[tuple[str, str]]:
-    out = []
+def doc_quotes(markdown: str) -> list[tuple[str, str, str | None]]:
+    """(where, quotation, Evidence ID or None) for every quotation in the Doc, tables included."""
+    out: list[tuple[str, str, str | None]] = []
     for n, line in enumerate(markdown.splitlines(), 1):
-        if line.lstrip().startswith("|") and "Quote" not in line:
+        if line.lstrip().startswith("<!--"):
             continue
-        for match in QUOTE_IN_TEXT.finditer(line):
+        matches = list(QUOTE_IN_TEXT.finditer(line))
+        for i, match in enumerate(matches):
             text = normalize(match.group(1))
-            if len(text.split()) >= 4 and not text.startswith("["):
-                out.append((f"Doc line {n}", text))
+            if not text or (text.startswith("[") and text.endswith("]")):
+                continue
+            stop = matches[i + 1].start() if i + 1 < len(matches) else len(line)
+            cell_end = line.find("|", match.end())
+            if cell_end != -1:
+                stop = min(stop, cell_end)
+            eid = EVIDENCE_ID.search(line, match.end(), stop)
+            out.append((f"Doc line {n}", text, eid.group(1) if eid else None))
     return out
 
 
 def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str]) -> dict[str, Any]:
-    sources = load_sources(source_paths)
-    quotes: list[tuple[str, str]] = []
-    if sheet_path:
-        quotes += evidence_quotes(json.loads(Path(sheet_path).read_text(encoding="utf-8")))
+    sources = load_sources(source_paths, excluded=[sheet_path, doc_path])
+    evidence = evidence_rows(json.loads(Path(sheet_path).read_text(encoding="utf-8"))) if sheet_path else {}
+    missing: list[dict[str, str]] = []
+    checked = 0
+
+    for eid, row in evidence.items():
+        if row["representation"] not in {"verbatim", "normalized_verbatim"}:
+            continue
+        checked += 1
+        source = resolve_source(row["source"], sources)
+        quote = strip_outer_quotes(row["text"])
+        if source is None:
+            missing.append({"where": f"Evidence {eid}", "text": quote, "reason": f"source file '{row['source']}' not found"})
+        elif not found_in(quote, sources[source]):
+            missing.append({"where": f"Evidence {eid}", "text": quote, "reason": f"not word for word in {Path(source).name}"})
+
     if doc_path:
-        quotes += doc_quotes(Path(doc_path).read_text(encoding="utf-8"))
-    missing = [{"where": where, "text": text} for where, text in quotes if not found(text, sources)]
-    return {"ok": not missing and bool(sources), "sources": len(sources), "checked": len(quotes), "missing": missing}
+        for where, quote, eid in doc_quotes(Path(doc_path).read_text(encoding="utf-8")):
+            checked += 1
+            if eid:
+                row = evidence.get(eid)
+                source = resolve_source(row["source"], sources) if row else None
+                if row is None:
+                    missing.append({"where": where, "text": quote, "reason": f"{eid} is not on the Evidence tab"})
+                elif not found_in(quote, normalize(strip_outer_quotes(row["text"]))):
+                    missing.append({"where": where, "text": quote, "reason": f"not in Evidence {eid}'s text"})
+                elif source is None or not found_in(quote, sources[source]):
+                    missing.append({"where": where, "text": quote, "reason": f"not word for word in {eid}'s source file"})
+            elif len(quote.split()) >= 4:
+                missing.append({"where": where, "text": quote, "reason": "a quotation of 4+ words needs its Evidence ID"})
+            elif not any(found_in(quote, text) for text in sources.values()):
+                missing.append({"where": where, "text": quote, "reason": "not in any source file"})
+    return {"ok": not missing and bool(sources), "sources": len(sources), "checked": checked, "missing": missing}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

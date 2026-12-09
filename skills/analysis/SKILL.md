@@ -130,7 +130,7 @@ When participants were recruited into groups by a behavior (for example browsed 
 2. **Check cohort fit.** The group tab's Cohort check column records whether each person's own answers fit the group they were recruited into (`Self-report fits: ...` or `MISMATCH: ...`). Do not silently move people between groups: a `MISMATCH` case stays in its recruited group's counts, but any count it is part of says so, and the group's result is also given for the cases that fit (`0 of 3 who fit the group`).
 3. **Say when the why is not established.** If no reason reaches a majority, or answers are about the study task rather than the real past behavior, write `Not established` with the top named reason and its count. Never stretch to "most".
 4. **Organize the Doc by group, lead with the why.** Journeys and task results go underneath as support, never as the headline.
-5. **Two outputs, one source.** The same coded Sheet feeds the detailed findings Doc and any leadership share-out. New exports go into the Sheet first; the share-out changes only when the answer or confidence changes. Share-out format: page 1 overview, then one page per group; percentages first with n= and counts; actions as ideas with no team assignments.
+5. **Two outputs, one source.** The same coded Sheet feeds the detailed findings Doc and any leadership share-out. New exports go into the Sheet first; the share-out changes only when the answer or confidence changes. Share-out format: page 1 overview, then one page per group; for groups with 5 or more usable cases, percentages first with n= and counts; for groups of 2 to 4, counts only (`2 of 4`); actions as ideas with no team assignments.
 
 ## 4. Approve framing, method, scope and the Sheet plan
 
@@ -218,9 +218,9 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - The first link in the Appendix is the coded Sheet.
 - One count per claim: a finding's title, analysis and support line describe the same code and the same `n of N`. A clause that rests on a different count becomes its own line with its own support, or goes.
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
-- Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
+- Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
-- Serialize the approved findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `pilot_packet()` in `tests/test_analysis_contract.py` is a complete pilot example.
+- Serialize the approved findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a complete matched pair that passes `validate --sheet`.
 
 ## 10. Final QA and delivery
 
@@ -228,7 +228,7 @@ After researcher approval, run the mode-aware final gate in `quality-gates.md`. 
 
 Do not deliver while any applicable check is `Fail`. A final `Pass with limitation` is acceptable only when the limitation is explicit and does not invalidate the claims.
 
-Then follow the [delivery rules](references/delivery-routing.md), the single authoritative source for artifact types, test labels, destination confirmation, creation and verification. The Sheet is created first (`scripts/build_coded_sheet.py create`, or a Sheets connector), then the Doc, both in the same confirmed folder.
+Then follow the [delivery rules](references/delivery-routing.md), the single authoritative source for artifact types, test labels, destination confirmation, creation and verification. Final QA checks the packets before anything is created; reading the created files back is part of delivery, not of final QA. The Sheet is created first (`scripts/build_coded_sheet.py create`, or a Sheets connector), then the Doc, both in the same confirmed folder. A failed read-back is reported to the researcher, never hidden or retried into a second copy.
 
 ## Completion contract
 

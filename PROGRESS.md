@@ -8,13 +8,12 @@
 
 ---
 
-## 2026-12-08 (evening) · /analysis rebuilt: coded Sheet first, five study-type lenses
+## 2026-12-08 · /analysis rebuilt: coded Sheet first, five study-type lenses
 
-- Jedida said "go" on the 8-step plan with picks A to E: Evidence tab replaces the live sheet's Clips tab; 6 always-on tabs plus conditional Cohort why and Evidence; [TEST] files in the P4 Drive folder; short Instacart Green Doc; five lenses. Worked on `main`, nothing committed.
-- New in skills/analysis: references/coded-sheet-blueprint.md and references/lenses.md; scripts/sheet_contract.py (with fill-support), check_quotes.py, build_coded_sheet.py, render_findings_doc.py. analysis_contract.py gained a pilot_signals mode, a group-size priority check and a --sheet cross-check. SKILL.md rewritten (lens first, Sheet first, short Doc written from the Sheet); skeleton Variant P; quality gates and delivery routing updated. 119 tests pass.
-- Test: 4 new mock sets (37 planted traps) plus the 3 usability sessions. Round 1: 5 runners, 5 checkers (usability and concept PASS WITH LIMIT; interview, unmoderated, diary FAIL). About 30 skill fixes, then 3 fresh reruns and 2 fix passes; all 5 rechecks PASS WITH LIMIT; last should-fixes folded.
-- 10 private [TEST] files in the P4 Drive folder: 5 coded Sheets (read back cell for cell) and 5 findings Docs (bands, tables, labels verified). Results page: http://localhost:9866/data/pages/analysis-rebuild-2026-12-08.html. Test material: Research/mod-guide-runs/2026-12-04-live-test/exchange/2026-12-08-analysis-rebuild/.
-- Open: commit and PR wait for her yes; untracked scripts/ops.json left out.
+- `/analysis` now builds a coded Google Sheet first (references/coded-sheet-blueprint.md), routed by five study-type lenses (references/lenses.md), then writes a short findings Doc from it.
+- New scripts: sheet_contract.py (sheet check + fill-support), check_quotes.py, build_coded_sheet.py, render_findings_doc.py. analysis_contract.py gained a pilot_signals mode, group-size priority rules and a --sheet cross-check. SKILL.md rewritten; skeleton Variant P; quality gates and delivery routing updated.
+- Tested on five simulated lens runs with planted traps and independent checkers over two rounds; all five passed with limits (simulated data only). Run `python3 skills/analysis/tests/test_*.py` to reproduce the regression suite.
+- PR #7 review fixes: findings must match the Sheet's usable cases, Evidence rows and counts; full choice tallies; markers are never evidence; one source record per case; quotes resolve to their own source; writers print no IDs, resume instead of duplicating, and verify the returned Doc's text.
 
 ## 2026-12-07 (night) ,  guide Doc layout: her 9 changes
 

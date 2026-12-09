@@ -95,7 +95,7 @@ class StructureTests(unittest.TestCase):
 
     def test_case_key_pattern(self) -> None:
         packet = load()
-        tab(packet, "group")["rows"][2][0] = "Ana Lopez"
+        tab(packet, "group")["rows"][2][0] = "bad key!"
         self.assertError(packet, "case key")
 
     def test_email_anywhere_rejected(self) -> None:
@@ -211,6 +211,65 @@ class CodingTests(unittest.TestCase):
         self.assertError(packet, "QA flag differs")
 
 
+class EnforcementTests(unittest.TestCase):
+    assertError = StructureTests.assertError
+
+    def test_choice_tally_must_match(self) -> None:
+        packet = load()
+        next(r for r in tab(packet, "codebook")["rows"] if r[0] == "EFFORT_VS_EXPECTED")[5] = "base 2: Easier 999, Harder 67"
+        self.assertError(packet, "tally")
+
+    def test_choice_tally_must_list_every_choice_used(self) -> None:
+        packet = load()
+        next(r for r in tab(packet, "codebook")["rows"] if r[0] == "EFFORT_VS_EXPECTED")[5] = "base 2: Easier 1"
+        self.assertError(packet, "tally")
+
+    def test_marker_is_not_evidence(self) -> None:
+        packet = load()
+        next(r for r in tab(packet, "evidence")["rows"] if r[0] == "E04")[4] = "[No response]"
+        self.assertError(packet, "missingness marker, not evidence")
+        self.assertError(packet, "Yes without evidence")
+
+    def _unmoderated_without_evidence(self) -> dict:
+        packet = load()
+        packet["lens"] = "unmoderated"
+        for row in tab(packet, "question_map")["rows"]:
+            row[3] = "Prompted study task"
+        packet["tabs"] = [t for t in packet["tabs"] if t["role"] != "evidence"]
+        return packet
+
+    def test_yes_without_evidence_tab_needs_an_answer_block(self) -> None:
+        packet = self._unmoderated_without_evidence()
+        cc = tab(packet, "case_coding")
+        cc["rows"][1][col(cc, "Evidence locator")] = "n/a"
+        self.assertError(packet, "no usable answer")
+        cc["rows"][0][col(cc, "Evidence locator")] = "T1"
+        cc["rows"][1][col(cc, "Evidence locator")] = "Q1"
+        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+
+    def test_locator_to_a_marker_cell_is_not_an_answer(self) -> None:
+        packet = self._unmoderated_without_evidence()
+        cc = tab(packet, "case_coding")
+        cc["rows"][0][col(cc, "Evidence locator")] = "T1"
+        cc["rows"][1][col(cc, "Evidence locator")] = "Q1"
+        tab(packet, "group")["rows"][1][8] = "[No response]"
+        self.assertError(packet, "no usable answer")
+
+    def test_one_source_record_is_one_case(self) -> None:
+        packet = load()
+        tab(packet, "group")["rows"][1][1] = "session-P01.txt"
+        self.assertError(packet, "Source data row session-P01.txt is used by more than one case")
+
+    def test_contradiction_and_locator_columns_required(self) -> None:
+        packet = load()
+        cc = tab(packet, "case_coding")
+        i = col(cc, "Contradiction / competing explanation")
+        cc["header"].pop(i)
+        for row in cc["rows"]:
+            row.pop(i)
+        self.assertError(packet, "Contradiction / competing explanation")
+
+
 class ConditionalTabTests(unittest.TestCase):
     assertError = StructureTests.assertError
 
@@ -246,6 +305,16 @@ class ConditionalTabTests(unittest.TestCase):
         self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
         tab(packet, "cohort_why")["rows"][0][2] = "2 of 2"
         self.assertError(packet, "Result says 2 of 2")
+
+    def test_cohort_counts_distinct_eligible_same_cohort_keys(self) -> None:
+        packet = load()
+        packet["groups_by_past_behavior"] = True
+        self._insert_cohort(packet)
+        row = tab(packet, "cohort_why")["rows"][0]
+        row[2], row[8], row[9] = "2 of 2", "S-P01, S-P01", "S-P01, S-P01"
+        self.assertError(packet, "listed twice")
+        row[2], row[8], row[9] = "1 of 1", "S-P03", "S-P03"
+        self.assertError(packet, "not an eligible case")
 
     def test_evidence_tab_required_except_unmoderated(self) -> None:
         packet = load()

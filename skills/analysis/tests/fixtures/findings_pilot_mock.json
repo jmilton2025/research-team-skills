@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "mode": "pilot_signals",
+  "title": "[TEST] Smart Swaps usability findings",
+  "test_artifact": true,
+  "status_labels": [
+    "TEST RUN",
+    "SIMULATED DATA"
+  ],
+  "test_artifact_warning": "⚠️ TEST RUN — generated to test the analysis skill and workflow, not as an approved research deliverable. Input may be authorized real data or simulated data; see Method for provenance. Do not file or share as approved research.",
+  "research_question": "Can shoppers find, understand and trust ingredient swaps?",
+  "audience": [
+    "Research"
+  ],
+  "method": {
+    "name": "Pilot Signals",
+    "scope": "Two usable simulated sessions; S-P03 unfinished and excluded",
+    "participant_ids": [
+      "S-P01",
+      "S-P02"
+    ],
+    "input_provenance": "simulated_data"
+  },
+  "links": [],
+  "links_note": "Local test run: the coded Sheet is tests/fixtures/coded_sheet_mock.json.",
+  "findings": [
+    {
+      "id": "F1",
+      "label": "Signal — finding Swap",
+      "title": "Swap was found without help in 1 of 2 usable sessions.",
+      "analysis": "Participant S-P01 found Swap on the first scan; Participant S-P02 needed a moderator hint.",
+      "support": "1 of 2 participants",
+      "codes": [
+        "SWAP_FOUND_UNAIDED"
+      ],
+      "evidence": [
+        {
+          "id": "E01",
+          "task": "Task 1",
+          "participant_id": "S-P01",
+          "source": "session-P01.txt",
+          "source_locator": "00:06:20",
+          "evidence_origin": "observed",
+          "evidence_kind": "observed_behavior",
+          "attribution_certainty": "certain",
+          "claim_status": "stated",
+          "scope_status": "included",
+          "text_representation": "observed_description",
+          "evidence_text": "Found Swap on first scan of the ingredient list, unaided."
+        }
+      ],
+      "confidence": {
+        "source_integrity": {
+          "rating": "high",
+          "basis": "Clear simulated transcripts."
+        },
+        "attribution_certainty": {
+          "rating": "high",
+          "basis": "Speaker labels present."
+        },
+        "evidence_directness": {
+          "rating": "high",
+          "basis": "Observed or verbatim."
+        },
+        "within_case_coherence": {
+          "rating": "medium",
+          "basis": "One hint given in S-P02."
+        },
+        "cross_case_support": {
+          "rating": "medium",
+          "basis": "1 of 2 usable sessions."
+        },
+        "transferability": {
+          "rating": "low",
+          "basis": "Two simulated sessions."
+        }
+      },
+      "next_research_step": {
+        "kind": "validation_hypothesis",
+        "label": "Validation question",
+        "text": "Do more sessions find Swap without a hint?"
+      }
+    },
+    {
+      "id": "F2",
+      "label": "Signal — trust",
+      "title": "One participant doubted a swap was safe for an allergy.",
+      "analysis": "Participant S-P02 raised the doubt unprompted while reviewing the swap options.",
+      "support": "1 of 2 participants",
+      "codes": [
+        "TRUST_CONCERN"
+      ],
+      "evidence": [
+        {
+          "id": "E04",
+          "task": "Task 1",
+          "participant_id": "S-P02",
+          "source": "session-P02.txt",
+          "source_locator": "00:16:40",
+          "evidence_origin": "spontaneous",
+          "evidence_kind": "self_report",
+          "attribution_certainty": "certain",
+          "claim_status": "stated",
+          "scope_status": "included",
+          "text_representation": "verbatim",
+          "evidence_text": "\"Is this one actually safe if you have a nut allergy?\""
+        }
+      ],
+      "confidence": {
+        "source_integrity": {
+          "rating": "high",
+          "basis": "Clear simulated transcripts."
+        },
+        "attribution_certainty": {
+          "rating": "high",
+          "basis": "Speaker labels present."
+        },
+        "evidence_directness": {
+          "rating": "high",
+          "basis": "Observed or verbatim."
+        },
+        "within_case_coherence": {
+          "rating": "medium",
+          "basis": "One hint given in S-P02."
+        },
+        "cross_case_support": {
+          "rating": "low",
+          "basis": "1 of 2 usable sessions."
+        },
+        "transferability": {
+          "rating": "low",
+          "basis": "Two simulated sessions."
+        }
+      },
+      "next_research_step": {
+        "kind": "validation_hypothesis",
+        "label": "Validation question",
+        "text": "Does an allergy-safe label change trust?"
+      }
+    },
+    {
+      "id": "F3",
+      "label": "Signal — effort",
+      "title": "One participant found the task easier than expected.",
+      "analysis": "Participant S-P01 said they did not have to search; S-P02 rated effort the same as expected.",
+      "support": "1 of 2 participants",
+      "codes": [
+        "EFFORT_VS_EXPECTED"
+      ],
+      "choice": "Easier",
+      "evidence": [
+        {
+          "id": "E03",
+          "task": "Wrap-up",
+          "participant_id": "S-P01",
+          "source": "session-P01.txt",
+          "source_locator": "00:19:58",
+          "evidence_origin": "spontaneous",
+          "evidence_kind": "self_report",
+          "attribution_certainty": "certain",
+          "claim_status": "stated",
+          "scope_status": "included",
+          "text_representation": "verbatim",
+          "evidence_text": "\"I didn't have to search for anything.\""
+        }
+      ],
+      "confidence": {
+        "source_integrity": {
+          "rating": "high",
+          "basis": "Clear simulated transcripts."
+        },
+        "attribution_certainty": {
+          "rating": "high",
+          "basis": "Speaker labels present."
+        },
+        "evidence_directness": {
+          "rating": "high",
+          "basis": "Observed or verbatim."
+        },
+        "within_case_coherence": {
+          "rating": "medium",
+          "basis": "One hint given in S-P02."
+        },
+        "cross_case_support": {
+          "rating": "low",
+          "basis": "1 of 2 usable sessions."
+        },
+        "transferability": {
+          "rating": "low",
+          "basis": "Two simulated sessions."
+        }
+      },
+      "next_research_step": {
+        "kind": "validation_hypothesis",
+        "label": "Validation question",
+        "text": "Is lower effort tied to finding Swap unaided?"
+      }
+    }
+  ],
+  "limitations": [
+    {
+      "type": "sample",
+      "text": "Two usable simulated sessions; signals only, no prevalence."
+    },
+    {
+      "type": "provenance",
+      "text": "Fully simulated input for the skill's regression tests."
+    }
+  ]
+}

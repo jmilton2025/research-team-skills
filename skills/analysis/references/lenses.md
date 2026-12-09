@@ -44,7 +44,7 @@ Findings Doc leads with: a task-by-participant outcome table, then the obstacles
 | Row | One participant |
 | Block columns | `Q#` per guide question or topic block, in guide order |
 | Cells | `Said: <one-line summary> (E07, E08)`, with the verbatim on the Evidence tab |
-| Evidence lanes | `Recalled behavior` \| `Current practice` \| `Opinion / attitude` \| `Hypothetical / future intention` \| `Prompted reaction` |
+| Evidence lanes | `Recalled behavior` \| `Current practice` \| `Observed behavior` \| `Opinion / attitude` \| `Hypothetical / future intention` \| `Prompted reaction` |
 | Case Coding summary | `Current practice (recalled)` \| `Key need or tension` \| `Contradiction / competing explanation` \| `Future intention (stated)` \| `Evidence locator` |
 | Typical codes | Practices, workarounds, needs, tensions, triggers, barriers |
 | Evidence tab | Always |

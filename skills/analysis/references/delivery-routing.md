@@ -72,9 +72,11 @@ Check the coded Sheet the same way before it is created, and again after reading
 python3 skills/analysis/tests/test_sheet_contract.py
 python3 skills/analysis/scripts/sheet_contract.py fill-support SHEET.json --out SHEET.json
 python3 skills/analysis/scripts/sheet_contract.py validate SHEET.json
-python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --folder FOLDER_ID
+python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --sheet SHEET.json
+python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --folder FOLDER_ID --links-out links.json
+python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --folder FOLDER_ID --links-out links.json --sheet-url SHEET_URL
 ```
 
-`build_coded_sheet.py` uses `gws` (run it outside the sandbox): it refuses an invalid packet, writes every cell as plain text, applies frozen rows, header styling and QA-flag row colors, moves the Sheet into the folder, reads it back and re-runs the check. `render_findings_doc.py` is the matching `gws` route for the Doc. Neither is mandatory when a Sheets or Docs connector is available.
+Final QA runs on these packets before anything is created. Creation and read-back are delivery steps. `build_coded_sheet.py` uses `gws` (run it outside the sandbox): it refuses an invalid packet, creates the Sheet inside the confirmed folder, fills it in one atomic batch (plain-text cells, frozen rows, header styling, QA-flag row colors), reads every cell and the title back and re-runs the check. `render_findings_doc.py` imports the Doc into the same folder, applies the section bands and compares the returned text, tables, bands and Sheet link with the approved Markdown. Both scripts resume into a file an earlier failed attempt left in the folder instead of creating a second one, stop when a Drive search is incomplete, print no file IDs or links, and keep IDs only in `--links-out` (verified) or its `.recovery.json` sibling (not verified). SHEET_URL comes from that links file. Neither is mandatory when a Sheets or Docs connector is available.
 
 Use `--backend docs_api` for `gws` or raw Google Docs API rendering. The manifest records the adapter-specific spacing and tab ID; it does not call a network service, authorize delivery, or replace evidence QA. A local `TEST RUN` may truthfully use an empty `links` list with a `links_note` instead of fabricated URLs.

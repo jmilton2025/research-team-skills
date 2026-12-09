@@ -614,47 +614,83 @@ class GroupPriorityTests(unittest.TestCase):
         self.assertTrue(any("rests_on must list" in e for e in errors), errors)
 
 
+SHEET_FIXTURE = FIXTURE.parent / "coded_sheet_mock.json"
+PILOT_FIXTURE = FIXTURE.parent / "findings_pilot_mock.json"
+
+
+def _pair() -> tuple[dict, dict]:
+    return (json.loads(PILOT_FIXTURE.read_text(encoding="utf-8")),
+            json.loads(SHEET_FIXTURE.read_text(encoding="utf-8")))
+
+
 class SheetCrosscheckTests(unittest.TestCase):
-    SHEET = {"tabs": [
-        {"role": "codebook", "header": ["Code", "Sessions support and base"], "rows": [["SWAP_FOUND", "2 of 3"], ["EFFORT", "base 3: Easier 2"]]},
-        {"role": "evidence", "header": ["Evidence ID", "Case key"], "rows": [["E1", "S-P01"], ["E2", "S-P03"]]},
-    ]}
-
-    def _packet(self) -> dict:
-        packet = pilot_packet()
-        packet["findings"] = packet["findings"][:1]
-        packet["findings"][0]["codes"] = ["SWAP_FOUND"]
-        return packet
-
-    def test_matching_finding_passes(self) -> None:
-        self.assertEqual([], analysis_contract.crosscheck_sheet(self._packet(), self.SHEET))
-
-    def test_support_mismatch_and_unknown_evidence(self) -> None:
-        packet = self._packet()
-        packet["findings"][0]["support"] = "3 of 3 participants"
-        packet["findings"][0]["evidence"][1]["id"] = "E9"
-        errors = analysis_contract.crosscheck_sheet(packet, self.SHEET)
-        self.assertTrue(any("does not match the Codebook support" in e for e in errors), errors)
-        self.assertTrue(any("E9 is not on the Sheet" in e for e in errors), errors)
-
-    def test_multi_group_support_names_its_group(self) -> None:
-        sheet = {"tabs": [{"role": "codebook", "header": ["Code", "G1 support and base", "G2 support and base"],
-                           "rows": [["SWAP_FOUND", "1 of 4", "2 of 3"]]}]}
-        packet = self._packet()
-        packet["findings"][0]["evidence"] = packet["findings"][0]["evidence"][:1]
-        packet["findings"][0]["support"] = "3 of 7 participants"
+    def assertCross(self, packet: dict, sheet: dict, fragment: str) -> None:
         errors = analysis_contract.crosscheck_sheet(packet, sheet)
-        self.assertTrue(any("pooled counts are context" in e for e in errors), errors)
-        packet["findings"][0]["group"] = "G2"
-        packet["findings"][0]["support"] = "2 of 3 participants"
+        self.assertTrue(any(fragment in e for e in errors), f"expected {fragment!r} in {errors}")
+
+    def test_matched_fixture_pair_passes(self) -> None:
+        packet, sheet = _pair()
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
         self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
 
-    def test_codes_required_and_known(self) -> None:
-        packet = self._packet()
-        packet["findings"][0]["codes"] = ["NOT_THERE"]
-        self.assertTrue(any("not in the Codebook" in e for e in analysis_contract.crosscheck_sheet(packet, self.SHEET)))
-        packet["findings"][0].pop("codes")
-        self.assertTrue(any("codes must list" in e for e in analysis_contract.crosscheck_sheet(packet, self.SHEET)))
+    def test_cli_runs_sheet_crosscheck(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT_DIR / "analysis_contract.py"), "validate", str(PILOT_FIXTURE), "--sheet", str(SHEET_FIXTURE)],
+            capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_real_evidence_id_on_invented_participant_fails(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["evidence"][0]["participant_id"] = "P99"
+        packet["method"]["participant_ids"] = ["P98", "P99"]
+        self.assertCross(packet, sheet, "method.participant_ids must equal the usable Case Coding cases")
+        self.assertCross(packet, sheet, "E01 belongs to S-P01 on the Sheet, not P99")
+
+    def test_evidence_text_must_match_the_sheet_row(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][1]["evidence"][0]["evidence_text"] = '"I trust every swap completely."'
+        self.assertCross(packet, sheet, "E04 text differs from the Sheet's Evidence row")
+
+    def test_choice_finding_must_name_its_choice(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][2].pop("choice")
+        self.assertCross(packet, sheet, "must name its choice")
+
+    def test_no_comparable_support_is_an_error(self) -> None:
+        packet, sheet = _pair()
+        cc = next(t for t in sheet["tabs"] if t["role"] == "case_coding")
+        col = cc["header"].index("TRUST_CONCERN")
+        for row in cc["rows"]:
+            row[col] = "Not coded for this group"
+        book = next(t for t in sheet["tabs"] if t["role"] == "codebook")
+        next(r for r in book["rows"] if r[0] == "TRUST_CONCERN")[5] = "n/a"
+        self.assertCross(packet, sheet, "has no usable base")
+
+    def test_wrong_support_fails_even_when_codebook_agrees(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["support"] = "2 of 2 participants"
+        next(r for r in next(t for t in sheet["tabs"] if t["role"] == "codebook")["rows"] if r[0] == "SWAP_FOUND_UNAIDED")[5] = "2 of 2"
+        self.assertCross(packet, sheet, "sheet: Codebook SWAP_FOUND_UNAIDED")
+        self.assertCross(packet, sheet, "Case Coding gives 1 of 2")
+
+    def test_mode_comes_from_usable_cases(self) -> None:
+        packet, sheet = _pair()
+        packet["mode"] = "multi_session"
+        self.assertCross(packet, sheet, "mode must be pilot_signals")
+
+    def test_group_sizes_come_from_the_sheet(self) -> None:
+        packet, sheet = _pair()
+        packet["method"]["group_usable_n"] = {"Sessions": 5}
+        self.assertCross(packet, sheet, "group_usable_n must match the Sheet")
+        packet["priority_actions"] = [{"code": "P1", "action": "Test it.", "confidence": "low", "rests_on": ["Sessions"]}]
+        self.assertCross(packet, sheet, "fewer than 5 usable cases")
+
+    def test_multi_group_support_names_its_group(self) -> None:
+        packet = {"findings": [{"codes": ["SWAP_FOUND"], "support": "3 of 7 participants", "evidence": []}]}
+        sheet = {"tabs": [{"role": "codebook", "header": ["Code", "G1 support and base", "G2 support and base"],
+                           "rows": [["SWAP_FOUND", "1 of 4", "2 of 3"]]}]}
+        errors = analysis_contract.crosscheck_sheet(packet, sheet, validate=False)
+        self.assertTrue(any("pooled counts are context" in e for e in errors), errors)
 
 
 class ManifestAndStyleTests(unittest.TestCase):

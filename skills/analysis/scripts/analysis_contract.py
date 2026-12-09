@@ -455,9 +455,9 @@ def _validate_single_session_boundaries(packet: Mapping[str, Any], errors: list[
             errors.append(f"{path}.value appears in analysis content and was not excluded")
 
 
-PARTICIPANT_ID = re.compile(r"\bP\d{2,}\b")
+PARTICIPANT_ID = re.compile(r"(?<![\w-])(?:[A-Za-z0-9]+-)*P\d{2,}(?![\w-])")
 _NOT_AUTHORED = {"evidence", "limitations", "test_artifact_warning", "links", "links_note", "status_labels",
-                 "excluded_annotations", "confidence"}
+                 "excluded_annotations", "confidence", "method"}
 
 
 def _authored_text(value: Any, key: str = "") -> str:
@@ -500,7 +500,7 @@ def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> Non
         if expression.search(claim_text):
             errors.append(f"pilot_signals content contains forbidden {label}")
     if declared_set:
-        named = set(PARTICIPANT_ID.findall(claim_text))
+        named = {match.group(0) for match in PARTICIPANT_ID.finditer(claim_text)}
         unknown = sorted(named - declared_set)
         if unknown:
             errors.append("pilot_signals content names participants not in method.participant_ids: " + ", ".join(unknown))
@@ -681,47 +681,102 @@ def validate_packet(packet: Any) -> ValidationResult:
     return ValidationResult(errors, normalized_mode, len(context_items), len(findings))
 
 
-def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any]) -> list[str]:
-    """Check that findings rest on the coded Sheet: codes, support counts and Evidence IDs."""
+def _norm_text(text: Any) -> str:
+    text = str(text or "").replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+        text = text[1:-1].strip()
+    return text
+
+
+def _expected_mode(usable: int) -> str:
+    return "single_session" if usable == 1 else "pilot_signals" if usable <= 4 else "multi_session"
+
+
+def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, validate: bool = True) -> list[str]:
+    """Check that the findings rest on the coded Sheet.
+
+    With validate=True (the CLI default) the Sheet itself must pass the sheet check, and the
+    packet's mode, roster, group sizes and priorities must match what the Sheet's usable
+    Case Coding rows support. Every cited evidence item must match its Evidence row (case and
+    text), and every finding's support must equal the count Case Coding gives for its primary
+    code, in its group, for its choice when the code is a choice code.
+    """
+    import sheet_contract as sc
+
     errors: list[str] = []
-    evidence_ids: set[str] = set()
-    codebook: dict[str, list[str]] = {}
-    groups: list[str] = []
+    if validate:
+        errors.extend(f"sheet: {e}" for e in sc.validate_sheet(sheet).errors)
+    facts = sc.sheet_facts(sheet)
+    codebook_groups: list[str] = []
+    codebook_codes: set[str] = set()
     for tab in _list(sheet.get("tabs")):
-        if not isinstance(tab, Mapping):
+        if isinstance(tab, Mapping) and tab.get("role") == "codebook":
+            header = [str(h) for h in _list(tab.get("header"))]
+            codebook_groups = [h[: -len(" support and base")] for h in header if h.endswith(" support and base")]
+            codebook_codes = {str(r[0]) for r in _list(tab.get("rows")) if isinstance(r, list) and r}
+    groups = facts["groups"] or codebook_groups
+    usable = facts["usable"]
+    derived = {g: len(keys) for g, keys in usable.items()}
+    usable_all = set().union(*usable.values()) if usable else set()
+    method = packet.get("method") if isinstance(packet.get("method"), Mapping) else {}
+
+    if validate and usable_all:
+        expected_mode = _expected_mode(len(usable_all))
+        if packet.get("mode") != expected_mode:
+            errors.append(f"mode must be {expected_mode}: the Sheet has {len(usable_all)} usable cases")
+        roster = method.get("participant_ids")
+        if roster is not None and (not isinstance(roster, list) or set(roster) != usable_all or len(roster) != len(set(roster))):
+            errors.append("method.participant_ids must equal the usable Case Coding cases: " + ", ".join(sorted(usable_all)))
+        declared = method.get("group_usable_n")
+        if declared is not None and declared != derived:
+            errors.append(f"method.group_usable_n must match the Sheet: {derived}")
+        for index, action in enumerate(_list(packet.get("priority_actions"))):
+            if not isinstance(action, Mapping) or action.get("code") == "Guardrail":
+                continue
+            rests_on = action.get("rests_on")
+            if rests_on is None and len(groups) == 1:
+                rests_on = groups
+            if not isinstance(rests_on, list) or not rests_on:
+                errors.append(f"priority_actions[{index}].rests_on must list the groups the action rests on")
+            elif not set(rests_on) <= set(derived):
+                errors.append(f"priority_actions[{index}].rests_on names a group that is not on the Sheet")
+            elif any(derived[g] < 5 for g in rests_on):
+                errors.append(
+                    f"priority_actions[{index}] rests on a group with fewer than 5 usable cases on the Sheet; write it as a validation question instead"
+                )
+
+    containers = [("context_items", c) for c in _list(packet.get("context_items"))] + [("findings", f) for f in _list(packet.get("findings"))]
+    for kind, container in containers:
+        if not isinstance(container, Mapping):
             continue
-        header = _list(tab.get("header"))
-        rows = [r for r in _list(tab.get("rows")) if isinstance(r, list) and len(r) == len(header)]
-        if tab.get("role") == "evidence" and "Evidence ID" in header:
-            evidence_ids |= {r[header.index("Evidence ID")] for r in rows}
-        if tab.get("role") == "codebook":
-            support_cols = [j for j, h in enumerate(header) if str(h).endswith(" support and base")]
-            groups = [str(header[j])[: -len(" support and base")] for j in support_cols]
-            for r in rows:
-                codebook[r[0]] = [r[j] for j in support_cols]
+        for item in _list(container.get("evidence")):
+            if not isinstance(item, Mapping) or not _is_nonempty_text(item.get("id")):
+                continue
+            eid, row = item["id"], facts["evidence"].get(item["id"])
+            path = f"{kind} {container.get('id', '?')}"
+            if row is None:
+                if facts["evidence"]:
+                    errors.append(f"{path}: evidence {eid} is not on the Sheet's Evidence tab")
+                continue
+            if item.get("participant_id") != row["case"]:
+                errors.append(f"{path}: {eid} belongs to {row['case']} on the Sheet, not {item.get('participant_id')}")
+            if _norm_text(item.get("evidence_text")) != _norm_text(row["text"]):
+                errors.append(f"{path}: {eid} text differs from the Sheet's Evidence row")
+
     count = re.compile(r"^(\d+) of (\d+)")
     for index, finding in enumerate(_list(packet.get("findings"))):
         if not isinstance(finding, Mapping):
             continue
         path = f"findings[{index}]"
-        if evidence_ids:
-            for item in _list(finding.get("evidence")):
-                if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")) and item["id"] not in evidence_ids:
-                    errors.append(f"{path}: evidence {item['id']} is not on the Sheet's Evidence tab")
         codes = finding.get("codes")
         if not isinstance(codes, list) or not codes or not all(_is_nonempty_text(c) for c in codes):
             errors.append(f"{path}.codes must list the Codebook codes the finding rests on (primary code first)")
             continue
-        missing = [c for c in codes if c not in codebook]
+        missing = [c for c in codes if c not in codebook_codes]
         if missing:
             errors.append(f"{path}.codes not in the Codebook: " + ", ".join(missing))
             continue
-        support = finding.get("support")
-        match = count.match(support) if _is_nonempty_text(support) else None
-        if not match:
-            errors.append(f"{path}.support must start 'n of N', copied from the Codebook")
-            continue
-        cells = codebook[codes[0]]
         if len(groups) > 1:
             group = finding.get("group")
             if group not in groups:
@@ -729,10 +784,31 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any]) -> lis
                     f"{path}.group must name the group its support comes from ({', '.join(groups)}); pooled counts are context, never a finding's support"
                 )
                 continue
-            cells = [cells[groups.index(group)]]
-        pairs = {(int(m.group(1)), int(m.group(2))) for m in (count.match(c) for c in cells) if m}
-        if pairs and (int(match.group(1)), int(match.group(2))) not in pairs:
-            errors.append(f"{path}.support '{match.group(0)}' does not match the Codebook support for {codes[0]}")
+        else:
+            group = groups[0] if groups else None
+        support = finding.get("support")
+        match = count.match(support) if _is_nonempty_text(support) else None
+        if not match:
+            errors.append(f"{path}.support must start 'n of N', copied from the Codebook")
+            continue
+        code = codes[0]
+        stats = facts["support"].get((code, group))
+        if not stats or stats["base"] == 0:
+            errors.append(f"{path}: {code} has no usable base in {group}; a finding cannot rest on it")
+            continue
+        choices = facts["choices"].get(code) or []
+        if choices:
+            choice = finding.get("choice")
+            if choice not in choices:
+                errors.append(f"{path}: {code} is a choice code, so the finding must name its choice (one of: {', '.join(choices)})")
+                continue
+            expected = (stats["choices"].get(choice, 0), stats["base"])
+        else:
+            expected = (stats["yes"], stats["base"])
+        if (int(match.group(1)), int(match.group(2))) != expected:
+            errors.append(
+                f"{path}.support '{match.group(0)}' does not match the Sheet: Case Coding gives {expected[0]} of {expected[1]} for {code}"
+            )
     return errors
 
 

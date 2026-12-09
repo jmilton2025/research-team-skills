@@ -82,7 +82,7 @@ After researcher approval, check every retained claim and the analysis as a whol
 | **Authorization and purpose** | Authorization, consent/reuse basis, secondary-use status, and deidentification are documented truthfully. |
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
-| **Coded Sheet** | `sheet_contract.py validate` passes on the packet read back from the Sheet; Codebook counts were computed with `fill-support`. |
+| **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
 | **Doc traces to Sheet** | Every finding's support, quote and Evidence ID match a Codebook row and an Evidence row (`analysis_contract.py validate PACKET.json --sheet sheet.json`). |
 | **Provenance completeness** | Evidence ledger fields are complete for every cited item. |
 | **Quote and attribution audit** | Mechanical quote check (`scripts/check_quotes.py`) and attribution check passed. |

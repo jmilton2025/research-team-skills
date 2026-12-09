@@ -24,7 +24,7 @@ from typing import Any, Mapping, Sequence
 LENSES = ("usability", "interview", "unmoderated", "concept_test", "diary_checkin")
 LENS_LANES = {
     "usability": {"Observed behavior", "Think-aloud", "Pre-task expectation", "Post-task answer", "Moderator note", "Recall / background"},
-    "interview": {"Recalled behavior", "Current practice", "Opinion / attitude", "Hypothetical / future intention", "Prompted reaction"},
+    "interview": {"Recalled behavior", "Current practice", "Observed behavior", "Opinion / attitude", "Hypothetical / future intention", "Prompted reaction"},
     "unmoderated": {"Prompted study task", "Platform-captured result", "Recall / background", "Future intention", "Think-aloud"},
     "concept_test": {"First reaction (unprompted)", "Comprehension check", "Prompted rating", "Concern / trust probe", "Preference / comparison", "Stated intent", "Recall / background"},
     "diary_checkin": {"In-the-moment entry", "Retrospective entry", "Diary entry (timing unknown)", "Check-in answer", "Researcher follow-up", "Moderator note", "Recall / background"},
@@ -73,6 +73,9 @@ PHONE_RE = re.compile(r"(?<![\d:])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d
 COUNT_RE = re.compile(r"^(\d+) of (\d+)\b")
 BASE_RE = re.compile(r"^base (\d+)\b")
 VALUES_RE = re.compile(r"Values:\s*(.+?)\s*$")
+TALLY_ITEM_RE = re.compile(r"^(.*\S)\s+(\d+)$")
+LOCATOR_BLOCK_RE = re.compile(r"\b([A-Z]\d+[a-z]?)\b")
+REQUIRED_SUMMARY = ("Contradiction / competing explanation", "Evidence locator")
 
 
 @dataclass
@@ -282,6 +285,7 @@ def _check_groups(packet: Mapping[str, Any], errors: list[str]) -> dict[str, dic
         if not blocks:
             errors.append(f"{name}: needs at least one block column")
         seen_ids: set[str] = set()
+        block_cols: dict[str, int] = {}
         for h in blocks:
             match = BLOCK_RE.match(h)
             if not match:
@@ -290,6 +294,8 @@ def _check_groups(packet: Mapping[str, Any], errors: list[str]) -> dict[str, dic
                 errors.append(f"{name}: block ID {match.group(1)} is used twice")
             else:
                 seen_ids.add(match.group(1))
+                block_cols[match.group(1)] = header.index(h)
+        sources_seen: dict[str, str] = {}
         for i, row in enumerate(_rows(t)):
             if len(row) != len(header):
                 continue
@@ -312,8 +318,14 @@ def _check_groups(packet: Mapping[str, Any], errors: list[str]) -> dict[str, dic
                     errors.append(f"{where}: blank cell under '{header[ci]}'; use an answer or a missingness marker")
                 elif value.startswith("[") and value.endswith("]") and value not in MARKERS:
                     errors.append(f"{where}: unknown missingness marker {value}")
+            source_row = _text(row[1])
+            if source_row and source_row not in MARKERS:
+                if source_row in sources_seen:
+                    errors.append(f"{where}: Source data row {source_row} is used by more than one case ({sources_seen[source_row]}, {key}); one source record is one case")
+                sources_seen.setdefault(source_row, key)
             if key and key not in cases:
-                cases[key] = {"group": name, "source_row": _text(row[1]), "disposition": disposition, "qa": qa_flag}
+                cases[key] = {"group": name, "source_row": source_row, "disposition": disposition, "qa": qa_flag,
+                              "blocks": {b: _text(row[c]) for b, c in block_cols.items()}}
     return cases
 
 
@@ -368,8 +380,9 @@ def _check_case_coding(packet: Mapping[str, Any], cases: Mapping[str, Mapping[st
         errors.append("Case Coding: needs at least one ALL_CAPS code column")
         return [], {}
     summary = header[len(CASE_START): code_cols[0]]
-    if "Evidence locator" not in summary:
-        errors.append("Case Coding: summary columns must include Evidence locator")
+    for required in REQUIRED_SUMMARY:
+        if required not in summary:
+            errors.append(f"Case Coding: summary columns must include {required}")
     for ci in code_cols:
         if not CODE_RE.match(header[ci]):
             errors.append(f"Case Coding: '{header[ci]}' sits among the code columns but is not an ALL_CAPS code")
@@ -448,10 +461,16 @@ def _check_codebook(packet: Mapping[str, Any], groups: list[str], codes: list[st
                     continue
                 if choices.get(code):
                     match = BASE_RE.match(cell)
+                    expected = {c: n for c, n in s.get("choices", {}).items() if n}
                     if not match:
                         errors.append(f"Codebook {code}, {g}: choice-code support must start 'base N'")
-                    elif int(match.group(1)) != s["base"]:
+                        continue
+                    if int(match.group(1)) != s["base"]:
                         errors.append(f"Codebook {code}, {g}: {match.group(0)} but Case Coding gives base {s['base']}")
+                    tally = _parse_tally(cell)
+                    if tally is None or tally != expected or not set(tally) <= set(choices[code]):
+                        shown = ", ".join(f"{c} {n}" for c, n in expected.items()) or "none"
+                        errors.append(f"Codebook {code}, {g}: choice tally '{cell}' does not match Case Coding (base {s['base']}: {shown})")
                     continue
                 match = COUNT_RE.match(cell)
                 if not match:
@@ -461,6 +480,25 @@ def _check_codebook(packet: Mapping[str, Any], groups: list[str], codes: list[st
         for code in codes:
             if code not in seen:
                 errors.append(f"Case Coding column {code} has no Codebook row")
+
+
+def _parse_tally(cell: str) -> dict[str, int] | None:
+    """'base 6: Less 3, Same 2' -> {'Less': 3, 'Same': 2}; None when the tally is malformed."""
+    match = BASE_RE.match(cell)
+    rest = cell[match.end():].strip() if match else ""
+    if not rest:
+        return {}
+    if not rest.startswith(":"):
+        return None
+    tally: dict[str, int] = {}
+    for part in (x.strip() for x in rest[1:].split(",")):
+        if not part:
+            continue
+        item = TALLY_ITEM_RE.match(part)
+        if not item or item.group(1) in tally:
+            return None
+        tally[item.group(1)] = int(item.group(2))
+    return tally
 
 
 def _check_decision_audit(packet: Mapping[str, Any], errors: list[str]) -> None:
@@ -474,7 +512,8 @@ def _check_decision_audit(packet: Mapping[str, Any], errors: list[str]) -> None:
                     errors.append(f"Decision audit row {i + 1}: '{DECISION_HEADER[ci]}' is blank")
 
 
-def _check_cohort(packet: Mapping[str, Any], cases: Mapping[str, Any], errors: list[str]) -> None:
+def _check_cohort(packet: Mapping[str, Any], cases: Mapping[str, Any], eligible: set[str],
+                  groups: list[str], errors: list[str]) -> None:
     for t in _by_role(packet, "cohort_why"):
         if t.get("header") != COHORT_HEADER:
             errors.append("Cohort why: header must be " + " | ".join(COHORT_HEADER))
@@ -487,17 +526,28 @@ def _check_cohort(packet: Mapping[str, Any], cases: Mapping[str, Any], errors: l
                 if not _text(row[ci]):
                     errors.append(f"{where}: '{COHORT_HEADER[ci]}' is blank")
             supporting, applicable = _keys(row[8]), _keys(row[9])
-            for key in supporting + applicable:
+            for label, keys in (("Supporting", supporting), ("Applicable", applicable)):
+                twice = sorted({k for k in keys if keys.count(k) > 1})
+                if twice:
+                    errors.append(f"{where}: {label} case keys listed twice: {', '.join(twice)}")
+            for key in sorted(set(supporting) | set(applicable)):
                 if key not in cases:
                     errors.append(f"{where}: unknown case key {key}")
             if not set(supporting) <= set(applicable):
                 errors.append(f"{where}: every supporting case key must also be an applicable case key")
             match = COUNT_RE.match(_text(row[2]))
-            if match and (int(match.group(1)), int(match.group(2))) != (len(supporting), len(applicable)):
-                errors.append(
-                    f"{where}: Result says {match.group(0)} but lists {len(supporting)} supporting and "
-                    f"{len(applicable)} applicable case keys"
-                )
+            if match:
+                cohort = _text(row[0])
+                for key in sorted(set(supporting) | set(applicable)):
+                    if key in cases and key not in eligible:
+                        errors.append(f"{where}: {key} is not an eligible case (coded and not EXCLUDE); a count may use only eligible cases")
+                    if cohort in groups and key in cases and cases[key]["group"] != cohort:
+                        errors.append(f"{where}: {key} is not in cohort {cohort}")
+                if (int(match.group(1)), int(match.group(2))) != (len(set(supporting)), len(set(applicable))):
+                    errors.append(
+                        f"{where}: Result says {match.group(0)} but lists {len(set(supporting))} distinct supporting and "
+                        f"{len(set(applicable))} distinct applicable case keys"
+                    )
 
 
 def _check_evidence(packet: Mapping[str, Any], cases: Mapping[str, Any], codes: list[str],
@@ -524,6 +574,9 @@ def _check_evidence(packet: Mapping[str, Any], cases: Mapping[str, Any], codes: 
             for ci in (2, 3, 4, 11, 12):
                 if not _text(row[ci]):
                     errors.append(f"{where}: '{EVIDENCE_HEADER[ci]}' is blank")
+            usable_text = _text(row[4]) not in MARKERS
+            if not usable_text:
+                errors.append(f"{where}: Evidence text is a missingness marker, not evidence")
             checks = ((5, ORIGINS, "Origin"), (6, ATTRIBUTIONS, "Attribution"), (7, CLAIM_STATUSES, "Claim status"),
                       (8, REPRESENTATIONS, "Representation"), (10, LOVE_PAIN, "Love / Pain"))
             for ci, allowed, label in checks:
@@ -537,23 +590,69 @@ def _check_evidence(packet: Mapping[str, Any], cases: Mapping[str, Any], codes: 
                 if CODE_RE.match(code) and (code in codes or "_" in code):
                     if code not in codes:
                         errors.append(f"{where}: code {code} is not in Case Coding")
-                    if not counter:
+                    if not counter and usable_text:
                         backing[(key, code)] = backing.get((key, code), 0) + 1
     return backing
 
 
 def _check_yes_has_evidence(packet: Mapping[str, Any], backing: Mapping[tuple[str, str], int],
-                            errors: list[str]) -> None:
-    if not _by_role(packet, "evidence"):
-        return
+                            cases: Mapping[str, Mapping[str, Any]], errors: list[str]) -> None:
+    has_evidence_tab = bool(_by_role(packet, "evidence"))
     for cc in _by_role(packet, "case_coding"):
         header = [str(h) for h in cc.get("header", [])]
+        locator_col = header.index("Evidence locator") if "Evidence locator" in header else None
         for row in _rows(cc):
             if len(row) != len(header):
                 continue
+            key = _text(row[0])
             for ci in _code_columns(header):
-                if _text(row[ci]) == "Yes" and not backing.get((_text(row[0]), header[ci])):
-                    errors.append(f"Case Coding {row[0]}: {header[ci]} is Yes without evidence on the Evidence tab")
+                if _text(row[ci]) != "Yes":
+                    continue
+                if has_evidence_tab:
+                    if not backing.get((key, header[ci])):
+                        errors.append(f"Case Coding {key}: {header[ci]} is Yes without evidence on the Evidence tab")
+                    continue
+                blocks = cases.get(key, {}).get("blocks", {})
+                locator = _text(row[locator_col]) if locator_col is not None else ""
+                answered = [b for b in LOCATOR_BLOCK_RE.findall(locator) if _text(blocks.get(b)) and blocks[b] not in MARKERS]
+                if not answered:
+                    errors.append(
+                        f"Case Coding {key}: {header[ci]} is Yes but the Evidence locator points at no usable answer; "
+                        "name the block (e.g. Q4) whose cell holds this case's answer"
+                    )
+
+
+def _usable_by_group(packet: Mapping[str, Any]) -> dict[str, set[str]]:
+    """Case Coding keys per group whose QA flag is not EXCLUDE (the usable cases)."""
+    usable: dict[str, set[str]] = {_text(t.get("name")): set() for t in _by_role(packet, "group")}
+    for cc in _by_role(packet, "case_coding"):
+        header = [str(h) for h in cc.get("header", [])]
+        for row in _rows(cc):
+            if len(row) == len(header) and len(row) >= 4 and _text(row[-2]) != "EXCLUDE" and _text(row[1]) in usable:
+                usable[_text(row[1])].add(_text(row[0]))
+    return usable
+
+
+def sheet_facts(packet: Mapping[str, Any]) -> dict[str, Any]:
+    """What a findings packet may rest on: groups, usable cases, Evidence rows, support stats, choices."""
+    evidence: dict[str, dict[str, str]] = {}
+    for t in _by_role(packet, "evidence"):
+        if t.get("header") == EVIDENCE_HEADER:
+            for row in _rows(t):
+                if len(row) == len(EVIDENCE_HEADER):
+                    evidence[_text(row[0])] = {"case": _text(row[1]), "text": _text(row[4]), "source": _text(row[2])}
+    choices: dict[str, list[str]] = {}
+    for t in _by_role(packet, "codebook"):
+        for row in _rows(t):
+            if len(row) >= 3:
+                choices[_text(row[0])] = _declared_choices(_text(row[2]))
+    return {
+        "groups": [_text(t.get("name")) for t in _by_role(packet, "group")],
+        "usable": _usable_by_group(packet),
+        "evidence": evidence,
+        "support": _support_table(packet),
+        "choices": choices,
+    }
 
 
 def validate_sheet(packet: Any) -> SheetResult:
@@ -572,9 +671,10 @@ def validate_sheet(packet: Any) -> SheetResult:
     codes, choices = _check_case_coding(packet, cases, errors)
     _check_codebook(packet, groups, codes, choices, errors)
     _check_decision_audit(packet, errors)
-    _check_cohort(packet, cases, errors)
+    eligible = set().union(*_usable_by_group(packet).values()) if groups else set()
+    _check_cohort(packet, cases, eligible, groups, errors)
     backing = _check_evidence(packet, cases, codes, errors)
-    _check_yes_has_evidence(packet, backing, errors)
+    _check_yes_has_evidence(packet, backing, cases, errors)
     evidence_rows = sum(len(_rows(t)) for t in _by_role(packet, "evidence"))
     cc_rows = sum(len(_rows(t)) for t in _by_role(packet, "case_coding"))
     result.counts = {

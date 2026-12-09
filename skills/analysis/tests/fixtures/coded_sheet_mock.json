@@ -3,83 +3,353 @@
   "title": "[TEST] Smart Swaps usability coded sheet",
   "lens": "usability",
   "test_artifact": true,
-  "status_labels": ["TEST RUN", "SIMULATED DATA"],
+  "status_labels": [
+    "TEST RUN",
+    "SIMULATED DATA"
+  ],
   "groups_by_past_behavior": false,
   "tabs": [
     {
       "name": "Start here",
       "role": "start_here",
-      "header": ["Label", "Text"],
+      "header": [
+        "Label",
+        "Text"
+      ],
       "rows": [
-        ["Study", "Smart Swaps usability test, usability lens, n=3 sessions (2 usable), simulated"],
-        ["Status", "TEST RUN · SIMULATED DATA"],
-        ["Record grain", "One row per moderated session; case key = S- plus participant code"],
-        ["How to use", "Read across a row for one session; read down a column to check coverage"],
-        ["Question cells", "One task or question per column; Outcome, Observed and Said prefixes keep lanes apart"],
-        ["Missingness", "Five markers, never merged: [Not applicable on this route], [Not asked], [No response], [Not reached or unknown], [Restricted; not copied]"],
-        ["Restricted fields", "None in the source"],
-        ["Separation", "Observed behavior, think-aloud and post-task answers are not interchangeable"],
-        ["Analysis eligibility", "OK = usable; REVIEW = usable with a caveat; EXCLUDE = not analyzed"],
-        ["Coding", "Coded by the researcher with AI assistance; codebook v1; 2 cases"],
-        ["Sessions source", "3 simulated session transcripts"],
-        ["Last updated", "2026-12-08, first build"]
+        [
+          "Study",
+          "Smart Swaps usability test, usability lens, n=3 sessions (2 usable), simulated"
+        ],
+        [
+          "Status",
+          "TEST RUN · SIMULATED DATA"
+        ],
+        [
+          "Record grain",
+          "One row per moderated session; case key = S- plus participant code"
+        ],
+        [
+          "How to use",
+          "Read across a row for one session; read down a column to check coverage"
+        ],
+        [
+          "Question cells",
+          "One task or question per column; Outcome, Observed and Said prefixes keep lanes apart"
+        ],
+        [
+          "Missingness",
+          "Five markers, never merged: [Not applicable on this route], [Not asked], [No response], [Not reached or unknown], [Restricted; not copied]"
+        ],
+        [
+          "Restricted fields",
+          "None in the source"
+        ],
+        [
+          "Separation",
+          "Observed behavior, think-aloud and post-task answers are not interchangeable"
+        ],
+        [
+          "Analysis eligibility",
+          "OK = usable; REVIEW = usable with a caveat; EXCLUDE = not analyzed"
+        ],
+        [
+          "Coding",
+          "Coded by the researcher with AI assistance; codebook v1; 2 cases"
+        ],
+        [
+          "Sessions source",
+          "3 simulated session transcripts"
+        ],
+        [
+          "Last updated",
+          "2026-12-08, first build"
+        ]
       ]
     },
     {
       "name": "Sessions",
       "role": "group",
-      "header": ["Case key", "Source data row", "Study disposition", "Cohort check", "Guide or platform version", "Start", "Completed", "T1 · Make the lasagna dairy-free", "Q1 · What stands out most", "QA flag", "QA reason"],
+      "header": [
+        "Case key",
+        "Source data row",
+        "Study disposition",
+        "Cohort check",
+        "Guide or platform version",
+        "Start",
+        "Completed",
+        "T1 · Make the lasagna dairy-free",
+        "Q1 · What stands out most",
+        "QA flag",
+        "QA reason"
+      ],
       "rows": [
-        ["S-P01", "session-P01.txt", "Completed non-pilot", "No cohort criteria", "Guide v1", "00:00:00", "00:20:10", "Outcome: Completed; Observed: found Swap on first scan; Said: \"Way easier.\"", "Said: did not have to search (E03)", "OK", "Clean session"],
-        ["S-P02", "session-P02.txt", "Completed non-pilot", "No cohort criteria", "Guide v1", "00:00:00", "00:21:30", "Outcome: Completed with help; Observed: asked where swaps were", "Said: unsure a swap is safe for allergies (E04)", "REVIEW", "Moderator hinted at the Swap button"],
-        ["S-P03", "session-P03.txt", "Unfinished non-pilot", "No cohort criteria", "Guide v1", "00:00:00", "[Not reached or unknown]", "[Not reached or unknown]", "[Not asked]", "EXCLUDE", "Session ended early (connection)"]
+        [
+          "S-P01",
+          "session-P01.txt",
+          "Completed non-pilot",
+          "No cohort criteria",
+          "Guide v1",
+          "00:00:00",
+          "00:20:10",
+          "Outcome: Completed; Observed: found Swap on first scan; Said: \"Way easier.\"",
+          "Said: did not have to search (E03)",
+          "OK",
+          "Clean session"
+        ],
+        [
+          "S-P02",
+          "session-P02.txt",
+          "Completed non-pilot",
+          "No cohort criteria",
+          "Guide v1",
+          "00:00:00",
+          "00:21:30",
+          "Outcome: Completed with help; Observed: asked where swaps were",
+          "Said: unsure a swap is safe for allergies (E04)",
+          "REVIEW",
+          "Moderator hinted at the Swap button"
+        ],
+        [
+          "S-P03",
+          "session-P03.txt",
+          "Unfinished non-pilot",
+          "No cohort criteria",
+          "Guide v1",
+          "00:00:00",
+          "[Not reached or unknown]",
+          "[Not reached or unknown]",
+          "[Not asked]",
+          "EXCLUDE",
+          "Session ended early (connection)"
+        ]
       ]
     },
     {
       "name": "Question map",
       "role": "question_map",
-      "header": ["Group", "Block", "Sheet question / task", "Evidence lane", "Source location", "Notes"],
+      "header": [
+        "Group",
+        "Block",
+        "Sheet question / task",
+        "Evidence lane",
+        "Source location",
+        "Notes"
+      ],
       "rows": [
-        ["Sessions", "T1", "T1 · Make the lasagna dairy-free", "Observed behavior", "Guide task 1", "Prototype task"],
-        ["Sessions", "Q1", "Q1 · What stands out most", "Post-task answer", "Guide wrap-up", "n/a"]
+        [
+          "Sessions",
+          "T1",
+          "T1 · Make the lasagna dairy-free",
+          "Observed behavior",
+          "Guide task 1",
+          "Prototype task"
+        ],
+        [
+          "Sessions",
+          "Q1",
+          "Q1 · What stands out most",
+          "Post-task answer",
+          "Guide wrap-up",
+          "n/a"
+        ]
       ]
     },
     {
       "name": "Case Coding",
       "role": "case_coding",
-      "header": ["Case key", "Group", "Source data row", "Eligibility status", "Task outcomes (observed)", "Main obstacle (observed)", "Evidence locator", "SWAP_FOUND_UNAIDED", "TRUST_CONCERN", "EFFORT_VS_EXPECTED", "QA flag", "QA reason"],
+      "header": [
+        "Case key",
+        "Group",
+        "Source data row",
+        "Eligibility status",
+        "Task outcomes (observed)",
+        "Main obstacle (observed)",
+        "Expectation vs outcome (said)",
+        "Contradiction / competing explanation",
+        "Evidence locator",
+        "SWAP_FOUND_UNAIDED",
+        "TRUST_CONCERN",
+        "EFFORT_VS_EXPECTED",
+        "QA flag",
+        "QA reason"
+      ],
       "rows": [
-        ["S-P01", "Sessions", "session-P01.txt", "Completed; no cohort criteria", "T1 completed unaided", "None observed", "E01, E03", "Yes", "Not supported by usable answer", "Easier", "OK", "Clean session"],
-        ["S-P02", "Sessions", "session-P02.txt", "Completed; no cohort criteria", "T1 completed with help", "Did not see the Swap button", "E02, E04", "Not supported by usable answer", "Yes", "Same", "REVIEW", "Moderator hinted at the Swap button"]
+        [
+          "S-P01",
+          "Sessions",
+          "session-P01.txt",
+          "Completed; no cohort criteria",
+          "T1 completed unaided",
+          "None observed",
+          "Expected to search; found Swap faster",
+          "None noted",
+          "E01, E03",
+          "Yes",
+          "Not supported by usable answer",
+          "Easier",
+          "OK",
+          "Clean session"
+        ],
+        [
+          "S-P02",
+          "Sessions",
+          "session-P02.txt",
+          "Completed; no cohort criteria",
+          "T1 completed with help",
+          "Did not see the Swap button",
+          "Expected to search; needed a hint",
+          "Moderator hint may have shaped the outcome",
+          "E02, E04",
+          "Not supported by usable answer",
+          "Yes",
+          "Same",
+          "REVIEW",
+          "Moderator hinted at the Swap button"
+        ]
       ]
     },
     {
       "name": "Codebook",
       "role": "codebook",
-      "header": ["Code", "Operational definition", "Include / exclude", "Evidence and prompting", "Decision objective", "Sessions support and base", "Action / interpretation"],
+      "header": [
+        "Code",
+        "Operational definition",
+        "Include / exclude",
+        "Evidence and prompting",
+        "Decision objective",
+        "Sessions support and base",
+        "Action / interpretation"
+      ],
       "rows": [
-        ["SWAP_FOUND_UNAIDED", "Participant finds the swap control without help", "Include: found on their own. Exclude: any moderator hint.", "Observed", "Discoverability", "1 of 2", "Check discoverability with more sessions"],
-        ["TRUST_CONCERN", "Participant doubts a swap is safe or suitable", "Include: spontaneous doubt. Exclude: doubts the moderator raised first.", "Spontaneous", "Trust", "1 of 2", "Test how allergy-safe swaps are labelled"],
-        ["EFFORT_VS_EXPECTED", "Effort compared with what the participant expected", "Include: post-task comparison. Values: Easier | Same | Harder", "Prompted", "Effort", "base 2: Easier 1, Same 1", "Directional only"]
+        [
+          "SWAP_FOUND_UNAIDED",
+          "Participant finds the swap control without help",
+          "Include: found on their own. Exclude: any moderator hint.",
+          "Observed",
+          "Discoverability",
+          "1 of 2",
+          "Check discoverability with more sessions"
+        ],
+        [
+          "TRUST_CONCERN",
+          "Participant doubts a swap is safe or suitable",
+          "Include: spontaneous doubt. Exclude: doubts the moderator raised first.",
+          "Spontaneous",
+          "Trust",
+          "1 of 2",
+          "Test how allergy-safe swaps are labelled"
+        ],
+        [
+          "EFFORT_VS_EXPECTED",
+          "Effort compared with what the participant expected",
+          "Include: post-task comparison. Values: Easier | Same | Harder",
+          "Prompted",
+          "Effort",
+          "base 2: Easier 1, Same 1",
+          "Directional only"
+        ]
       ]
     },
     {
       "name": "Decision audit",
       "role": "decision_audit",
-      "header": ["Objective", "What evidence says", "Counterexample or missing data", "Confidence / severity", "Next validation"],
+      "header": [
+        "Objective",
+        "What evidence says",
+        "Counterexample or missing data",
+        "Confidence / severity",
+        "Next validation"
+      ],
       "rows": [
-        ["Can shoppers find swaps on their own?", "1 of 2 usable sessions found Swap unaided", "P02 needed a hint; P03 unfinished", "Weakest: cross-case support (2 usable sessions)", "Run 5 more sessions"]
+        [
+          "Can shoppers find swaps on their own?",
+          "1 of 2 usable sessions found Swap unaided",
+          "P02 needed a hint; P03 unfinished",
+          "Weakest: cross-case support (2 usable sessions)",
+          "Run 5 more sessions"
+        ]
       ]
     },
     {
       "name": "Evidence",
       "role": "evidence",
-      "header": ["Evidence ID", "Case key", "Source", "Locator", "Evidence text", "Origin", "Attribution", "Claim status", "Representation", "Code or theme", "Love / Pain", "Where it is used", "Source check"],
+      "header": [
+        "Evidence ID",
+        "Case key",
+        "Source",
+        "Locator",
+        "Evidence text",
+        "Origin",
+        "Attribution",
+        "Claim status",
+        "Representation",
+        "Code or theme",
+        "Love / Pain",
+        "Where it is used",
+        "Source check"
+      ],
       "rows": [
-        ["E01", "S-P01", "session-P01.txt", "00:06:20", "Found Swap on first scan of the ingredient list, unaided.", "observed", "certain", "stated", "observed_description", "SWAP_FOUND_UNAIDED", "n/a", "Finding 1", "Matched to observation line"],
-        ["E02", "S-P02", "session-P02.txt", "00:07:05", "Asked where the swaps were; moderator pointed to the Swap button.", "annotation", "certain", "stated", "observed_description", "Discoverability", "n/a", "n/a", "Matched to observation line"],
-        ["E03", "S-P01", "session-P01.txt", "00:19:58", "\"I didn't have to search for anything.\"", "spontaneous", "certain", "stated", "verbatim", "EFFORT_VS_EXPECTED", "Love", "Finding 1", "Word for word"],
-        ["E04", "S-P02", "session-P02.txt", "00:16:40", "\"Is this one actually safe if you have a nut allergy?\"", "spontaneous", "certain", "stated", "verbatim", "TRUST_CONCERN", "Pain", "Finding 2", "Word for word"]
+        [
+          "E01",
+          "S-P01",
+          "session-P01.txt",
+          "00:06:20",
+          "Found Swap on first scan of the ingredient list, unaided.",
+          "observed",
+          "certain",
+          "stated",
+          "observed_description",
+          "SWAP_FOUND_UNAIDED",
+          "n/a",
+          "Finding 1",
+          "Matched to observation line"
+        ],
+        [
+          "E02",
+          "S-P02",
+          "session-P02.txt",
+          "00:07:05",
+          "Asked where the swaps were; moderator pointed to the Swap button.",
+          "annotation",
+          "certain",
+          "stated",
+          "observed_description",
+          "Discoverability",
+          "n/a",
+          "n/a",
+          "Matched to observation line"
+        ],
+        [
+          "E03",
+          "S-P01",
+          "session-P01.txt",
+          "00:19:58",
+          "\"I didn't have to search for anything.\"",
+          "spontaneous",
+          "certain",
+          "stated",
+          "verbatim",
+          "EFFORT_VS_EXPECTED",
+          "Love",
+          "Finding 1",
+          "Word for word"
+        ],
+        [
+          "E04",
+          "S-P02",
+          "session-P02.txt",
+          "00:16:40",
+          "\"Is this one actually safe if you have a nut allergy?\"",
+          "spontaneous",
+          "certain",
+          "stated",
+          "verbatim",
+          "TRUST_CONCERN",
+          "Pain",
+          "Finding 2",
+          "Word for word"
+        ]
       ]
     }
   ]
