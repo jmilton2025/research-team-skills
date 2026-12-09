@@ -83,9 +83,9 @@ After researcher approval, check every retained claim and the analysis as a whol
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
 | **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
-| **Doc traces to Sheet** | Every finding's support, quote and Evidence ID match a Codebook row and an Evidence row (`analysis_contract.py validate PACKET.json --sheet sheet.json`). |
+| **Doc traces to Sheet** | Every finding's support matches its Codebook row, and its evidence supports the finding's primary code (and choice): a quote with an Evidence ID matching an Evidence row, or, on a counts-only Sheet, a selection matching the case's cell in a block of that code; only a 0-of-N finding may cite counterexamples alone (`analysis_contract.py validate PACKET.json --sheet sheet.json`). |
 | **Provenance completeness** | Evidence ledger fields are complete for every cited item; on a counts-only Sheet (no Evidence tab) every cited selection names a case and a block of that code whose cell holds the case's answer. |
-| **Quote and attribution audit** | Mechanical quote check (`scripts/check_quotes.py`) and attribution check passed. |
+| **Quote and attribution audit** | Mechanical quote check (`scripts/check_quotes.py`) passed with nothing missing or unverified: quotes tie to the credited participant's own speaker turn, and quoted selections match the case's cell on the Sheet. A counts-only Doc needs no Evidence row for its selections. |
 | **Evidence/claim separation** | Observation, interpretation, implication, and recommendation/hypothesis are not collapsed. |
 | **Contradictions** | Disconfirming and boundary evidence is visible and affects confidence where appropriate. |
 | **Claim calibration** | Counts, percentages, frequency language, causality, and transferability do not exceed the evidence. |

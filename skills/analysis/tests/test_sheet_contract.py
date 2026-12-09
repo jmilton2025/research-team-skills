@@ -378,6 +378,18 @@ class ConditionalTabTests(unittest.TestCase):
         self.assertError(packet, "Attribution")
         self.assertError(packet, "Representation")
 
+    def test_verbatim_row_must_be_participant_speech(self) -> None:
+        packet = load()
+        row = next(r for r in tab(packet, "evidence")["rows"] if r[0] == "E04")
+        row[5] = "annotation"
+        self.assertError(packet, "must be participant speech")
+
+    def test_quotation_marks_mean_verbatim(self) -> None:
+        packet = load()
+        row = next(r for r in tab(packet, "evidence")["rows"] if r[0] == "E04")
+        row[8] = "paraphrase"
+        self.assertError(packet, "quotation marks mean verbatim participant speech")
+
 
 class LabelTests(unittest.TestCase):
     assertError = StructureTests.assertError

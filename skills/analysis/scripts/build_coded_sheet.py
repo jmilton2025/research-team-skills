@@ -8,20 +8,29 @@ Run outside the Claude Code sandbox: gws reads the system keychain.
   export SPREADSHEET_ID --out PACKET.json [--meta ORIGINAL.json]
 
 How it stays safe:
-- It never changes a file it did not create. A same-title file in the folder is resumed only when
-  this run's recovery record (written to --links-out's .recovery.json before any formatting) names
-  it and the file carries this skill's Drive marker; any other match is refused untouched.
+- It never changes a file it did not create. Every file it creates gets a receipt in --links-out's
+  .recovery.json before anything is written into it. A retry looks each receipt's file up by its ID
+  first: an intact pending file (same title, folder, type and this skill's Drive marker) is resumed;
+  a renamed, moved or unmarked one is refused untouched; a deleted one is set aside. Any other
+  same-title file in the folder is refused untouched.
+- A delivered (verified) file is never rewritten: a retry only re-reads it and, if it still matches,
+  writes the missing delivery link; if it no longer matches, nothing is changed.
 - The Sheet is created inside the confirmed folder, then filled by one atomic batch, so a failure
-  leaves at most one marked file there. A local lock stops two runs creating the same title at once.
+  leaves at most one marked file there. One lock per title and folder (under ~/.cache, shared by
+  every run on this Mac) is held from the folder search through read-back and receipts, so a second
+  run cannot write in between. Receipt and link files are updated under a file lock, atomically.
 - Folder searches page through every result and stop when Drive reports an incomplete search.
-- Printed output never contains a file ID or link. IDs go only to --links-out (verified
+- Printed output never contains a file ID or link: IDs this run was given or saw are redacted at any
+  length, and long ID-like strings and links are redacted too. IDs go only to --links-out (verified
   deliveries) or to its .recovery.json sibling (anything not verified).
+- export and verify exit nonzero when the Sheet fails the sheet check.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -53,14 +62,25 @@ WIDTHS = {
 MARKER = {"analysisSkill": "coded-output"}
 PENDING = "created, not verified"
 PUBLIC_KEYS = ("ok", "stage", "title", "title_matches", "readback_matches", "readback_counts",
-               "readback_errors", "errors", "resumed")
+               "readback_errors", "errors", "resumed", "already_delivered", "links_file")
 URL_RE = re.compile(r"https?://\S+")
 ID_RE = re.compile(r"\b[A-Za-z0-9_-]{25,}\b")
+_KNOWN_IDS: set[str] = set()
+
+
+def remember_id(*values: Any) -> None:
+    """IDs this run was given or saw; sanitize() redacts them at any length."""
+    for value in values:
+        if isinstance(value, str) and len(value.strip()) >= 8:
+            _KNOWN_IDS.add(value.strip())
 
 
 def sanitize(text: str) -> str:
-    """Strip links and Drive-style IDs from text that may be printed."""
-    return ID_RE.sub("[id]", URL_RE.sub("[link]", str(text)))
+    """Strip links, known IDs and Drive-style IDs from text that may be printed."""
+    text = URL_RE.sub("[link]", str(text))
+    for known in sorted(_KNOWN_IDS, key=len, reverse=True):
+        text = text.replace(known, "[id]")
+    return ID_RE.sub("[id]", text)
 
 
 def scrub(value: Any) -> Any:
@@ -262,6 +282,7 @@ def find_in_folder(title: str, folder: str, mime: str) -> list[tuple[str, dict[s
         if page.get("incompleteSearch"):
             raise GwsError("Drive reported an incomplete search, so an existing file cannot be ruled out; retry later")
         ids += [(f["id"], f.get("appProperties") or {}) for f in page.get("files", [])]
+        remember_id(*(f["id"] for f in page.get("files", [])))
         token = page.get("nextPageToken")
         if not token:
             return ids
@@ -290,49 +311,94 @@ def recovery_path(links_out: str) -> Path:
     return Path(links_out).with_suffix(".recovery.json")
 
 
-def _ledger(links_out: str) -> list[dict[str, Any]]:
-    path = recovery_path(links_out)
+@contextlib.contextmanager
+def file_lock(target: Path):
+    """Exclusive lock on TARGET's .lock sibling, for read-modify-write of receipts and links."""
+    lock_path = target.with_name(target.name + ".lock")
+    with open(lock_path, "a", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _read_list(path: Path) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else []
 
 
-def _write_ledger(links_out: str, records: list[dict[str, Any]]) -> None:
-    recovery_path(links_out).write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+def _write_list(path: Path, records: list[dict[str, Any]]) -> None:
+    """Write atomically: a crash leaves the old file or the new one, never half of either."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(records, ensure_ascii=False, indent=2) + "\n")
+    os.replace(tmp, path)
+
+
+def _ledger(links_out: str) -> list[dict[str, Any]]:
+    return _read_list(recovery_path(links_out))
 
 
 def record_pending(links_out: str, kind: str, title: str, folder_hash: str, file_id: str) -> None:
     """Persist this run's claim on a new file before anything is written into it."""
-    records = _ledger(links_out)
-    records.append({"kind": kind, "title": title, "folder": folder_hash, "id": file_id, "status": PENDING})
-    _write_ledger(links_out, records)
+    path = recovery_path(links_out)
+    with file_lock(path):
+        records = _read_list(path)
+        records.append({"kind": kind, "title": title, "folder": folder_hash, "id": file_id, "status": PENDING})
+        _write_list(path, records)
+
+
+def set_status(links_out: str, file_id: str, status: str) -> None:
+    path = recovery_path(links_out)
+    with file_lock(path):
+        records = _read_list(path)
+        for record in records:
+            if record.get("id") == file_id:
+                record["status"] = status
+        _write_list(path, records)
 
 
 def mark_verified(links_out: str, file_id: str) -> None:
-    records = _ledger(links_out)
-    for record in records:
-        if record.get("id") == file_id:
-            record["status"] = "verified"
-    _write_ledger(links_out, records)
+    set_status(links_out, file_id, "verified")
+
+
+def receipts(links_out: str, kind: str, title: str, folder_hash: str) -> list[dict[str, Any]]:
+    """This run's live receipts (pending or verified) for a title in a folder."""
+    return [r for r in _ledger(links_out)
+            if r.get("kind") == kind and r.get("title") == title and r.get("folder") == folder_hash
+            and r.get("status") in (PENDING, "verified")]
 
 
 def owned_pending(links_out: str, kind: str, title: str, folder_hash: str) -> set[str]:
-    return {r["id"] for r in _ledger(links_out)
-            if r.get("kind") == kind and r.get("title") == title and r.get("folder") == folder_hash and r.get("status") == PENDING}
+    return {r["id"] for r in receipts(links_out, kind, title, folder_hash) if r.get("status") == PENDING}
 
 
 def folder_hash(folder: str) -> str:
     return hashlib.sha256(folder.encode()).hexdigest()[:16]
 
 
+def lock_dir() -> Path:
+    """One place for every run on this Mac (not the per-process temp folder)."""
+    return Path(os.environ.get("CODED_OUTPUT_LOCK_DIR") or Path.home() / ".cache" / "coded-output-locks")
+
+
 @contextlib.contextmanager
 def creation_lock(folder: str, title: str):
-    """Only one local run may allocate a file with this title in this folder at a time."""
-    lock_dir = Path(tempfile.gettempdir()) / "coded-output-locks"
-    lock_dir.mkdir(exist_ok=True)
-    lock = lock_dir / (hashlib.sha256(f"{folder}|{title}".encode()).hexdigest()[:24] + ".lock")
-    try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        raise GwsError(f"another run is already creating '{title}' in this folder; wait for it to finish, or delete {lock} if it crashed") from None
+    """Only one local run may search, create, fill, read back and finalize this title in this folder."""
+    directory = lock_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    lock = directory / (hashlib.sha256(f"{folder}|{title}".encode()).hexdigest()[:24] + ".lock")
+    for attempt in (1, 2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            break
+        except FileExistsError:
+            holder = lock.read_text(encoding="utf-8").strip() if lock.is_file() else ""
+            if attempt == 1 and holder.isdigit() and not _alive(int(holder)):
+                lock.unlink(missing_ok=True)  # left by a run that crashed
+                continue
+            raise GwsError(f"another run is already creating '{title}' in this folder; wait for it to finish") from None
+    os.write(fd, str(os.getpid()).encode())
     os.close(fd)
     try:
         yield
@@ -340,28 +406,83 @@ def creation_lock(folder: str, title: str):
         lock.unlink(missing_ok=True)
 
 
-def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: str, create_fn) -> tuple[str | None, bool, dict[str, Any]]:
-    """Return (file_id, resumed, refusal). Never returns a file this run did not create."""
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def lookup(file_id: str) -> dict[str, Any] | None:
+    """The file's current name, parents, type, trash state and marker; None when Drive has no such file."""
+    try:
+        return gws("drive", "files", "get", params={
+            "fileId": file_id, "supportsAllDrives": True, "fields": "id,name,mimeType,parents,trashed,appProperties"})
+    except GwsError as exc:
+        if re.search(r"\b404\b|not ?found", str(exc), re.I):
+            return None
+        raise
+
+
+def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: str, create_fn) -> tuple[str | None, str, dict[str, Any]]:
+    """Return (file_id, state, refusal); state is 'created', 'resumed' or 'delivered'.
+    Never returns a file this run did not create. Call it under creation_lock."""
     fh = folder_hash(folder)
-    matches = find_in_folder(title, folder, mime)
-    ours = owned_pending(links_out, kind, title, fh)
-    mine = [fid for fid, props in matches if fid in ours and all(props.get(k) == v for k, v in MARKER.items())]
-    foreign = [fid for fid, _ in matches if fid not in mine]
+    pending: list[str] = []
+    delivered: list[str] = []
+    for receipt in receipts(links_out, kind, title, fh):
+        remember_id(receipt["id"])
+        found = lookup(receipt["id"])
+        if found is None or found.get("trashed"):
+            set_status(links_out, receipt["id"], "gone")
+            continue
+        intact = (found.get("name") == title and folder in (found.get("parents") or [])
+                  and found.get("mimeType") == mime
+                  and all((found.get("appProperties") or {}).get(k) == v for k, v in MARKER.items()))
+        if not intact:
+            return None, "", {"ok": False, "stage": "receipt_changed", "title": title,
+                              "errors": [f"the {kind} an earlier attempt created was renamed, moved or unmarked in Drive; nothing was changed. "
+                                         "Put it back, or remove it in Drive and mark its receipt 'gone', then retry"]}
+        (delivered if receipt.get("status") == "verified" else pending).append(receipt["id"])
+    ours = set(pending) | set(delivered)
+    if len(ours) > 1:
+        return None, "", {"ok": False, "stage": "duplicates", "title": title,
+                          "errors": [f"{len(ours)} {kind}s from earlier attempts are in the folder; keep one, remove the others in Drive, then retry"]}
+    foreign = [fid for fid, _ in find_in_folder(title, folder, mime) if fid not in ours]
     if foreign:
-        return None, False, {"ok": False, "stage": "title_taken", "title": title,
-                             "errors": [f"a {kind} titled '{title}' is already in the folder and this run did not create it; nothing was changed. Use another title, or remove that file in Drive"]}
-    if len(mine) > 1:
-        return None, False, {"ok": False, "stage": "duplicates", "title": title,
-                             "errors": [f"{len(mine)} {kind}s from earlier attempts are in the folder; keep one, remove the others in Drive, then retry"]}
-    if mine:
-        return mine[0], True, {}
+        return None, "", {"ok": False, "stage": "title_taken", "title": title,
+                          "errors": [f"a {kind} titled '{title}' is already in the folder and this run did not create it; nothing was changed. Use another title, or remove that file in Drive"]}
+    if delivered:
+        return delivered[0], "delivered", {}
+    if pending:
+        return pending[0], "resumed", {}
     new_id = create_fn()
+    remember_id(new_id)
     record_pending(links_out, kind, title, fh, new_id)
-    after = find_in_folder(title, folder, mime)
-    if len(after) > 1:
-        return None, False, {"ok": False, "stage": "overlap", "title": title,
-                             "errors": [f"another run created a {kind} with the same title at the same time; keep one, remove the others in Drive, then retry"]}
-    return new_id, False, {}
+    others = [fid for fid, _ in find_in_folder(title, folder, mime) if fid != new_id]
+    if others:
+        return None, "", {"ok": False, "stage": "overlap", "title": title,
+                          "errors": [f"another run created a {kind} with the same title at the same time; keep one, remove the others in Drive, then retry"]}
+    return new_id, "created", {}
+
+
+def finalize(links_out: str, outcome: dict[str, Any], kind: str, file_id: str, state: str) -> dict[str, Any]:
+    """Record a verified delivery: link first, then the receipt, so a failure in between is safe to retry."""
+    outcome["resumed"] = state != "created"
+    outcome["already_delivered"] = state == "delivered"
+    if state == "delivered" and not outcome.get("ok"):
+        return {"ok": False, "stage": "delivered_changed", "title": outcome.get("title"), "already_delivered": True,
+                "errors": [f"this {kind} was already delivered and no longer matches what you are publishing; nothing was changed. "
+                           "Publish under a new title for a new version"], "verify": outcome.get("verify")}
+    if outcome.get("ok"):
+        outcome["links_file"] = save_links(links_out, outcome, kind)
+        mark_verified(links_out, file_id)
+    else:
+        outcome["links_file"] = recovery_path(links_out).name
+    return outcome
 
 
 def create(packet: Mapping[str, Any], folder: str, links_out: str) -> dict[str, Any]:
@@ -375,17 +496,15 @@ def create(packet: Mapping[str, Any], folder: str, links_out: str) -> dict[str, 
                    body={"name": title, "mimeType": SHEET_MIME, "parents": [folder], "appProperties": MARKER})["id"]
 
     with creation_lock(folder, title):
-        sid, resumed, refusal = claim_or_create("sheet", title, folder, SHEET_MIME, links_out, new_sheet)
+        sid, state, refusal = claim_or_create("sheet", title, folder, SHEET_MIME, links_out, new_sheet)
         if refusal:
             return refusal
-        current = gws("sheets", "spreadsheets", "get", params={"spreadsheetId": sid, "fields": "sheets.properties(sheetId,title)"})
-        existing_tabs = [s["properties"] for s in current.get("sheets", [])]
-        gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid},
-            body={"requests": build_requests(packet, existing_tabs)})
-    outcome = verify(sid, packet) | {"resumed": resumed}
-    if outcome["ok"]:
-        mark_verified(links_out, sid)
-    return outcome
+        if state != "delivered":
+            current = gws("sheets", "spreadsheets", "get", params={"spreadsheetId": sid, "fields": "sheets.properties(sheetId,title)"})
+            existing_tabs = [s["properties"] for s in current.get("sheets", [])]
+            gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid},
+                body={"requests": build_requests(packet, existing_tabs)})
+        return finalize(links_out, dict(verify(sid, packet)), "sheet", sid, state)
 
 
 def public_view(outcome: Mapping[str, Any]) -> dict[str, Any]:
@@ -394,16 +513,19 @@ def public_view(outcome: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def save_links(path: str, outcome: Mapping[str, Any], kind: str = "sheet") -> str:
-    """Verified deliveries go to PATH; anything not verified goes to PATH's .recovery.json sibling."""
+    """Verified deliveries go to PATH (one record per file, so a retry never duplicates it);
+    anything not verified stays in PATH's .recovery.json sibling."""
     target = Path(path)
     record = {k: outcome[k] for k in ("title", "url", "spreadsheet_id", "doc_id", "ids", "stage") if k in outcome}
     record["kind"] = kind
-    if not (outcome.get("ok") and (outcome.get("spreadsheet_id") or outcome.get("doc_id"))):
+    file_id = outcome.get("spreadsheet_id") or outcome.get("doc_id")
+    if not (outcome.get("ok") and file_id):
         return recovery_path(path).name
     record["status"] = "verified"
-    links = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else []
-    links.append(record)
-    target.write_text(json.dumps(links, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with file_lock(target):
+        links = [r for r in _read_list(target) if (r.get("spreadsheet_id") or r.get("doc_id")) != file_id]
+        links.append(record)
+        _write_list(target, links)
     return target.name
 
 
@@ -423,11 +545,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     read.add_argument("--meta", help="original packet to copy lens / labels from")
     args = parser.parse_args(argv)
     try:
+        remember_id(getattr(args, "folder", None), getattr(args, "spreadsheet_id", None))
         if args.command == "create":
             packet = json.loads(Path(args.packet).read_text(encoding="utf-8"))
             outcome = create(packet, args.folder, args.links_out)
-            view = public_view(outcome) | {"links_file": sanitize(save_links(args.links_out, outcome))}
-            print(json.dumps(view, ensure_ascii=False, indent=2))
+            print(json.dumps(public_view(outcome), ensure_ascii=False, indent=2))
             return 0 if outcome.get("ok") else 1
         if args.command == "verify":
             outcome = verify(args.spreadsheet_id, json.loads(Path(args.packet).read_text(encoding="utf-8")))
@@ -436,8 +558,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         meta = json.loads(Path(args.meta).read_text(encoding="utf-8")) if args.meta else None
         packet = export_packet(args.spreadsheet_id, meta)
         Path(args.out).write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps(sc.validate_sheet(packet).to_dict(), ensure_ascii=False, indent=2))
-        return 0
+        result = sc.validate_sheet(packet).to_dict()
+        print(json.dumps(scrub(result | {"wrote": Path(args.out).name}), ensure_ascii=False, indent=2))
+        return 0 if result["ok"] else 1
     except Exception as exc:  # never let a traceback print IDs
         print(json.dumps({"ok": False, "errors": [sanitize(f"{type(exc).__name__}: {exc}")]}))
         return 2

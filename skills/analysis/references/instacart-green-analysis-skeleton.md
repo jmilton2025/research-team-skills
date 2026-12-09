@@ -13,7 +13,9 @@ Shared rules:
 - Use only applicable status labels. TEST RUN, SIMULATED DATA, and DRAFT REAL STUDY
   are not synonyms; do not substitute one for another.
 - Short form: write from the coded Sheet. About 2 pages for up to 10 participants;
-  one quote per finding with its Evidence ID; support copied from the Codebook.
+  one piece of evidence per finding: a quote with its Evidence ID or, on a counts-only
+  Sheet (no Evidence tab), a sourced selection on a **Selection** line instead of the
+  **Quote** line: Participant G1-P02, Q4: selected "No". Support copied from the Codebook.
 - The first Appendix link is always the coded Sheet.
 - Refer to participants as Participant P01 or "they"; never assign a gender the source does not state.
 - The lens lead from lenses.md is required whenever the lens defines one.

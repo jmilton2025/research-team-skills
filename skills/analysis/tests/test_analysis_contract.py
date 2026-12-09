@@ -711,7 +711,7 @@ class SheetCrosscheckTests(unittest.TestCase):
         for finding, (case, block, text) in zip(packet["findings"], picks):
             item = finding["evidence"][0]
             item.update({"id": f"SEL-{case}-{block}", "participant_id": case, "source_locator": block, "evidence_text": text,
-                         "text_representation": "paraphrase", "evidence_kind": "selection"})
+                         "source": "Sessions", "text_representation": "selection", "evidence_kind": "selection"})
         return packet, sheet
 
     def test_counts_only_route_accepts_a_real_selection(self) -> None:
@@ -729,6 +729,61 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet, sheet = self._counts_only_pair()
         packet["findings"][0]["evidence"][0]["source_locator"] = "Q1"
         self.assertCross(packet, sheet, "not one of SWAP_FOUND_UNAIDED's blocks")
+
+    @staticmethod
+    def _item(sheet: dict, eid: str) -> dict:
+        ev = next(x for x in sheet["tabs"] if x["role"] == "evidence")
+        h, row = ev["header"], next(r for r in ev["rows"] if r[0] == eid)
+        return {"id": eid, "task": "Task 1", "participant_id": row[h.index("Case key")], "source": row[h.index("Source")],
+                "source_locator": row[h.index("Locator")], "evidence_origin": row[h.index("Origin")], "evidence_kind": "observed_behavior",
+                "attribution_certainty": "certain", "claim_status": "stated", "scope_status": "included",
+                "text_representation": row[h.index("Representation")], "evidence_text": row[h.index("Evidence text")]}
+
+    def test_secondary_code_evidence_alone_does_not_support(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["codes"] = ["SWAP_FOUND_UNAIDED", "TRUST_CONCERN"]
+        packet["findings"][0]["evidence"] = [self._item(sheet, "E04")]
+        self.assertCross(packet, sheet, "none of the cited evidence supports SWAP_FOUND_UNAIDED")
+
+    def test_counterexample_alone_does_not_support(self) -> None:
+        packet, sheet = _pair()
+        ev = next(x for x in sheet["tabs"] if x["role"] == "evidence")
+        next(r for r in ev["rows"] if r[0] == "E02")[9] = "counter:SWAP_FOUND_UNAIDED"
+        packet["findings"][0]["evidence"] = [self._item(sheet, "E02")]
+        self.assertCross(packet, sheet, "none of the cited evidence supports SWAP_FOUND_UNAIDED")
+        packet["findings"][0]["evidence"] = [self._item(sheet, "E01"), self._item(sheet, "E02")]
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def test_choice_evidence_must_come_from_that_choice(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][2]["choice"] = "Same"
+        self.assertCross(packet, sheet, "none of the cited evidence supports EFFORT_VS_EXPECTED = Same")
+
+    def test_zero_count_finding_may_cite_only_counterexamples(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][2]["choice"] = "Harder"
+        packet["findings"][2]["support"] = "0 of 2 participants"
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def test_counts_only_prefixed_na_is_not_an_answer(self) -> None:
+        packet, sheet = self._counts_only_pair()
+        g = next(x for x in sheet["tabs"] if x["role"] == "group")
+        g["rows"][1][g["header"].index("Q1 · What stands out most")] = "Said: n/a"
+        self.assertCross(packet, sheet, "no usable answer")
+
+    def test_counts_only_selection_matches_whole_words(self) -> None:
+        packet, sheet = self._counts_only_pair()
+        g = next(x for x in sheet["tabs"] if x["role"] == "group")
+        g["rows"][1][g["header"].index("Q1 · What stands out most")] = "Said: this swap is unsafe for allergies"
+        packet["findings"][1]["evidence"][0]["evidence_text"] = "swap is safe"
+        self.assertCross(packet, sheet, "the cited text is not in S-P02's Q1 cell")
+
+    def test_counts_only_selection_must_be_labelled_and_sourced(self) -> None:
+        packet, sheet = self._counts_only_pair()
+        item = packet["findings"][0]["evidence"][0]
+        item["text_representation"], item["source"] = "verbatim", "nowhere.txt"
+        self.assertCross(packet, sheet, "text_representation must be 'selection'")
+        self.assertCross(packet, sheet, "source must be the group tab 'Sessions'")
 
     def test_multi_group_support_names_its_group(self) -> None:
         packet = {"findings": [{"codes": ["SWAP_FOUND"], "support": "3 of 7 participants", "evidence": []}]}

@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import io
 import json
+import os
 from pathlib import Path
 import sys
+import threading
 import unittest
 
 TEST_DIR = Path(__file__).resolve().parent
@@ -69,16 +72,28 @@ class FakeDrive:
         self.batches = 0
         self.fail_batch = False
         self.incomplete = False
+        self.hidden: set[str] = set()
+        self.on_get = None
 
     def __call__(self, *args, params=None, body=None):
         if args[:3] == ("drive", "files", "list"):
-            return {"files": [dict(f) for f in self.files], "incompleteSearch": self.incomplete}
+            return {"files": [{"id": f["id"], "appProperties": dict(f.get("appProperties") or {})}
+                              for f in self.files if f["id"] not in self.hidden], "incompleteSearch": self.incomplete}
+        if args[:3] == ("drive", "files", "get"):
+            found = next((f for f in self.files if f["id"] == params["fileId"]), None)
+            if found is None:
+                raise builder.GwsError("gws drive files get failed: 404 File not found")
+            return dict(found)
         if args[:3] == ("drive", "files", "create"):
             self.creates += 1
-            new = {"id": f"{self.LONG_ID}{self.creates}", "appProperties": dict(body.get("appProperties") or {})}
+            new = {"id": f"{self.LONG_ID}{self.creates}", "appProperties": dict(body.get("appProperties") or {}),
+                   "name": body.get("name"), "parents": list(body.get("parents") or []), "mimeType": body.get("mimeType"),
+                   "trashed": False}
             self.files.append(new)
             return {"id": new["id"]}
         if args[:3] == ("sheets", "spreadsheets", "get"):
+            if self.on_get:
+                self.on_get()
             return {"sheets": [{"properties": {"sheetId": 0, "title": "Sheet1"}}]}
         if args[:3] == ("sheets", "spreadsheets", "batchUpdate"):
             self.batches += 1
@@ -94,13 +109,27 @@ class WriterSafetyTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.links = str(Path(self.tmp.name) / "links.json")
         self.fake = FakeDrive()
-        self._gws, self._verify = builder.gws, builder.verify
+        self._gws, self._verify, self._save = builder.gws, builder.verify, builder.save_links
+        self._lock_env = os.environ.get("CODED_OUTPUT_LOCK_DIR")
+        os.environ["CODED_OUTPUT_LOCK_DIR"] = str(Path(self.tmp.name) / "locks")
         builder.gws = self.fake
-        builder.verify = lambda sid, packet: {"ok": True, "title": packet["title"], "spreadsheet_id": sid,
-                                              "url": f"https://docs.google.com/spreadsheets/d/{sid}/edit"}
+        self.readback_ok = True
+        self.during_readback = None
+
+        def fake_verify(sid, packet):
+            if self.during_readback:
+                self.during_readback()
+            return {"ok": self.readback_ok, "title": packet["title"], "spreadsheet_id": sid,
+                    "url": f"https://docs.google.com/spreadsheets/d/{sid}/edit"}
+
+        builder.verify = fake_verify
 
     def tearDown(self) -> None:
-        builder.gws, builder.verify = self._gws, self._verify
+        builder.gws, builder.verify, builder.save_links = self._gws, self._verify, self._save
+        if self._lock_env is None:
+            os.environ.pop("CODED_OUTPUT_LOCK_DIR", None)
+        else:
+            os.environ["CODED_OUTPUT_LOCK_DIR"] = self._lock_env
         self.tmp.cleanup()
 
     def test_failed_batch_then_retry_makes_one_sheet(self) -> None:
@@ -139,6 +168,109 @@ class WriterSafetyTests(unittest.TestCase):
                 builder.create(FIXTURE, "folder", self.links)
         self.assertIn("already creating", str(caught.exception))
         self.assertEqual(self.fake.creates, 0)
+
+    def _fail_first_batch(self) -> str:
+        self.fake.fail_batch = True
+        with self.assertRaises(builder.GwsError):
+            builder.create(FIXTURE, "folder", self.links)
+        self.fake.fail_batch = False
+        return self.fake.files[0]["id"]
+
+    def test_lock_is_held_through_readback(self) -> None:
+        blocked = []
+
+        def second_writer():
+            try:
+                with builder.creation_lock("folder", FIXTURE["title"]):
+                    blocked.append(False)
+            except builder.GwsError:
+                blocked.append(True)
+
+        self.during_readback = second_writer
+        self.assertTrue(builder.create(FIXTURE, "folder", self.links)["ok"])
+        self.assertEqual(blocked, [True])
+
+    def test_pending_file_is_found_by_id_when_the_listing_omits_it(self) -> None:
+        first = self._fail_first_batch()
+        self.fake.hidden = {first}
+        outcome = builder.create(FIXTURE, "folder", self.links)
+        self.assertTrue(outcome["ok"] and outcome["resumed"])
+        self.assertEqual(self.fake.creates, 1)
+
+    def test_renamed_pending_file_is_refused(self) -> None:
+        self._fail_first_batch()
+        self.fake.files[0]["name"] = "Someone renamed this"
+        outcome = builder.create(FIXTURE, "folder", self.links)
+        self.assertEqual(outcome["stage"], "receipt_changed")
+        self.assertEqual((self.fake.creates, self.fake.batches), (1, 1))
+
+    def test_deleted_pending_file_is_set_aside(self) -> None:
+        first = self._fail_first_batch()
+        self.fake.files = []
+        outcome = builder.create(FIXTURE, "folder", self.links)
+        self.assertTrue(outcome["ok"])
+        self.assertFalse(outcome["resumed"])
+        statuses = {r["id"]: r["status"] for r in builder._ledger(self.links)}
+        self.assertEqual(statuses[first], "gone")
+
+    def test_delivered_sheet_is_never_rewritten(self) -> None:
+        self.assertTrue(builder.create(FIXTURE, "folder", self.links)["ok"])
+        again = builder.create(FIXTURE, "folder", self.links)
+        self.assertTrue(again["ok"] and again["already_delivered"])
+        self.assertEqual((self.fake.creates, self.fake.batches), (1, 1))
+        self.readback_ok = False
+        changed = builder.create(FIXTURE, "folder", self.links)
+        self.assertEqual(changed["stage"], "delivered_changed")
+        self.assertEqual(self.fake.batches, 1)
+        self.assertEqual(len(json.loads(Path(self.links).read_text())), 1)
+
+    def test_failed_link_write_is_safe_to_retry(self) -> None:
+        def broken(*args, **kwargs):
+            raise OSError("disk full")
+
+        builder.save_links = broken
+        with self.assertRaises(OSError):
+            builder.create(FIXTURE, "folder", self.links)
+        self.assertEqual([r["status"] for r in builder._ledger(self.links)], [builder.PENDING])
+        builder.save_links = self._save
+        outcome = builder.create(FIXTURE, "folder", self.links)
+        self.assertTrue(outcome["ok"] and outcome["resumed"])
+        self.assertEqual(len(json.loads(Path(self.links).read_text())), 1)
+        self.assertEqual([r["status"] for r in builder._ledger(self.links)], ["verified"])
+
+    def test_receipts_survive_concurrent_writers(self) -> None:
+        threads = [threading.Thread(target=builder.record_pending, args=(self.links, "sheet", f"T{i}", "f", f"id{i}"))
+                   for i in range(25)]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        self.assertEqual(len(builder._ledger(self.links)), 25)
+
+    def test_stale_lock_from_a_crashed_run_is_cleared(self) -> None:
+        import hashlib
+        lock_dir = builder.lock_dir()
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        name = hashlib.sha256(f"folder|{FIXTURE['title']}".encode()).hexdigest()[:24] + ".lock"
+        (lock_dir / name).write_text("999999", encoding="utf-8")
+        self.assertTrue(builder.create(FIXTURE, "folder", self.links)["ok"])
+
+    def test_export_redacts_known_ids_and_fails_on_a_bad_sheet(self) -> None:
+        short_id = "AbCdEfGhIjKlMnOpQrStUv"  # 22 characters, below the long-ID pattern
+        bad = json.loads(json.dumps(FIXTURE))
+        cc = next(x for x in bad["tabs"] if x["role"] == "case_coding")
+        cc["rows"][0][0] = short_id
+        original = builder.export_packet
+        builder.export_packet = lambda sid, meta=None: bad
+        out = io.StringIO()
+        try:
+            from contextlib import redirect_stdout
+            with redirect_stdout(out):
+                code = builder.main(["export", short_id, "--out", str(Path(self.tmp.name) / "export.json")])
+        finally:
+            builder.export_packet = original
+        self.assertEqual(code, 1)
+        self.assertNotIn(short_id, out.getvalue())
 
     def test_links_go_to_file_and_unverified_stay_in_recovery(self) -> None:
         self.assertEqual(builder.save_links(self.links, {"ok": True, "title": "t", "spreadsheet_id": "X", "url": "u"}), "links.json")
@@ -197,22 +329,41 @@ class DocRendererTests(unittest.TestCase):
         "*TEST RUN on simulated data.*",
     ])
     SHEET = "https://docs.google.com/spreadsheets/d/example/edit"
+    TITLE = "[TEST] Smart Swaps findings"
 
-    def _doc(self, drop: str | None = None, shaded: int | None = None, link: bool = True) -> dict:
-        want = renderer.expected_parts(self.MARKDOWN, self.SHEET)
-        content = []
-        for i in range(want["bands"]):
-            style_ = {"namedStyleType": "HEADING_2"}
-            if shaded is None or i < shaded:
-                style_["shading"] = {"backgroundColor": {"color": {}}}
-            content.append({"paragraph": {"paragraphStyle": style_, "elements": []}})
-        for fragment in want["fragments"]:
-            if fragment != drop:
-                content.append({"paragraph": {"paragraphStyle": {}, "elements": [{"textRun": {"content": fragment + "\n"}}]}})
-        content += [{"table": {"tableRows": []}} for _ in range(want["tables"])]
-        if link:
-            content.append({"paragraph": {"elements": [{"textRun": {"content": "Coded Sheet", "textStyle": {"link": {"url": self.SHEET}}}}]}})
-        return {"title": "[TEST] Smart Swaps findings", "body": {"content": content}}
+    @staticmethod
+    def _para(text: str, link: str | None = None, split: bool = False, heading: bool = False, shaded: bool = True) -> dict:
+        runs = []
+        if link and "Coded Sheet" in text:
+            before, after = text.split("Coded Sheet", 1)
+            label = [{"content": "Coded ", "textStyle": {"link": {"url": link}}}, {"content": "Sheet", "textStyle": {"link": {"url": link}}}] \
+                if split else [{"content": "Coded Sheet", "textStyle": {"link": {"url": link}}}]
+            runs = ([{"content": before}] if before else []) + label + [{"content": after + "\n"}]
+        else:
+            runs = [{"content": text + "\n"}]
+        style_ = {"namedStyleType": "HEADING_2" if heading else "NORMAL_TEXT"}
+        if heading and shaded:
+            style_["shading"] = {"backgroundColor": {"color": {}}}
+        return {"paragraph": {"paragraphStyle": style_, "elements": [{"textRun": r} for r in runs]}}
+
+    def _doc(self, blocks: list | None = None, shaded: int | None = None, link: str | None = "same", split: bool = False) -> dict:
+        blocks = blocks if blocks is not None else renderer.expected_blocks(self.MARKDOWN, self.SHEET)
+        url = self.SHEET if link == "same" else link
+        content, bands = [], 0
+        for kind, value in blocks:
+            if kind == "band":
+                content.append(self._para(value, heading=True, shaded=shaded is None or bands < shaded))
+                bands += 1
+            elif kind == "p":
+                content.append(self._para(value, link=url, split=split))
+            else:
+                content.append({"table": {"tableRows": [{"tableCells": [
+                    {"content": [self._para(cell)]} for cell in row]} for row in value]}})
+                content.append(self._para("\u00a0"))
+        return {"title": self.TITLE, "body": {"content": content}}
+
+    def _check(self, doc: dict, sheet_url: str | None = "same") -> dict:
+        return renderer.verify(doc, self.TITLE, self.MARKDOWN, self.SHEET if sheet_url == "same" else sheet_url)
 
     def test_masthead_bands_runins_and_table(self) -> None:
         page = renderer.markdown_to_html(self.MARKDOWN, self.SHEET)
@@ -222,32 +373,55 @@ class DocRendererTests(unittest.TestCase):
         self.assertIn(f'href="{self.SHEET}"', page)
 
     def test_complete_doc_verifies(self) -> None:
-        self.assertTrue(renderer.verify(self._doc(), "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)["ok"])
+        self.assertTrue(self._check(self._doc())["ok"], self._check(self._doc()))
 
     def test_missing_finding_fails_readback(self) -> None:
-        checks = renderer.verify(self._doc(drop="1 \u00b7 Swap was found without help"), "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)
+        blocks = [b for b in renderer.expected_blocks(self.MARKDOWN, self.SHEET) if b != ("p", "1 \u00b7 Swap was found without help")]
+        checks = self._check(self._doc(blocks))
         self.assertFalse(checks["ok"])
-        self.assertEqual(checks["fragments_missing"], 1)
+        self.assertFalse(checks["blocks_match"])
 
     def test_one_shaded_band_or_lost_link_fails(self) -> None:
-        self.assertFalse(renderer.verify(self._doc(shaded=1), "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)["ok"])
-        self.assertFalse(renderer.verify(self._doc(link=False), "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)["ok"])
+        self.assertFalse(self._check(self._doc(shaded=1))["ok"])
+        self.assertFalse(self._check(self._doc(link=None))["ok"])
 
-    def test_swapped_units_fail_readback(self) -> None:
-        doc = self._doc()
-        paras = doc["body"]["content"]
-        texts = [(p.get("paragraph", {}).get("elements") or [{}])[0].get("textRun", {}).get("content", "") for p in paras]
-        a = texts.index("Swap found unaided\n")
-        b = texts.index("1 of 2 participants\n")
-        paras[a], paras[b] = paras[b], paras[a]
-        self.assertFalse(renderer.verify(doc, "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)["ok"])
+    def test_changed_table_cell_fails_even_with_an_extra_matching_row(self) -> None:
+        blocks = renderer.expected_blocks(self.MARKDOWN, self.SHEET)
+        i = next(n for n, (kind, _) in enumerate(blocks) if kind == "table")
+        rows = [list(r) for r in blocks[i][1]]
+        rows[1][1] = "0 of 2 participants"
+        rows.append(["Extra row", "1 of 2 participants"])
+        blocks[i] = ("table", rows)
+        checks = self._check(self._doc(blocks))
+        self.assertFalse(checks["ok"])
+        self.assertEqual(checks["first_mismatch"]["block"], i + 1)
+
+    def test_swapped_table_cells_fail(self) -> None:
+        blocks = renderer.expected_blocks(self.MARKDOWN, self.SHEET)
+        i = next(n for n, (kind, _) in enumerate(blocks) if kind == "table")
+        rows = [list(r) for r in blocks[i][1]]
+        rows[1] = rows[1][::-1]
+        blocks[i] = ("table", rows)
+        self.assertFalse(self._check(self._doc(blocks))["ok"])
 
     def test_wrong_url_on_the_coded_sheet_link_fails(self) -> None:
-        doc = self._doc(link=False)
-        doc["body"]["content"].append({"paragraph": {"elements": [
-            {"textRun": {"content": "Coded Sheet", "textStyle": {"link": {"url": "https://example.com/wrong"}}}},
-            {"textRun": {"content": "elsewhere", "textStyle": {"link": {"url": self.SHEET}}}}]}})
-        self.assertFalse(renderer.verify(doc, "[TEST] Smart Swaps findings", self.MARKDOWN, self.SHEET)["sheet_link_ok"])
+        checks = self._check(self._doc(link="https://example.com/wrong"))
+        self.assertFalse(checks["sheet_link_ok"])
+
+    def test_coded_sheet_split_across_runs_passes(self) -> None:
+        self.assertTrue(self._check(self._doc(split=True))["ok"])
+
+    def test_sheet_url_is_required(self) -> None:
+        self.assertFalse(self._check(self._doc(link=None), sheet_url=None)["sheet_link_ok"])
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            md = Path(tmp) / "findings.md"
+            md.write_text(self.MARKDOWN, encoding="utf-8")
+            outcome = renderer.create(str(md), self.TITLE, "folder", None, str(Path(tmp) / "links.json"))
+            self.assertEqual(outcome["stage"], "validate")
+            md.write_text(self.MARKDOWN.replace("[Coded Sheet]", "Coded Sheet: not created"), encoding="utf-8")
+            unlinked = renderer.create(str(md), self.TITLE, "folder", self.SHEET, str(Path(tmp) / "links.json"))
+        self.assertEqual(unlinked["stage"], "validate")
 
     def test_band_requests_shade_every_heading_2(self) -> None:
         document = {"body": {"content": [
@@ -357,6 +531,172 @@ class QuoteCheckTests(unittest.TestCase):
             doc.write_text('One said "I didn\'t have to search for anything." without an ID.\n', encoding="utf-8")
             result = check_quotes.run(None, str(doc), self._files(src))
         self.assertEqual(result["missing"][0]["reason"], "a quotation of 4+ words needs its Evidence ID")
+
+    def _run_with(self, files: dict[str, str], doc: str | None = None, sheet: dict | None = None) -> dict:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "sources"
+            src.mkdir()
+            for name, text in files.items():
+                (src / name).write_text(text, encoding="utf-8")
+            sheet_path = Path(tmp) / "sheet.json"
+            sheet_path.write_text(json.dumps(sheet or FIXTURE), encoding="utf-8")
+            doc_path = None
+            if doc is not None:
+                doc_path = Path(tmp) / "findings.md"
+                doc_path.write_text(doc, encoding="utf-8")
+            return check_quotes.run(str(sheet_path), str(doc_path) if doc_path else None, [str(src / n) for n in files])
+
+    P01 = "[00:19:58] P01: I didn't have to search for anything.\n"
+
+    def test_moderator_turn_is_not_participant_speech(self) -> None:
+        result = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "[00:16:40] Moderator: Is this one actually safe if you have a nut allergy?\n[00:16:50] P02: Not sure.\n",
+        })
+        self.assertFalse(result["ok"])
+        self.assertEqual([m["where"] for m in result["missing"]], ["Evidence E04"])
+        self.assertIn("said by Moderator, not S-P02", result["missing"][0]["reason"])
+
+    def test_another_participants_turn_fails(self) -> None:
+        result = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "[00:16:40] P03: Is this one actually safe if you have a nut allergy?\n",
+        })
+        self.assertIn("said by P03, not S-P02", result["missing"][0]["reason"])
+
+    def test_unlabelled_source_is_unverified(self) -> None:
+        result = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "Is this one actually safe if you have a nut allergy?\n",
+        })
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["missing"], [])
+        self.assertEqual([u["where"] for u in result["unverified"]], ["Evidence E04"])
+        self.assertIn("no speaker label", result["unverified"][0]["reason"])
+
+    def test_quote_across_two_turns_is_unverified(self) -> None:
+        result = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "[00:16:40] P02: Is this one actually safe\n[00:16:42] Moderator: if you have a nut allergy?\n",
+        })
+        self.assertIn("more than one speaker turn", result["unverified"][0]["reason"])
+
+    def test_continuation_lines_stay_with_their_speaker(self) -> None:
+        result = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "[00:16:40] P02: Is this one actually safe\nif you have a nut allergy?\n",
+        })
+        self.assertTrue(result["ok"], result)
+
+    def test_generic_participant_label_needs_a_file_named_for_the_case(self) -> None:
+        ok = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.txt": "Participant: Is this one actually safe if you have a nut allergy?\n",
+        })
+        self.assertTrue(ok["ok"], ok)
+        moved = json.loads(json.dumps(FIXTURE))
+        next(r for r in next(x for x in moved["tabs"] if x["role"] == "evidence")["rows"] if r[0] == "E04")[2] = "all-sessions.txt"
+        unsure = self._run_with({
+            "session-P01.txt": self.P01,
+            "all-sessions.txt": "Participant: Is this one actually safe if you have a nut allergy?\n",
+        }, sheet=moved)
+        self.assertEqual([u["where"] for u in unsure["unverified"]], ["Evidence E04"])
+
+    def test_speaker_label_formats(self) -> None:
+        def label(line: str) -> str | None:
+            match = check_quotes.LABELLED_LINE.match(line)
+            return (match.group("voice") or match.group("label")) if match else None
+        self.assertEqual(label("[00:19:58] P01: hi"), "P01")
+        self.assertEqual(label("P01 (00:19:58): hi"), "P01 (00:19:58)")
+        self.assertEqual(label("Moderator (R1): ok"), "Moderator (R1)")
+        self.assertEqual(label("<v P02>text"), "P02")
+        self.assertIsNone(label("So I said: fine"))
+        self.assertIsNone(label("00:01:02.000 --> 00:01:04.000"))
+        moved = json.loads(json.dumps(FIXTURE))
+        next(r for r in next(x for x in moved["tabs"] if x["role"] == "evidence")["rows"] if r[0] == "E04")[2] = "session-P02.vtt"
+        vtt = self._run_with({
+            "session-P01.txt": self.P01,
+            "session-P02.vtt": "WEBVTT\n\n1\n00:16:40.000 --> 00:16:44.000\n<v P02>Is this one actually safe\n\n2\n00:16:44.000 --> 00:16:46.000\nif you have a nut allergy?\n",
+        }, sheet=moved)
+        self.assertTrue(vtt["ok"], vtt)
+
+    def test_csv_record_and_field(self) -> None:
+        moved = json.loads(json.dumps(FIXTURE))
+        next(r for r in next(x for x in moved["tabs"] if x["role"] == "evidence")["rows"] if r[0] == "E04")[2] = "diary.csv"
+        good = "Participant,Entry,Moderator note\nS-P02,Is this one actually safe if you have a nut allergy?,asked twice\n"
+        self.assertTrue(self._run_with({"session-P01.txt": self.P01, "diary.csv": good}, sheet=moved)["ok"])
+        note = "Participant,Entry,Moderator note\nS-P02,unsure,Is this one actually safe if you have a nut allergy?\n"
+        result = self._run_with({"session-P01.txt": self.P01, "diary.csv": note}, sheet=moved)
+        self.assertIn("Moderator note", result["missing"][0]["reason"])
+        other = "Participant,Entry\nS-P03,Is this one actually safe if you have a nut allergy?\n"
+        result = self._run_with({"session-P01.txt": self.P01, "diary.csv": other}, sheet=moved)
+        self.assertIn("S-P03", result["missing"][0]["reason"])
+
+    def test_csv_record_comes_from_the_source_data_row(self) -> None:
+        moved = json.loads(json.dumps(FIXTURE))
+        next(r for r in next(x for x in moved["tabs"] if x["role"] == "evidence")["rows"] if r[0] == "E04")[2] = "export.csv"
+        group = next(x for x in moved["tabs"] if x["role"] == "group")
+        next(r for r in group["rows"] if r[0] == "S-P02")[1] = "2"
+        banner = "SIMULATED DATA - not real\nTester ID,Q4 Verbal\n"
+        right = banner + "T-1,fine\nT-2,Is this one actually safe if you have a nut allergy?\n"
+        self.assertTrue(self._run_with({"session-P01.txt": self.P01, "export.csv": right}, sheet=moved)["ok"])
+        wrong = banner + "T-1,Is this one actually safe if you have a nut allergy?\nT-2,fine\n"
+        result = self._run_with({"session-P01.txt": self.P01, "export.csv": wrong}, sheet=moved)
+        self.assertIn("source record 1", result["missing"][0]["reason"])
+
+    def test_doc_may_name_the_participant_part_of_the_case_key(self) -> None:
+        result = self._run_with(self.SOURCES, doc='"I didn\'t have to search for anything." Participant P01 (E03)\n')
+        self.assertTrue(result["ok"], result)
+        result = self._run_with(self.SOURCES, doc='"I didn\'t have to search for anything." Participant P02 (E03)\n')
+        self.assertFalse(result["ok"])
+
+    def test_doc_quote_must_cite_a_verbatim_row(self) -> None:
+        files = {
+            "session-P01.txt": "[00:06:20] Observation: Found Swap on first scan of the ingredient list, unaided.\n" + self.P01,
+            "session-P02.txt": "[00:16:40] P02: Is this one actually safe if you have a nut allergy?\n",
+        }
+        result = self._run_with(files, doc='She "Found Swap on first scan" (E01).\n')
+        self.assertTrue(any("E01 is observed_description" in m["reason"] for m in result["missing"]), result)
+
+    def test_doc_quote_attribution_follows_the_source_turn(self) -> None:
+        files = {
+            "session-P01.txt": "[00:19:58] Moderator: I didn't have to search for anything.\n",
+            "session-P02.txt": "[00:16:40] P02: Is this one actually safe if you have a nut allergy?\n",
+        }
+        result = self._run_with(files, doc='"I didn\'t have to search for anything." Participant S-P01 (E03)\n')
+        self.assertTrue(any(m["where"].startswith("Doc line") and "said by Moderator" in m["reason"] for m in result["missing"]), result)
+
+    SOURCES = {
+        "session-P01.txt": "[00:19:58] P01: I didn't have to search for anything.\n",
+        "session-P02.txt": "[00:16:40] P02: Is this one actually safe if you have a nut allergy?\n",
+    }
+
+    def test_evidence_id_before_the_quote(self) -> None:
+        result = self._run_with(self.SOURCES, doc='Participant S-P01 (E03): "I didn\'t have to search for anything."\n')
+        self.assertTrue(result["ok"], result)
+
+    def test_evidence_id_in_the_next_table_cell(self) -> None:
+        result = self._run_with(self.SOURCES, doc='| Participant S-P01 | "I didn\'t have to search for anything." | E03 |\n')
+        self.assertTrue(result["ok"], result)
+
+    def test_speaker_named_before_the_quote_must_match(self) -> None:
+        result = self._run_with(self.SOURCES, doc='Participant S-P02 said "I didn\'t have to search for anything." (E03)\n')
+        self.assertTrue(any("not S-P02" in m["reason"] for m in result["missing"]), result)
+
+    def test_two_quotes_in_one_sentence_keep_their_own_speakers(self) -> None:
+        doc = ('Participant S-P01 said "I didn\'t have to search for anything." (E03), while Participant S-P02 asked '
+               '"Is this one actually safe if you have a nut allergy?" (E04)\n')
+        result = self._run_with(self.SOURCES, doc=doc)
+        self.assertTrue(result["ok"], result)
+
+    def test_quoted_selection_is_checked_against_the_case_cell(self) -> None:
+        good = self._run_with(self.SOURCES, doc='Participant S-P02, Q1: answered "unsure a swap is safe for allergies"\n')
+        self.assertTrue(good["ok"], good)
+        wrong_case = self._run_with(self.SOURCES, doc='Participant S-P01, Q1: answered "unsure a swap is safe for allergies"\n')
+        self.assertTrue(any("S-P01's Q1 cell" in m["reason"] for m in wrong_case["missing"]), wrong_case)
+        no_block = self._run_with(self.SOURCES, doc='Participant S-P02, Q9: answered "unsure a swap is safe for allergies"\n')
+        self.assertTrue(any("Q9" in m["reason"] for m in no_block["missing"]), no_block)
 
     def test_ellipsis_and_curly_quotes(self) -> None:
         text = check_quotes.normalize("I opened the recipe, hit add all, then took out the soy sauce.")

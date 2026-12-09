@@ -80,9 +80,18 @@ BLOCKS_RE = re.compile(r"Blocks:\s*([A-Za-z0-9 ,]+)")
 NOT_EVIDENCE = {"n/a", "na", "none", "-", "\u2014", ""}
 
 
+CELL_PREFIX_RE = re.compile(r"^(?:[A-Z][A-Za-z /()-]{0,40}:\s*)+")
+
+
+def answer_core(value: Any) -> str:
+    """A cell's answer without its documented prefixes ('Selected / typed response: ', 'Said: ', ...)."""
+    return CELL_PREFIX_RE.sub("", _text(value)).strip()
+
+
 def _usable_answer(value: Any) -> bool:
     text = _text(value)
-    return text not in MARKERS and text.lower() not in NOT_EVIDENCE
+    core = answer_core(text)
+    return text not in MARKERS and core not in MARKERS and core.lower() not in NOT_EVIDENCE
 
 
 def _declared_blocks(packet: Mapping[str, Any]) -> dict[str, list[str]]:
@@ -601,6 +610,12 @@ def _check_evidence(packet: Mapping[str, Any], cases: Mapping[str, Any], codes: 
                 errors.append(f"{where}: Evidence text is a missingness marker, not evidence")
             elif not usable_text:
                 errors.append(f"{where}: Evidence text '{_text(row[4])}' is not evidence")
+            rep, origin = _text(row[8]), _text(row[5])
+            if rep in {"verbatim", "normalized_verbatim"} and origin in {"annotation", "observed"}:
+                errors.append(f"{where}: a {rep} row must be participant speech (Origin spontaneous or prompted); "
+                              f"an {origin} line is copied as observed_description")
+            if _text(row[4])[:1] in {'"', "\u201c"} and rep in REPRESENTATIONS - {"verbatim", "normalized_verbatim"}:
+                errors.append(f"{where}: quotation marks mean verbatim participant speech; {rep} text is written without them")
             checks = ((5, ORIGINS, "Origin"), (6, ATTRIBUTIONS, "Attribution"), (7, CLAIM_STATUSES, "Claim status"),
                       (8, REPRESENTATIONS, "Representation"), (10, LOVE_PAIN, "Love / Pain"))
             for ci, allowed, label in checks:
@@ -666,6 +681,18 @@ def _usable_by_group(packet: Mapping[str, Any]) -> dict[str, set[str]]:
     return usable
 
 
+def _code_values(packet: Mapping[str, Any]) -> dict[tuple[str, str], str]:
+    """{(case key, code): Case Coding value}."""
+    values: dict[tuple[str, str], str] = {}
+    for cc in _by_role(packet, "case_coding"):
+        header = [str(h) for h in cc.get("header", [])]
+        for row in _rows(cc):
+            if len(row) == len(header):
+                for ci in _code_columns(header):
+                    values[(_text(row[0]), header[ci])] = _text(row[ci])
+    return values
+
+
 def sheet_facts(packet: Mapping[str, Any]) -> dict[str, Any]:
     """What a findings packet may rest on: groups, usable cases, Evidence rows, support stats, choices."""
     evidence: dict[str, dict[str, Any]] = {}
@@ -674,9 +701,12 @@ def sheet_facts(packet: Mapping[str, Any]) -> dict[str, Any]:
             for row in _rows(t):
                 if len(row) == len(EVIDENCE_HEADER):
                     tokens = (x.strip(".()[]") for x in re.split(r"[,;\s]+", _text(row[9])))
-                    codes = {x[len("counter:"):] if x.startswith("counter:") else x for x in tokens}
+                    tokens = list(tokens)
+                    plain = {x for x in tokens if CODE_RE.match(x)}
+                    counter = {x[len("counter:"):] for x in tokens if x.startswith("counter:") and CODE_RE.match(x[len("counter:"):])}
                     evidence[_text(row[0])] = {"case": _text(row[1]), "text": _text(row[4]), "source": _text(row[2]),
-                                               "locator": _text(row[3]), "codes": {c for c in codes if CODE_RE.match(c)}}
+                                               "locator": _text(row[3]), "codes": plain | counter, "plain": plain,
+                                               "usable": _usable_answer(row[4])}
     cases = _check_groups(packet, [])
     choices: dict[str, list[str]] = {}
     for t in _by_role(packet, "codebook"):
@@ -690,6 +720,7 @@ def sheet_facts(packet: Mapping[str, Any]) -> dict[str, Any]:
         "support": _support_table(packet),
         "choices": choices,
         "case_group": {k: v["group"] for k, v in cases.items()},
+        "values": _code_values(packet),
         "blocks": {k: v["blocks"] for k, v in cases.items()},
         "declared_blocks": _declared_blocks(packet),
     }

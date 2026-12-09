@@ -199,9 +199,10 @@ def _validate_evidence(value: Any, path: str, errors: list[str]) -> None:
             "normalized_verbatim",
             "paraphrase",
             "observed_description",
+            "selection",
         }:
             errors.append(
-                f"{item_path}.text_representation must be verbatim, normalized_verbatim, paraphrase, or observed_description"
+                f"{item_path}.text_representation must be verbatim, normalized_verbatim, paraphrase, observed_description, or selection"
             )
         if representation == "normalized_verbatim":
             _require_text(item, "normalization_note", item_path, errors)
@@ -746,55 +747,80 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                     f"priority_actions[{index}] rests on a group with fewer than 5 usable cases on the Sheet; write it as a validation question instead"
                 )
 
-    def check_item(path: str, item: Mapping[str, Any], codes: list[str], group: str | None) -> None:
+    marker_cells = {"[Not applicable on this route]", "[Not asked]", "[No response]", "[Not reached or unknown]", "[Restricted; not copied]"}
+
+    def words_in(needle: str, hay: str) -> bool:
+        needle, hay = _norm_text(needle), _norm_text(hay)
+        return bool(needle) and re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", hay) is not None
+
+    def check_item(path: str, item: Mapping[str, Any], codes: list[str], group: str | None, wanted: str | None) -> bool:
+        """Report mismatches; return True when the item supports the primary code (and its choice)."""
         eid = item.get("id")
+        primary = codes[0] if codes else None
         if not facts["evidence"]:
             # Counts-only Sheet: a finding cites a selection, by case and block, never an Evidence ID.
             if re.fullmatch(r"E\d{2,}", str(eid)):
                 errors.append(f"{path}: the Sheet has no Evidence tab, so {eid} cannot be cited; cite a selection by case and block")
-                return
+                return False
             case, locator = item.get("participant_id"), str(item.get("source_locator", ""))
             if case not in facts["blocks"]:
                 errors.append(f"{path}: {case} is not a case on the Sheet")
-                return
+                return False
+            if item.get("text_representation") != "selection":
+                errors.append(f"{path}: {eid} text_representation must be 'selection' on a counts-only Sheet")
+            if item.get("source") != facts["case_group"].get(case):
+                errors.append(f"{path}: {eid} source must be the group tab '{facts['case_group'].get(case)}' that holds the selection")
             allowed = [b for c in codes for b in facts["declared_blocks"].get(c, [])] if codes else list(facts["blocks"][case])
             hits = [b for b in re.findall(r"\b([A-Z]\d+[a-z]?)\b", locator) if b in facts["blocks"][case]]
             if not hits:
                 errors.append(f"{path}: {eid} names no block of {case} in source_locator")
-                return
+                return False
             block = hits[0]
             if codes and block not in allowed:
-                errors.append(f"{path}: block {block} is not one of {codes[0]}'s blocks ({', '.join(allowed)})")
+                errors.append(f"{path}: block {block} is not one of {primary}'s blocks ({', '.join(allowed)})")
             cell = facts["blocks"][case][block]
-            if not cell or cell in {"[Not applicable on this route]", "[Not asked]", "[No response]", "[Not reached or unknown]", "[Restricted; not copied]"}:
-                errors.append(f"{path}: {case}'s {block} cell holds no answer")
-            elif _norm_text(item.get("evidence_text")) not in _norm_text(cell):
+            core = sc.answer_core(cell)
+            if not cell or cell in marker_cells or core in marker_cells or core.lower() in sc.NOT_EVIDENCE:
+                errors.append(f"{path}: {case}'s {block} cell holds no usable answer")
+                return False
+            if not words_in(item.get("evidence_text"), cell):
                 errors.append(f"{path}: the cited text is not in {case}'s {block} cell")
+                return False
             if group and facts["case_group"].get(case) != group:
                 errors.append(f"{path}: {case} is in {facts['case_group'].get(case)}, not {group}")
-            return
+                return False
+            return bool(primary) and block in facts["declared_blocks"].get(primary, []) and facts["values"].get((case, primary)) == wanted
         row = facts["evidence"].get(eid)
         if row is None:
             errors.append(f"{path}: evidence {eid} is not on the Sheet's Evidence tab")
-            return
+            return False
+        ok = True
         if item.get("participant_id") != row["case"]:
             errors.append(f"{path}: {eid} belongs to {row['case']} on the Sheet, not {item.get('participant_id')}")
+            ok = False
         if _norm_text(item.get("evidence_text")) != _norm_text(row["text"]):
             errors.append(f"{path}: {eid} text differs from the Sheet's Evidence row")
+            ok = False
         if _norm_text(item.get("source")) != _norm_text(row["source"]):
             errors.append(f"{path}: {eid} source differs from the Sheet's Evidence row")
+            ok = False
         if _norm_text(item.get("source_locator")) != _norm_text(row["locator"]):
             errors.append(f"{path}: {eid} locator differs from the Sheet's Evidence row")
+            ok = False
         if codes and not set(codes) & row["codes"]:
-            errors.append(f"{path}: {eid} is not tagged with {codes[0]} on the Sheet's Evidence tab")
+            errors.append(f"{path}: {eid} is not tagged with {primary} on the Sheet's Evidence tab")
+            ok = False
         if group and facts["case_group"].get(row["case"]) != group:
             errors.append(f"{path}: {eid} comes from {facts['case_group'].get(row['case'])}, not {group}")
+            ok = False
+        return (ok and bool(primary) and primary in row["plain"] and row["usable"]
+                and facts["values"].get((row["case"], primary)) == wanted)
 
     for container in _list(packet.get("context_items")):
         if isinstance(container, Mapping):
             for item in _list(container.get("evidence")):
                 if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
-                    check_item(f"context_items {container.get('id', '?')}", item, [], None)
+                    check_item(f"context_items {container.get('id', '?')}", item, [], None, None)
 
     count = re.compile(r"^(\d+) of (\d+)")
     for index, finding in enumerate(_list(packet.get("findings"))):
@@ -818,28 +844,32 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                 continue
         else:
             group = groups[0] if groups else None
+        code = codes[0]
+        choices = facts["choices"].get(code) or []
+        wanted = finding.get("choice") if choices else "Yes"
+        if choices and wanted not in choices:
+            errors.append(f"{path}: {code} is a choice code, so the finding must name its choice (one of: {', '.join(choices)})")
+            continue
+        supported = False
         for item in _list(finding.get("evidence")):
             if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
-                check_item(path, item, codes, group)
+                supported = check_item(path, item, codes, group, wanted) or supported
+        stats = facts["support"].get((code, group)) or {}
+        positive = stats.get("choices", {}).get(wanted, 0) if choices else stats.get("yes", 0)
+        if not supported and positive:
+            # A 0-of-N finding ("nobody did X") can only cite counterexamples; any other finding needs a supporting case.
+            label = f"{code} = {wanted}" if choices else code
+            errors.append(f"{path}: none of the cited evidence supports {label}; cite at least one {label} case (counterexamples may be added)")
         support = finding.get("support")
         match = count.match(support) if _is_nonempty_text(support) else None
         if not match:
             errors.append(f"{path}.support must start 'n of N', copied from the Codebook")
             continue
-        code = codes[0]
         stats = facts["support"].get((code, group))
         if not stats or stats["base"] == 0:
             errors.append(f"{path}: {code} has no usable base in {group}; a finding cannot rest on it")
             continue
-        choices = facts["choices"].get(code) or []
-        if choices:
-            choice = finding.get("choice")
-            if choice not in choices:
-                errors.append(f"{path}: {code} is a choice code, so the finding must name its choice (one of: {', '.join(choices)})")
-                continue
-            expected = (stats["choices"].get(choice, 0), stats["base"])
-        else:
-            expected = (stats["yes"], stats["base"])
+        expected = (stats["choices"].get(wanted, 0), stats["base"]) if choices else (stats["yes"], stats["base"])
         if (int(match.group(1)), int(match.group(2))) != expected:
             errors.append(
                 f"{path}.support '{match.group(0)}' does not match the Sheet: Case Coding gives {expected[0]} of {expected[1]} for {code}"
