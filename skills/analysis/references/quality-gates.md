@@ -84,7 +84,7 @@ After researcher approval, check every retained claim and the analysis as a whol
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
 | **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
 | **Doc traces to Sheet** | Every finding's support, quote and Evidence ID match a Codebook row and an Evidence row (`analysis_contract.py validate PACKET.json --sheet sheet.json`). |
-| **Provenance completeness** | Evidence ledger fields are complete for every cited item. |
+| **Provenance completeness** | Evidence ledger fields are complete for every cited item; on a counts-only Sheet (no Evidence tab) every cited selection names a case and a block of that code whose cell holds the case's answer. |
 | **Quote and attribution audit** | Mechanical quote check (`scripts/check_quotes.py`) and attribution check passed. |
 | **Evidence/claim separation** | Observation, interpretation, implication, and recommendation/hypothesis are not collapsed. |
 | **Contradictions** | Disconfirming and boundary evidence is visible and affects confidence where appropriate. |

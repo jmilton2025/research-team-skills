@@ -97,7 +97,7 @@ Minor transcription uncertainty may remain if it is flagged at the affected evid
 
 **Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first.
 
-**Sample size second.** Count independent participants or response units that will be coded and are usable (completed, non-pilot, QA flag not EXCLUDE), not pages or excerpts. When findings are reported per group, each group's claims follow that group's own n: a group with 2 to 4 usable cases gets pilot-signal language (exact counts, no percentages or priorities) even inside a multi-session Doc. Declare each group's usable n in the findings packet (`method.group_usable_n`); a priority code may rest only on groups with 5 or more usable cases (`rests_on`), and an action that needs a smaller group is written as a validation question instead. Pooled counts across groups are secondary context, never the headline. The count sets the analysis method, the claim language in the Doc and the findings packet mode.
+**Sample size second.** Count independent participants or response units that will be coded and are usable (completed, non-pilot, QA flag not EXCLUDE), not pages or excerpts. When findings are reported per group, each group's claims follow that group's own n: a group with 2 to 4 usable cases gets pilot-signal language (exact counts, no percentages or priorities) even inside a multi-session Doc. The Sheet's usable Case Coding rows set each group's n (the packet may restate it as `method.group_usable_n`, which must then match); a priority code may rest only on groups with 5 or more usable cases (`rests_on`), and an action that needs a smaller group is written as a validation question instead. Pooled counts across groups are secondary context, never the headline. The count sets the analysis method, the claim language in the Doc and the findings packet mode.
 
 | Sample | Default route | Packet mode | What it can support |
 |---|---|---|---|
@@ -154,7 +154,7 @@ Follow [coded-sheet-blueprint.md](references/coded-sheet-blueprint.md) exactly; 
 
 1. **Group tabs.** One row per source record, pilots and unfinished sessions included and labelled. One column per question, task or diary block, in guide order. Every cell holds the answer or one of the five missingness markers; a skipped guide question is `[Not asked]`, never a no.
 2. **Question map.** One row per block column with its evidence lane from the lens.
-3. **Codebook draft.** Codes in ALL_CAPS, each with an operational definition, include / exclude rule, evidence and prompting note, and the decision objective it serves. A code whose question offers fixed choices declares them as `Values: a | b | c`.
+3. **Codebook draft.** Codes in ALL_CAPS, each with an operational definition, include / exclude rule, evidence and prompting note (which names the blocks that elicit it, `Blocks: Q4`, required when the Sheet has no Evidence tab), and the decision objective it serves. A code whose question offers fixed choices declares them as `Values: a | b | c`.
 4. **Case Coding.** One row per completed non-pilot case. Fill the lens's summary columns and the Evidence locator, then every code cell: `Yes` only when the usable answer supports it; otherwise `Not supported by usable answer`, `Not coded for this group` or `Out of scope / no usable branch`. A code whose eliciting block was not asked, not answered or not reached for that case is `Out of scope / no usable branch`, so the case leaves the base. Record contradictions and competing explanations instead of resolving them silently.
 5. **Evidence tab.** The evidence ledger (section 6). Every `Yes` needs an Evidence row for that case and code.
 6. **Counts.** Run `python3 scripts/sheet_contract.py fill-support sheet.json --out sheet.json` so every Codebook support cell is computed from Case Coding.
@@ -197,7 +197,7 @@ Use `High`, `Medium`, `Low` or `N/A / Not assessable` per dimension with a short
 
 ## 8. Early evidence QA, then researcher approval
 
-Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILES...`, then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
+Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILE ...` (list the approved source files one by one), then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
 
 Then present the QA-checked Sheet and draft findings:
 
@@ -217,6 +217,7 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - Lead with what the lens says to lead with (see `lenses.md`): put that **lens lead** (task outcome table, what happened over time, each group's why) directly under the two-line brief, before the at-a-glance table.
 - The first link in the Appendix is the coded Sheet.
 - One count per claim: a finding's title, analysis and support line describe the same code and the same `n of N`. A clause that rests on a different count becomes its own line with its own support, or goes.
+- For a choice code, the finding names its `choice`; its support is that choice's count over the base (`base 2: Easier 1, Same 1` with `choice: "Easier"` gives `1 of 2 participants`), never the tally string itself.
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
 - Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
@@ -238,7 +239,7 @@ A run is complete only when:
 2. source quality, provenance, exact scope and guide coverage were recorded;
 3. the lens was named and the researcher approved the framing, method, scope and Sheet plan;
 4. the coded Sheet passed `sheet_contract.py validate`, with counts computed by `fill-support`;
-5. every retained claim traces to Sheet codes, counts and Evidence rows;
+5. every retained claim traces to Sheet codes, counts and Evidence rows (or, on a counts-only Sheet, to a case and block holding that case's answer);
 6. early evidence QA ran before findings approval, and the researcher approved the QA-checked analysis;
 7. final mode-aware QA ran, material fixes were reapproved, and no applicable check failed;
 8. the Sheet and the Doc were created and verified according to the delivery route.

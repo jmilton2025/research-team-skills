@@ -685,6 +685,51 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet["priority_actions"] = [{"code": "P1", "action": "Test it.", "confidence": "low", "rests_on": ["Sessions"]}]
         self.assertCross(packet, sheet, "fewer than 5 usable cases")
 
+    def test_evidence_must_fit_the_findings_code(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["evidence"] = [dict(packet["findings"][1]["evidence"][0])]
+        self.assertCross(packet, sheet, "E04 is not tagged with SWAP_FOUND_UNAIDED")
+
+    def test_evidence_source_and_locator_must_match(self) -> None:
+        packet, sheet = _pair()
+        item = packet["findings"][1]["evidence"][0]
+        item["source_locator"] = "00:01:00"
+        item["source"] = "session-P09.txt"
+        self.assertCross(packet, sheet, "E04 locator differs from the Sheet")
+        self.assertCross(packet, sheet, "E04 source differs from the Sheet")
+
+    def _counts_only_pair(self) -> tuple[dict, dict]:
+        packet, sheet = _pair()
+        sheet["lens"] = "unmoderated"
+        sheet["tabs"] = [x for x in sheet["tabs"] if x["role"] != "evidence"]
+        for row in next(x for x in sheet["tabs"] if x["role"] == "question_map")["rows"]:
+            row[3] = "Prompted study task"
+        cc = next(x for x in sheet["tabs"] if x["role"] == "case_coding")
+        loc = cc["header"].index("Evidence locator")
+        cc["rows"][0][loc], cc["rows"][1][loc] = "T1, Q1", "Q1"
+        picks = [("S-P01", "T1", "Outcome: Completed"), ("S-P02", "Q1", "unsure a swap is safe"), ("S-P01", "Q1", "did not have to search")]
+        for finding, (case, block, text) in zip(packet["findings"], picks):
+            item = finding["evidence"][0]
+            item.update({"id": f"SEL-{case}-{block}", "participant_id": case, "source_locator": block, "evidence_text": text,
+                         "text_representation": "paraphrase", "evidence_kind": "selection"})
+        return packet, sheet
+
+    def test_counts_only_route_accepts_a_real_selection(self) -> None:
+        packet, sheet = self._counts_only_pair()
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def test_counts_only_route_rejects_invented_evidence(self) -> None:
+        packet, sheet = self._counts_only_pair()
+        item = packet["findings"][0]["evidence"][0]
+        item.update({"id": "E99", "evidence_text": '"Totally invented praise."', "source": "nowhere.txt", "text_representation": "verbatim"})
+        self.assertCross(packet, sheet, "has no Evidence tab")
+        packet, sheet = self._counts_only_pair()
+        packet["findings"][0]["evidence"][0]["evidence_text"] = "Swapped every ingredient twice"
+        self.assertCross(packet, sheet, "is not in S-P01's T1 cell")
+        packet, sheet = self._counts_only_pair()
+        packet["findings"][0]["evidence"][0]["source_locator"] = "Q1"
+        self.assertCross(packet, sheet, "not one of SWAP_FOUND_UNAIDED's blocks")
+
     def test_multi_group_support_names_its_group(self) -> None:
         packet = {"findings": [{"codes": ["SWAP_FOUND"], "support": "3 of 7 participants", "evidence": []}]}
         sheet = {"tabs": [{"role": "codebook", "header": ["Code", "G1 support and base", "G2 support and base"],

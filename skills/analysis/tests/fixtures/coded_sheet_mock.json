@@ -119,7 +119,7 @@
           "00:00:00",
           "[Not reached or unknown]",
           "[Not reached or unknown]",
-          "[Not asked]",
+          "[Not reached or unknown]",
           "EXCLUDE",
           "Session ended early (connection)"
         ]
@@ -226,7 +226,7 @@
           "SWAP_FOUND_UNAIDED",
           "Participant finds the swap control without help",
           "Include: found on their own. Exclude: any moderator hint.",
-          "Observed",
+          "Observed · Blocks: T1",
           "Discoverability",
           "1 of 2",
           "Check discoverability with more sessions"
@@ -235,7 +235,7 @@
           "TRUST_CONCERN",
           "Participant doubts a swap is safe or suitable",
           "Include: spontaneous doubt. Exclude: doubts the moderator raised first.",
-          "Spontaneous",
+          "Spontaneous · Blocks: T1, Q1",
           "Trust",
           "1 of 2",
           "Test how allergy-safe swaps are labelled"
@@ -244,7 +244,7 @@
           "EFFORT_VS_EXPECTED",
           "Effort compared with what the participant expected",
           "Include: post-task comparison. Values: Easier | Same | Harder",
-          "Prompted",
+          "Prompted · Blocks: Q1",
           "Effort",
           "base 2: Easier 1, Same 1",
           "Directional only"
@@ -326,7 +326,7 @@
           "session-P01.txt",
           "00:19:58",
           "\"I didn't have to search for anything.\"",
-          "spontaneous",
+          "prompted",
           "certain",
           "stated",
           "verbatim",

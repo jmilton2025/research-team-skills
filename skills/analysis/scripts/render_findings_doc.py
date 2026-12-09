@@ -9,7 +9,8 @@ Run outside the Claude Code sandbox: gws reads the system keychain.
 Steps: Markdown (one skeleton variant) -> styled HTML -> Drive import as a Google Doc inside the
 folder -> Docs API pass for thin Kale section bands and single line spacing -> read back and
 compare the returned text, table count, section bands and Sheet link with the approved Markdown.
-A retry finds the Doc an earlier attempt imported and resumes into it instead of importing again.
+A retry resumes only a Doc this run imported (named in its recovery record and carrying the
+skill's Drive marker); any other same-title Doc is refused before anything is formatted.
 Printed output never contains a file ID or link; IDs go only to --links-out or its
 .recovery.json sibling.
 """
@@ -29,7 +30,9 @@ from typing import Any, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import style_instacart_green as style  # noqa: E402
-from build_coded_sheet import GwsError, find_gws, find_in_folder, gws, public_view, rgb, sanitize, save_links  # noqa: E402
+from build_coded_sheet import (  # noqa: E402
+    MARKER, GwsError, claim_or_create, creation_lock, find_gws, gws, mark_verified, public_view, rgb, sanitize, save_links, scrub,
+)
 
 DOC_MIME = "application/vnd.google-apps.document"
 EM = "—"
@@ -212,18 +215,44 @@ def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
     return requests
 
 
+def doc_units(document: dict[str, Any]) -> list[str]:
+    """Every non-empty paragraph and every table cell of the returned Doc, in reading order."""
+    units: list[str] = []
+    for el in document.get("body", {}).get("content", []):
+        if "paragraph" in el:
+            text = _norm("".join(r.get("textRun", {}).get("content", "") for r in el["paragraph"].get("elements", [])))
+            if text:
+                units.append(text)
+        for row in el.get("table", {}).get("tableRows", []):
+            for cell in row.get("tableCells", []):
+                runs: list[dict[str, Any]] = []
+                _walk(cell.get("content", []), runs)
+                units.append(_norm("".join(r.get("content", "") for r in runs)))
+    return units
+
+
 def verify(document: dict[str, Any], title: str, markdown: str, sheet_url: str | None = None) -> dict[str, Any]:
-    """Compare the returned Doc with the approved Markdown: text, bands, tables, Sheet link, title."""
+    """Compare the returned Doc with the approved Markdown, in order: every paragraph and table cell,
+    the section bands, the table count, the URL on the Coded Sheet link itself, and the title."""
     body = document.get("body", {}).get("content", [])
     runs: list[dict[str, Any]] = []
     _walk(body, runs)
     text = _norm(" ".join(r.get("content", "") for r in runs))
     want = expected_parts(markdown, sheet_url)
-    missing = [f for f in want["fragments"] if f not in text]
+    units = doc_units(document)
+    missing, position = [], 0
+    for expected in want["fragments"]:
+        found = next((i for i in range(position, len(units)) if units[i] == expected), None)
+        if found is None:
+            missing.append(expected)
+        else:
+            position = found + 1
     bands = [el for el in body if el.get("paragraph", {}).get("paragraphStyle", {}).get("namedStyleType") == "HEADING_2"]
     shaded = [el for el in bands if el["paragraph"]["paragraphStyle"].get("shading", {}).get("backgroundColor")]
     tables = sum(1 for el in body if "table" in el)
-    link_ok = True if not sheet_url else any(r.get("textStyle", {}).get("link", {}).get("url") == sheet_url for r in runs)
+    sheet_runs = [r for r in runs if _norm(r.get("content", "")) == "Coded Sheet"]
+    link_ok = True if not sheet_url else bool(sheet_runs) and all(
+        r.get("textStyle", {}).get("link", {}).get("url") == sheet_url for r in sheet_runs)
     checks = {
         "title_ok": document.get("title") == title,
         "fragments_expected": len(want["fragments"]),
@@ -248,38 +277,35 @@ def _import(markdown: str, title: str, folder: str, sheet_url: str | None) -> st
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "findings.html"
         page.write_text(markdown_to_html(markdown, sheet_url), encoding="utf-8")
-        proc = subprocess.run(
-            [find_gws(), "drive", "files", "create",
-             "--params", json.dumps({"supportsAllDrives": True, "fields": "id"}),
-             "--json", json.dumps({"name": title, "mimeType": DOC_MIME, "parents": [folder]}),
-             "--upload", page.name, "--upload-content-type", "text/html"],
-            capture_output=True, text=True, timeout=180, check=False, cwd=tmp)
+        try:
+            proc = subprocess.run(
+                [find_gws(), "drive", "files", "create",
+                 "--params", json.dumps({"supportsAllDrives": True, "fields": "id"}),
+                 "--json", json.dumps({"name": title, "mimeType": DOC_MIME, "parents": [folder], "appProperties": MARKER}),
+                 "--upload", page.name, "--upload-content-type", "text/html"],
+                capture_output=True, text=True, timeout=180, check=False, cwd=tmp)
+        except subprocess.TimeoutExpired:
+            raise GwsError("Doc import timed out after 180 seconds") from None
     if proc.returncode != 0:
         raise GwsError("Doc import failed: " + " | ".join((proc.stderr or proc.stdout).strip().splitlines()[-3:]))
     return json.loads(proc.stdout)["id"]
 
 
-def create(markdown_path: str, title: str, folder: str, sheet_url: str | None) -> dict[str, Any]:
+def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, links_out: str) -> dict[str, Any]:
     markdown = Path(markdown_path).read_text(encoding="utf-8")
-    existing = find_in_folder(title, folder, DOC_MIME)
-    if len(existing) > 1:
-        return {"ok": False, "stage": "duplicates", "title": title, "ids": existing,
-                "errors": [f"{len(existing)} Docs with this title are already in the folder; keep one, remove the others in Drive, then retry"]}
-    resumed = bool(existing)
-    if resumed:
-        doc_id = existing[0]
-    else:
-        doc_id = _import(markdown, title, folder, sheet_url)
-        after = find_in_folder(title, folder, DOC_MIME)
-        if len(after) > 1:
-            return {"ok": False, "stage": "overlap", "title": title, "ids": after,
-                    "errors": ["another run created a Doc with the same title at the same time; keep one, remove the others in Drive, then retry"]}
-    document = gws("docs", "documents", "get", params={"documentId": doc_id})
-    gws("docs", "documents", "batchUpdate", params={"documentId": doc_id}, body={"requests": band_requests(document)})
+    with creation_lock(folder, title):
+        doc_id, resumed, refusal = claim_or_create(
+            "doc", title, folder, DOC_MIME, links_out, lambda: _import(markdown, title, folder, sheet_url))
+        if refusal:
+            return refusal
+        document = gws("docs", "documents", "get", params={"documentId": doc_id})
+        gws("docs", "documents", "batchUpdate", params={"documentId": doc_id}, body={"requests": band_requests(document)})
     checks = verify(gws("docs", "documents", "get", params={"documentId": doc_id}), title, markdown, sheet_url)
     outcome: dict[str, Any] = {"ok": checks["ok"], "title": title, "doc_id": doc_id,
                                "url": f"https://docs.google.com/document/d/{doc_id}/edit", "verify": checks, "resumed": resumed}
-    if not checks["ok"]:
+    if checks["ok"]:
+        mark_verified(links_out, doc_id)
+    else:
         outcome["stage"] = "verify"
         outcome["errors"] = ["the returned Doc does not match the approved Markdown; see verify"]
     return outcome
@@ -302,14 +328,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "html":
         page = markdown_to_html(Path(args.markdown).read_text(encoding="utf-8"), args.sheet_url)
         Path(args.out).write_text(page, encoding="utf-8")
-        print(json.dumps({"wrote": Path(args.out).name, "characters": len(page)}))
+        print(json.dumps({"wrote": sanitize(Path(args.out).name), "characters": len(page)}))
         return 0
     try:
-        outcome = create(args.markdown, args.title, args.folder, args.sheet_url)
-    except GwsError as exc:
-        print(json.dumps({"ok": False, "errors": [str(exc)]}))
+        outcome = create(args.markdown, args.title, args.folder, args.sheet_url, args.links_out)
+    except Exception as exc:  # never let a traceback print IDs
+        print(json.dumps({"ok": False, "errors": [sanitize(f"{type(exc).__name__}: {exc}")]}))
         return 2
-    view = public_view(outcome) | {"verify": outcome.get("verify"), "links_file": save_links(args.links_out, outcome, "doc")}
+    view = public_view(outcome) | {"verify": scrub(outcome.get("verify")),
+                                   "links_file": sanitize(save_links(args.links_out, outcome, "doc"))}
     print(json.dumps(view, ensure_ascii=False, indent=2))
     return 0 if outcome["ok"] else 1
 

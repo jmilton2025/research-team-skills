@@ -12,8 +12,9 @@
 
 - `/analysis` now builds a coded Google Sheet first (references/coded-sheet-blueprint.md), routed by five study-type lenses (references/lenses.md), then writes a short findings Doc from it.
 - New scripts: sheet_contract.py (sheet check + fill-support), check_quotes.py, build_coded_sheet.py, render_findings_doc.py. analysis_contract.py gained a pilot_signals mode, group-size priority rules and a --sheet cross-check. SKILL.md rewritten; skeleton Variant P; quality gates and delivery routing updated.
-- Tested on five simulated lens runs with planted traps and independent checkers over two rounds; all five passed with limits (simulated data only). Run `python3 skills/analysis/tests/test_*.py` to reproduce the regression suite.
+- Tested on five simulated lens runs with planted traps and independent checkers over two rounds; all five passed with limits (simulated data only). Run `python3 -m unittest discover -s skills/analysis/tests -p 'test_*.py'` to reproduce the regression suite.
 - PR #7 review fixes: findings must match the Sheet's usable cases, Evidence rows and counts; full choice tallies; markers are never evidence; one source record per case; quotes resolve to their own source; writers print no IDs, resume instead of duplicating, and verify the returned Doc's text.
+- PR #7 second review: evidence must fit the finding's code, group, source and locator; counts-only Sheets cite case + block; quotes match whole words in order and the credited participant; writers never change a file they did not create and print nothing ID-bearing; Doc read-back is positional.
 
 ## 2026-12-07 (night) ,  guide Doc layout: her 9 changes
 

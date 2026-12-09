@@ -49,7 +49,7 @@ Frozen row 1 and columns A-B. Header, in order:
 `Case key | Source data row | Study disposition | Cohort check | Guide or platform version | Start | Completed | <one column per block> | QA flag | QA reason`
 
 - **Case key:** short, unique across the whole Sheet, no spaces, never a name or a platform tester ID. Pattern: group prefix + participant code, e.g. `G1-P01`.
-- **Source data row:** the 1-based record number in the source file after its header, or the session file name for moderated sessions.
+- **Source data row:** the 1-based record number in the source file after its header, or the session file name for moderated sessions. A file name is one record wherever it appears, so the same session never sits on two group tabs; a bare row number is a record within its tab's export.
 - **Block columns:** header `<block ID> · <prompt or task text>`, where the block ID is a letter plus a number (`Q3`, `T2`, `D5`), with an optional letter suffix to split one block into parts (`D1a`, `Q3b`). One question, task or diary entry per column. Export columns that are not questions use `M` IDs (`M1 · Device`, `M2 · Duration (s)`, lane `Session metadata`); a contact or payment column keeps its question ID, or gets an `R` ID (`R1 · Compensation email`), and holds only `[Restricted; not copied]`.
 - **Study disposition:** `Completed non-pilot` | `Unfinished non-pilot` | `Internal pilot • complete` | `Internal pilot • unfinished`.
 - **Cohort check:** whether the person's own answers fit the group they were recruited into, e.g. `Self-report fits: Q4 two or more orders`, `MISMATCH: Q4 none`, `No cohort criteria`.
@@ -98,7 +98,7 @@ Header: `Code | Operational definition | Include / exclude | Evidence and prompt
 - **Base** = cases in that group whose QA flag is not EXCLUDE and whose value is not `Not coded for this group` or `Out of scope / no usable branch`.
 - **Support cell** for a Yes-code: `n of N`, where n counts `Yes` and N is the base, optionally followed by a short note. Use `n/a` when the base is 0.
 - **Choice codes:** end the Include / exclude text with `Values: choice A | choice B | choice C`. Their support cell starts `base N`, for example `base 6: Less effort 3, About the same 2, More effort 1`.
-- **Evidence and prompting** says whether the code rests on spontaneous, prompted or observed evidence.
+- **Evidence and prompting** says whether the code rests on spontaneous, prompted or observed evidence, and names the blocks that elicit it (`Blocks: Q4, T1`). Blocks are required when the Sheet has no Evidence tab: every `Yes` must then point at one of its code's blocks holding that case's answer.
 
 ### Decision audit
 
@@ -111,6 +111,7 @@ One row per research objective or decision the study serves. No blank cells. Con
 Header: `Cohort / source | Question / finding | Result | Applicable base | Type | Source locator | Evidence / interpretation | Limit / counterexample | Supporting case keys | Applicable case keys`
 
 - Leads with the reason behind each group's defining behavior: one row per group for its top reason, then supporting rows.
+- A row whose Result is `n of N` must name a group tab in Cohort / source, and may list only eligible cases of that group, each once.
 - When Result is `n of N`, n equals the number of Supporting case keys and N equals the number of Applicable case keys. Supporting keys are a subset of Applicable keys.
 - When no reason reaches a majority, Result says `Not established` with the top named reason and its count.
 
@@ -120,7 +121,7 @@ Header: `Evidence ID | Case key | Source | Locator | Evidence text | Origin | At
 
 - Evidence ID: `E01`, `E02`, ... unique. The same item can back several codes; list them all in Code or theme. A counterexample is tagged `counter:CODE`; it never backs a `Yes`. A word counts as a code reference only when it is a Codebook code or contains an underscore, so notes such as `contradicts E34` are safe.
 - Origin: `observed` | `spontaneous` | `prompted` | `annotation`. Attribution: `certain` | `probable` | `uncertain`. Claim status: `stated` | `inferred`. Representation: `verbatim` | `normalized_verbatim` | `paraphrase` | `observed_description`.
-- Evidence text in quotation marks means verbatim participant speech. A moderator, observer or platform note is never participant speech: copy it exactly as the source writes it, without quotation marks, with Origin `annotation` (or `observed` for an observation line) and Representation `observed_description`.
+- `n/a`, a blank or a missingness marker is never evidence. Evidence text in quotation marks means verbatim participant speech. A moderator, observer or platform note is never participant speech: copy it exactly as the source writes it, without quotation marks, with Origin `annotation` (or `observed` for an observation line) and Representation `observed_description`.
 - Love / Pain: `Love` | `Pain` | `n/a`. Where it is used: finding number in the Doc, or `n/a`. Source check: how the text was verified against the source.
 
 ## Rules the check enforces

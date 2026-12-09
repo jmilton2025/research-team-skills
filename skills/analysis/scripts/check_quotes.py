@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check that quoted evidence is word for word in its own source file.
 
-  check_quotes.py --sheet SHEET.json [--doc FINDINGS.md] SOURCE [SOURCE ...]
+  check_quotes.py --sheet SHEET.json [--doc FINDINGS.md] SOURCE_FILE [SOURCE_FILE ...]
+
+Sources are the approved source files, listed one by one (folders are refused).
 
 Evidence rows (Representation verbatim or normalized_verbatim) must appear in the source file
 named in their Source column. Every quotation in the findings Doc, in prose or tables and of any
-length, is checked: a quotation followed by its Evidence ID must appear in that Evidence row's
-text and in that row's source file; an unattributed quotation of 4+ words fails; a shorter one
+length, is checked: a quotation followed by its Evidence ID must appear, whole words in order, in that
+Evidence row's text and in that row's source file, and the participant it is credited to must be
+the row's case; a quotation that does not open and close on one line fails; an unattributed quotation of 4+ words fails; a shorter one
 (a label such as "Swap") must appear in at least one source file.
 
 Generated files are never sources: the Doc and Sheet passed in, any .json or .html file, and
@@ -45,8 +48,15 @@ def strip_outer_quotes(text: str) -> str:
 
 
 def found_in(quote: str, text: str) -> bool:
+    """Whole-word match of every ellipsis-separated part, in order ('safe' never matches 'unsafe')."""
     parts = [p.strip(" ,.;") for p in ELLIPSIS.split(normalize(quote)) if p.strip(" ,.;")]
-    return all(part in text for part in parts) if parts else True
+    position = 0
+    for part in parts:
+        match = re.compile(r"(?<!\w)" + re.escape(part) + r"(?!\w)").search(text, position)
+        if not match:
+            return False
+        position = match.end()
+    return True
 
 
 def _is_generated(path: Path, excluded: set[Path]) -> bool:
@@ -62,15 +72,15 @@ def _is_generated(path: Path, excluded: set[Path]) -> bool:
 
 
 def load_sources(paths: Iterable[str], excluded: Iterable[str] = ()) -> dict[str, str]:
-    """{file path: normalized text} for real source files only."""
+    """{file path: normalized text} for the approved source files, listed one by one."""
     skip = {Path(p).resolve() for p in excluded if p}
     sources: dict[str, str] = {}
     for raw in paths:
         path = Path(raw)
-        files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
-        for f in files:
-            if not _is_generated(f, skip):
-                sources[str(f)] = normalize(f.read_text(encoding="utf-8", errors="replace"))
+        if path.is_dir():
+            raise ValueError(f"pass the approved source files one by one, not a folder: {path.name}")
+        if not _is_generated(path, skip):
+            sources[str(path)] = normalize(path.read_text(encoding="utf-8", errors="replace"))
     return sources
 
 
@@ -93,6 +103,7 @@ def evidence_rows(sheet: dict[str, Any]) -> dict[str, dict[str, str]]:
         h = tab["header"]
         for r in tab["rows"]:
             rows[r[h.index("Evidence ID")]] = {
+                "case": r[h.index("Case key")],
                 "text": r[h.index("Evidence text")],
                 "source": r[h.index("Source")],
                 "representation": r[h.index("Representation")],
@@ -100,9 +111,21 @@ def evidence_rows(sheet: dict[str, Any]) -> dict[str, dict[str, str]]:
     return rows
 
 
-def doc_quotes(markdown: str) -> list[tuple[str, str, str | None]]:
-    """(where, quotation, Evidence ID or None) for every quotation in the Doc, tables included."""
-    out: list[tuple[str, str, str | None]] = []
+SPEAKER = re.compile(r"Participant\s+([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)")
+
+
+def unbalanced_lines(markdown: str) -> list[int]:
+    """Line numbers whose quotation marks do not open and close on the same line."""
+    bad = []
+    for n, line in enumerate(markdown.splitlines(), 1):
+        if line.count('"') % 2 or line.count("\u201c") != line.count("\u201d"):
+            bad.append(n)
+    return bad
+
+
+def doc_quotes(markdown: str) -> list[tuple[str, str, str | None, str | None]]:
+    """(where, quotation, Evidence ID or None, named participant or None) for every quotation, tables included."""
+    out: list[tuple[str, str, str | None, str | None]] = []
     for n, line in enumerate(markdown.splitlines(), 1):
         if line.lstrip().startswith("<!--"):
             continue
@@ -116,7 +139,8 @@ def doc_quotes(markdown: str) -> list[tuple[str, str, str | None]]:
             if cell_end != -1:
                 stop = min(stop, cell_end)
             eid = EVIDENCE_ID.search(line, match.end(), stop)
-            out.append((f"Doc line {n}", text, eid.group(1) if eid else None))
+            speaker = SPEAKER.search(line, match.end(), stop)
+            out.append((f"Doc line {n}", text, eid.group(1) if eid else None, speaker.group(1) if speaker else None))
     return out
 
 
@@ -138,13 +162,18 @@ def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str
             missing.append({"where": f"Evidence {eid}", "text": quote, "reason": f"not word for word in {Path(source).name}"})
 
     if doc_path:
-        for where, quote, eid in doc_quotes(Path(doc_path).read_text(encoding="utf-8")):
+        markdown = Path(doc_path).read_text(encoding="utf-8")
+        for n in unbalanced_lines(markdown):
+            missing.append({"where": f"Doc line {n}", "text": "", "reason": "unbalanced quotation mark: open and close each quotation on one line"})
+        for where, quote, eid, speaker in doc_quotes(markdown):
             checked += 1
             if eid:
                 row = evidence.get(eid)
                 source = resolve_source(row["source"], sources) if row else None
                 if row is None:
                     missing.append({"where": where, "text": quote, "reason": f"{eid} is not on the Evidence tab"})
+                elif speaker and speaker != row["case"]:
+                    missing.append({"where": where, "text": quote, "reason": f"{eid} is {row['case']}'s quote, not {speaker}'s"})
                 elif not found_in(quote, normalize(strip_outer_quotes(row["text"]))):
                     missing.append({"where": where, "text": quote, "reason": f"not in Evidence {eid}'s text"})
                 elif source is None or not found_in(quote, sources[source]):
@@ -162,7 +191,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--doc")
     parser.add_argument("sources", nargs="+")
     args = parser.parse_args(argv)
-    result = run(args.sheet, args.doc, args.sources)
+    try:
+        result = run(args.sheet, args.doc, args.sources)
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "errors": [str(exc)]}))
+        return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1
 

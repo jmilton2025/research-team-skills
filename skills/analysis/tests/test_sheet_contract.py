@@ -260,6 +260,48 @@ class EnforcementTests(unittest.TestCase):
         tab(packet, "group")["rows"][1][1] = "session-P01.txt"
         self.assertError(packet, "Source data row session-P01.txt is used by more than one case")
 
+    def test_choice_row_order_does_not_matter(self) -> None:
+        packet = load()
+        rows = tab(packet, "codebook")["rows"]
+        rows.insert(0, rows.pop(2))
+        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+
+    def test_duplicate_row_after_choice_code_fails(self) -> None:
+        packet = load()
+        rows = tab(packet, "codebook")["rows"]
+        rows.append(list(rows[0][:5]) + ["99 of 99", "dup"])
+        self.assertError(packet, "duplicate code")
+
+    def test_same_session_on_two_group_tabs_fails(self) -> None:
+        packet = load()
+        copy_tab = copy.deepcopy(tab(packet, "group"))
+        copy_tab["name"] = "Sessions B"
+        for row in copy_tab["rows"]:
+            row[0] = row[0].replace("S-", "B-")
+        packet["tabs"].insert(2, copy_tab)
+        self.assertError(packet, "Source data row session-P01.txt is used by more than one case")
+
+    def test_na_evidence_text_is_not_evidence(self) -> None:
+        packet = load()
+        next(r for r in tab(packet, "evidence")["rows"] if r[0] == "E04")[4] = "n/a"
+        self.assertError(packet, "is not evidence")
+        self.assertError(packet, "Yes without evidence")
+
+    def test_counts_only_yes_must_point_at_the_codes_block(self) -> None:
+        packet = self._unmoderated_without_evidence()
+        cc = tab(packet, "case_coding")
+        cc["rows"][0][col(cc, "Evidence locator")] = "Q1"
+        cc["rows"][1][col(cc, "Evidence locator")] = "Q1"
+        self.assertError(packet, "in one of SWAP_FOUND_UNAIDED's blocks")
+
+    def test_counts_only_codes_must_declare_blocks(self) -> None:
+        packet = self._unmoderated_without_evidence()
+        cc = tab(packet, "case_coding")
+        cc["rows"][0][col(cc, "Evidence locator")] = "T1"
+        cc["rows"][1][col(cc, "Evidence locator")] = "Q1"
+        next(r for r in tab(packet, "codebook")["rows"] if r[0] == "SWAP_FOUND_UNAIDED")[3] = "Observed"
+        self.assertError(packet, "must declare the code's Blocks")
+
     def test_contradiction_and_locator_columns_required(self) -> None:
         packet = load()
         cc = tab(packet, "case_coding")
@@ -315,6 +357,13 @@ class ConditionalTabTests(unittest.TestCase):
         self.assertError(packet, "listed twice")
         row[2], row[8], row[9] = "1 of 1", "S-P03", "S-P03"
         self.assertError(packet, "not an eligible case")
+
+    def test_cohort_count_needs_a_recognized_cohort(self) -> None:
+        packet = load()
+        packet["groups_by_past_behavior"] = True
+        self._insert_cohort(packet)
+        tab(packet, "cohort_why")["rows"][0][0] = "Everyone"
+        self.assertError(packet, "needs a recognized cohort")
 
     def test_evidence_tab_required_except_unmoderated(self) -> None:
         packet = load()

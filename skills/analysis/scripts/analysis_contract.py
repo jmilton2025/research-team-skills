@@ -746,23 +746,55 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                     f"priority_actions[{index}] rests on a group with fewer than 5 usable cases on the Sheet; write it as a validation question instead"
                 )
 
-    containers = [("context_items", c) for c in _list(packet.get("context_items"))] + [("findings", f) for f in _list(packet.get("findings"))]
-    for kind, container in containers:
-        if not isinstance(container, Mapping):
-            continue
-        for item in _list(container.get("evidence")):
-            if not isinstance(item, Mapping) or not _is_nonempty_text(item.get("id")):
-                continue
-            eid, row = item["id"], facts["evidence"].get(item["id"])
-            path = f"{kind} {container.get('id', '?')}"
-            if row is None:
-                if facts["evidence"]:
-                    errors.append(f"{path}: evidence {eid} is not on the Sheet's Evidence tab")
-                continue
-            if item.get("participant_id") != row["case"]:
-                errors.append(f"{path}: {eid} belongs to {row['case']} on the Sheet, not {item.get('participant_id')}")
-            if _norm_text(item.get("evidence_text")) != _norm_text(row["text"]):
-                errors.append(f"{path}: {eid} text differs from the Sheet's Evidence row")
+    def check_item(path: str, item: Mapping[str, Any], codes: list[str], group: str | None) -> None:
+        eid = item.get("id")
+        if not facts["evidence"]:
+            # Counts-only Sheet: a finding cites a selection, by case and block, never an Evidence ID.
+            if re.fullmatch(r"E\d{2,}", str(eid)):
+                errors.append(f"{path}: the Sheet has no Evidence tab, so {eid} cannot be cited; cite a selection by case and block")
+                return
+            case, locator = item.get("participant_id"), str(item.get("source_locator", ""))
+            if case not in facts["blocks"]:
+                errors.append(f"{path}: {case} is not a case on the Sheet")
+                return
+            allowed = [b for c in codes for b in facts["declared_blocks"].get(c, [])] if codes else list(facts["blocks"][case])
+            hits = [b for b in re.findall(r"\b([A-Z]\d+[a-z]?)\b", locator) if b in facts["blocks"][case]]
+            if not hits:
+                errors.append(f"{path}: {eid} names no block of {case} in source_locator")
+                return
+            block = hits[0]
+            if codes and block not in allowed:
+                errors.append(f"{path}: block {block} is not one of {codes[0]}'s blocks ({', '.join(allowed)})")
+            cell = facts["blocks"][case][block]
+            if not cell or cell in {"[Not applicable on this route]", "[Not asked]", "[No response]", "[Not reached or unknown]", "[Restricted; not copied]"}:
+                errors.append(f"{path}: {case}'s {block} cell holds no answer")
+            elif _norm_text(item.get("evidence_text")) not in _norm_text(cell):
+                errors.append(f"{path}: the cited text is not in {case}'s {block} cell")
+            if group and facts["case_group"].get(case) != group:
+                errors.append(f"{path}: {case} is in {facts['case_group'].get(case)}, not {group}")
+            return
+        row = facts["evidence"].get(eid)
+        if row is None:
+            errors.append(f"{path}: evidence {eid} is not on the Sheet's Evidence tab")
+            return
+        if item.get("participant_id") != row["case"]:
+            errors.append(f"{path}: {eid} belongs to {row['case']} on the Sheet, not {item.get('participant_id')}")
+        if _norm_text(item.get("evidence_text")) != _norm_text(row["text"]):
+            errors.append(f"{path}: {eid} text differs from the Sheet's Evidence row")
+        if _norm_text(item.get("source")) != _norm_text(row["source"]):
+            errors.append(f"{path}: {eid} source differs from the Sheet's Evidence row")
+        if _norm_text(item.get("source_locator")) != _norm_text(row["locator"]):
+            errors.append(f"{path}: {eid} locator differs from the Sheet's Evidence row")
+        if codes and not set(codes) & row["codes"]:
+            errors.append(f"{path}: {eid} is not tagged with {codes[0]} on the Sheet's Evidence tab")
+        if group and facts["case_group"].get(row["case"]) != group:
+            errors.append(f"{path}: {eid} comes from {facts['case_group'].get(row['case'])}, not {group}")
+
+    for container in _list(packet.get("context_items")):
+        if isinstance(container, Mapping):
+            for item in _list(container.get("evidence")):
+                if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
+                    check_item(f"context_items {container.get('id', '?')}", item, [], None)
 
     count = re.compile(r"^(\d+) of (\d+)")
     for index, finding in enumerate(_list(packet.get("findings"))):
@@ -786,6 +818,9 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                 continue
         else:
             group = groups[0] if groups else None
+        for item in _list(finding.get("evidence")):
+            if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
+                check_item(path, item, codes, group)
         support = finding.get("support")
         match = count.match(support) if _is_nonempty_text(support) else None
         if not match:

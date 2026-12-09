@@ -142,7 +142,7 @@
       "id": "F3",
       "label": "Signal — effort",
       "title": "One participant found the task easier than expected.",
-      "analysis": "Participant S-P01 said they did not have to search; S-P02 rated effort the same as expected.",
+      "analysis": "Asked what stood out, Participant S-P01 said they did not have to search; S-P02 rated effort the same as expected.",
       "support": "1 of 2 participants",
       "codes": [
         "EFFORT_VS_EXPECTED"
@@ -155,7 +155,7 @@
           "participant_id": "S-P01",
           "source": "session-P01.txt",
           "source_locator": "00:19:58",
-          "evidence_origin": "spontaneous",
+          "evidence_origin": "prompted",
           "evidence_kind": "self_report",
           "attribution_certainty": "certain",
           "claim_status": "stated",
