@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 import re
@@ -764,6 +765,188 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet["findings"][2]["choice"] = "Harder"
         packet["findings"][2]["support"] = "0 of 2 participants"
         self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def _validate_cli(self, packet: dict, sheet: dict) -> tuple[int, dict]:
+        with tempfile.TemporaryDirectory() as directory:
+            fp, sp = Path(directory) / "findings.json", Path(directory) / "sheet.json"
+            fp.write_text(json.dumps(packet), encoding="utf-8")
+            sp.write_text(json.dumps(sheet), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(SCRIPT_DIR / "analysis_contract.py"),
+                                     "validate", str(fp), "--sheet", str(sp)], capture_output=True, text=True)
+        self.assertEqual("", result.stderr)
+        return result.returncode, json.loads(result.stdout)
+
+    def test_zero_of_positive_base_passes_full_validate_with_sheet(self) -> None:
+        for pair in (_pair, self._counts_only_pair):
+            with self.subTest(route=pair.__name__):
+                packet, sheet = pair()
+                finding = packet["findings"][2]
+                finding.update(choice="Harder", support="0 of 2 participants",
+                               title="0 of 2 participants rated the task harder than expected.")
+                # E03 (or its selection) is from an eligible case that chose Easier.
+                code, report = self._validate_cli(packet, sheet)
+                self.assertEqual(code, 0, report)
+                self.assertTrue(report["ok"])
+
+    def test_cli_with_sheet_reports_malformed_roster_as_json(self) -> None:
+        for pair in (_pair, self._counts_only_pair):
+            with self.subTest(route=pair.__name__):
+                packet, sheet = pair()
+                packet["method"]["participant_ids"] = ["S-P01", ["S-P02"]]
+                packet["findings"][1]["evidence"][0]["participant_id"] = ["S-P02"]
+                code, report = self._validate_cli(packet, sheet)
+                self.assertEqual(code, 1, report)
+                self.assertFalse(report["ok"])
+                self.assertTrue(any("participant_ids" in e for e in report["sheet_crosscheck"]))
+
+    def test_single_group_cannot_be_relabelled(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["group"] = "Different cohort"
+        self.assertCross(packet, sheet, "findings[0].group")
+
+    def test_counts_only_evidence_must_include_answer_not_just_structure(self) -> None:
+        for index, text in ((0, "Outcome"), (0, "Observed:"), (2, "E03"), (2, "(E03)")):
+            with self.subTest(text=text):
+                packet, sheet = self._counts_only_pair()
+                packet["findings"][index]["evidence"][0]["evidence_text"] = text
+                self.assertCross(packet, sheet, "cited text")
+
+    def test_zero_of_zero_is_not_a_pilot_finding(self) -> None:
+        packet, _ = _pair()
+        packet["findings"][2]["support"] = "0 of 0 participants"
+        self.assertFalse(analysis_contract.validate_packet(packet).ok)
+
+    def test_simulated_sheet_cannot_back_an_unlabelled_real_study(self) -> None:
+        packet, sheet = _pair()
+        packet.update(title="Swap findings", test_artifact=False, status_labels=[],
+                      links=[{"label": "Sheet", "url": "https://example.org/sheet"}])
+        packet["method"]["input_provenance"] = "authorized_real_data"
+        del packet["test_artifact_warning"]
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+        self.assertCross(packet, sheet, "SIMULATED DATA")
+
+    def test_evidence_labels_match_sheet_for_findings_and_context(self) -> None:
+        for field, wrong in (("evidence_origin", "observed"), ("text_representation", "paraphrase"),
+                             ("attribution_certainty", "uncertain"), ("claim_status", "inferred")):
+            for location in ("findings", "context_items"):
+                with self.subTest(field=field, location=location):
+                    packet, sheet = _pair()
+                    finding = packet["findings"][1]
+                    finding["evidence"][0][field] = wrong  # Change one valid label; keep E04 and its text intact.
+                    if location == "context_items":
+                        packet["findings"].pop(1)
+                        packet[location] = [{"id": "C1", "label": "Context — trust", "claim": finding["analysis"],
+                                             "evidence": finding["evidence"], "confidence": finding["confidence"]}]
+                    self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+                    self.assertCross(packet, sheet, f"E04 {field} differs")
+
+    def test_excluded_case_is_not_support_on_either_route(self) -> None:
+        for pair in (_pair, self._counts_only_pair):
+            with self.subTest(route=pair.__name__):
+                packet, sheet = pair()
+                tabs = {t["role"]: t for t in sheet["tabs"]}
+                # Duplicate an answered/coded case, but keep the copy out of every base.
+                group, coding = (tabs[role]["rows"][0][:] for role in ("group", "case_coding"))
+                group[0] = coding[0] = "S-P04"
+                group[1] = coding[2] = "session-P04.txt"
+                group[-2:] = coding[-2:] = ["EXCLUDE", "Ineligible session"]
+                tabs["group"]["rows"].append(group)
+                tabs["case_coding"]["rows"].append(coding)
+                finding = packet["findings"][0]
+                item = dict(finding["evidence"][0], participant_id="S-P04")
+                if "evidence" in tabs:
+                    row = tabs["evidence"]["rows"][0][:]
+                    row[:3] = ["E05", "S-P04", "session-P04.txt"]
+                    tabs["evidence"]["rows"].append(row)
+                    coding[tabs["case_coding"]["header"].index("Evidence locator")] = "E05"
+                    item.update(id="E05", source="session-P04.txt")
+                else:
+                    item["id"] = "SEL-S-P04-T1"
+                finding["evidence"] = [item]
+                self.assertCross(packet, sheet, "none of the cited evidence supports SWAP_FOUND_UNAIDED")
+
+    def test_zero_support_needs_an_in_base_counterexample_for_the_primary_code(self) -> None:
+        packet, sheet = _pair()
+        finding = packet["findings"][2]
+        finding.update(choice="Harder", support="0 of 2 participants",
+                       codes=["EFFORT_VS_EXPECTED", "SWAP_FOUND_UNAIDED"],
+                       evidence=packet["findings"][0]["evidence"])
+        self.assertCross(packet, sheet, "counterexample")
+
+    def test_explicit_support_in_finding_prose_is_not_a_second_source_of_counts(self) -> None:
+        for field, text in (("title", "Swap was found in 2 of 2 usable sessions."),
+                            ("analysis", "Only 1/3 participants found Swap."),
+                            ("label", "Signal — 2 of 2 participants found Swap"),
+                            ("analysis", "Support: 2 of 2."),
+                            ("title", "2 of 2 found the control without help."),
+                            ("headline", "Two of the two participants found Swap.")):
+            with self.subTest(field=field):
+                packet, sheet = _pair()
+                packet["findings"][0][field] = text
+                self.assertCross(packet, sheet, f"findings[0].{field}")
+
+    def test_task_and_diary_counts_are_not_participant_support(self) -> None:
+        packet, sheet = _pair()
+        packet["findings"][0]["analysis"] = (
+            "In 1 of 2 sessions the control was found; 2 of 3 tasks and 3/4 diary entries were completed. "
+            "This happened on task 2 of 3, on day 3 of 4. They reviewed 2 of 3 selected diary entries. "
+            "2 of 3 selected tasks were complete.")
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def _mixed_group_pair(self) -> tuple[dict, dict]:
+        packet, sheet = self._counts_only_pair()
+        tabs = {t["role"]: t for t in sheet["tabs"]}
+        large = dict(tabs["group"], name="Repeat", rows=[])
+        sheet["tabs"].insert(sheet["tabs"].index(tabs["group"]) + 1, large)
+        for i in range(1, 6):
+            case, source = f"R-P0{i}", f"repeat-P0{i}.txt"
+            large["rows"].append([case, source, *tabs["group"]["rows"][0][2:]])
+            tabs["case_coding"]["rows"].append([case, "Repeat", source, *tabs["case_coding"]["rows"][0][3:]])
+            packet["method"]["participant_ids"].append(case)
+        tabs["start_here"]["rows"].append(["Repeat source", "Additional simulated sessions"])
+        qm = tabs["question_map"]["rows"]
+        qm.extend([["Repeat", *r[1:]] for r in qm])
+        tabs["codebook"]["header"].insert(-1, "Repeat support and base")
+        for row, support in zip(tabs["codebook"]["rows"], ["5 of 5", "0 of 5", "base 5: Easier 5"]):
+            row.insert(-1, support)
+        packet["mode"] = "multi_session"  # Deliberately omit the optional group_usable_n.
+        small = packet["findings"][0]
+        small["group"] = "Sessions"
+        big = copy.deepcopy(small)
+        big.update(id="F4", group="Repeat", label="Finding — repeat users", title="All found the control",
+                   analysis="100% found the control.", support="5 of 5 participants")
+        big["evidence"][0].update(id="SEL-R-P01-T1", participant_id="R-P01", source="Repeat")
+        packet["findings"] = [small, big]
+        return packet, sheet
+
+    def test_mixed_group_packet_accepts_pilot_signal_and_larger_group_language(self) -> None:
+        packet, sheet = self._mixed_group_pair()
+        self.assertEqual([], analysis_contract.validate_packet(packet).errors)
+        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+
+    def test_large_group_does_not_gain_the_pilot_label(self) -> None:
+        packet, sheet = self._mixed_group_pair()
+        packet["findings"][1]["label"] = "Signal — repeat users"
+        self.assertCross(packet, sheet, "findings[1].label")
+
+    def test_packet_only_uses_small_group_limits_when_sizes_are_declared(self) -> None:
+        packet, _ = self._mixed_group_pair()
+        packet["method"]["group_usable_n"] = {"Sessions": 2, "Repeat": 5}
+        packet["findings"][0]["analysis"] = "50% found Swap."
+        self.assertTrue(any("findings[0]" in e and "percentage" in e
+                            for e in analysis_contract.validate_packet(packet).errors))
+
+    def test_multi_session_small_group_findings_obey_pilot_limits_from_the_sheet(self) -> None:
+        for changes, fragment in (({"title": "50% found Swap"}, "percentage"),
+                                  ({"analysis": "This theme is saturated."}, "theme"),
+                                  ({"recommendation": "Ship it"}, "recommendation"),
+                                  ({"next_research_step": {"kind": "product_action"}}, "validation_hypothesis"),
+                                  ({"confidence": _pilot_confidence("high")}, "cannot be high"),
+                                  ({"support": "1 of 2 tasks"}, "n of N participants")):
+            with self.subTest(fragment=fragment):
+                packet, sheet = self._mixed_group_pair()
+                packet["findings"][0].update(changes)
+                self.assertCross(packet, sheet, fragment)
 
     def test_counts_only_prefixed_na_is_not_an_answer(self) -> None:
         packet, sheet = self._counts_only_pair()

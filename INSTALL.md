@@ -1,62 +1,65 @@
 # Install the Research Team Skills
 
-These skills work inside Claude Code. Install them by symlinking into `~/.claude/skills/` so they're discovered automatically.
+## Install from GitHub
 
-## Quick Install (recommended)
-
-```bash
-# 1. Clone this repo somewhere you'll keep it
-git clone https://github.com/jmilton2025/research-team-skills.git ~/research-team-skills
-
-# 2. Symlink each skill into ~/.claude/skills/
-cd ~/research-team-skills
-./install.sh
-```
-
-## Manual Install
+Keep the checkout somewhere permanent: Claude Code reads the skills through links, not copies. You need Git, Bash and Python **3.9 or later**. The `/analysis` scripts and install smoke use only the Python standard library; there is no `pip install` step.
 
 ```bash
-# From the cloned repo directory:
-for skill in research-plan mod-guide analysis report two-reviewer-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
-  ln -sf "$(pwd)/skills/$skill" "$HOME/.claude/skills/$skill"
-done
+git clone https://github.com/jmilton2025/research-team-skills.git "$HOME/research-team-skills" &&
+  cd "$HOME/research-team-skills" &&
+  python3 -B tests/test_analysis_install.py -v &&
+  ./install.sh
 ```
 
-## Requirements
+The smoke test uses a disposable home; only `./install.sh` installs into your account. For a pre-merge review, add `--branch BRANCH_NAME` to `git clone`, using the branch your teammate shared. If the smoke test is absent, check the revision before installing. For a downloaded or manually placed checkout, run `bash ./install.sh` from its root. **Use the same installer; don't copy `SKILL.md` or create links with `ln -sf`.** The scripts, references and fixtures must stay together.
 
-- Claude Code.
-- Python 3.9 or later. On a Mac, `/usr/bin/python3` works once Apple's Command Line Tools are installed (`xcode-select --install`). The skills' scripts use only the standard library.
-- For skills that deliver a Google Doc (such as `/research-plan` and `/mod-guide`): a Google Docs integration that can create, batch-update, and export a Doc. The easiest route is **Gohan**, the company setup tool that provides `gws`: install it and sign in before your first run. `/research-plan`, `/mod-guide` and `/usertesting-script` check for it at the start and tell you how to fix it if it's missing.
-- **Glean signed in** in Claude Code, so the skills can read a PRD or plan you link to: type `/mcp`, pick Glean, choose **Authenticate**. You can also paste the PRD text instead.
+Open a new Claude Code session and type `/`. Look for `/analysis`, `/research-plan`, `/mod-guide`, `/report`, `/two-reviewer-agent-check`, `/usertesting-plan`, `/usertesting-script`, `/usertesting-html` and `/usertesting-orchestrator`.
 
-The interactive `/research-plan` review is included in the skill directory (`assets/section-review.html` and `scripts/review_page.py`). Keep the whole directory when installing; copying `SKILL.md` alone is not a complete install. A local browser is enough. No separate HTML skill, browser extension, or server is required.
+### What the installer changes
 
-## Verify
+- Installs those nine directory links under `~/.claude/skills/`. Correct links are left alone. It does not sign in, edit Claude settings, or remove unrelated skills. If `~/.claude/skills` itself links to this checkout’s skills directory, nothing needs changing; if it links elsewhere, installation stops rather than modifying that collection.
+- If a name is occupied by a personal directory, file, or different link (even a broken one), the installer moves **that entry**, not the link's target, to a fresh `~/.claude/skill-backups/<skill>.<unique-id>/<skill>` and prints the path. A later install cannot overwrite or nest into an earlier backup. Older `*.bak` entries are left alone.
 
-Open Claude Code and type `/` — you should see `/research-plan`, `/mod-guide`, `/analysis`, `/report`, `/two-reviewer-agent-check`, and the 4 `/usertesting-*` skills in the skill list.
+## Before the first live `/analysis` run
 
-## Updating
+| Need | Set up or confirm |
+| --- | --- |
+| **Google account** | Install Gohan, connect to the company VPN and run `gws auth login` **in your own Terminal**, outside the Claude Code sandbox. Use your own approved research account. `gws` must be on `PATH` or at `~/.config/gohan/bin/gws`. Keep credentials in the normal per-user setup/keychain, never in the clone, fixtures, or CI. |
+| **Sheets, Docs and Drive** | The default delivery is **one coded Google Sheet first**, then **one findings Google Doc** linked to that Sheet. The signed-in account needs Sheets and Docs create/update/read-back capabilities, and Drive access to find, create and verify files in the **same confirmed project folder**. An approved Sheets/Docs connector can perform creation in place of the bundled `gws` writers. |
+| **Approval and placement** | Confirm authorization, permitted reuse and deidentification **before** opening study data. Confirm the exact destination and intended audience; do not infer a folder, expand sharing or put a test in a live project by default. Native creation waits for researcher approval and final QA; return links only after read-back. See [delivery rules and offline fallbacks](skills/analysis/references/delivery-routing.md). |
 
-After `git pull`, run `./install.sh` again so new or renamed skills get linked. The November 2026 update renamed `/multi-agent-check` to `/two-reviewer-agent-check`; if `ls -l ~/.claude/skills/multi-agent-check` shows a link into this repo, it now points nowhere and can be removed with `rm ~/.claude/skills/multi-agent-check` (that removes only the link, not any files). A `multi-agent-check` folder that is not a link is a personal skill; leave it alone.
-
-## Uninstall
+For a **live, metadata-only** connection check, run this from your Terminal (not as part of installation or the smoke test):
 
 ```bash
-for skill in research-plan mod-guide analysis report two-reviewer-agent-check usertesting-plan usertesting-script usertesting-html usertesting-orchestrator; do
-  rm "$HOME/.claude/skills/$skill"
-done
+python3 "$HOME/.claude/skills/analysis/scripts/check_connections.py"
 ```
 
-## Update
+The banner checks Gohan/`gws` and the signed-in Drive identity. A green banner does **not** prove write access to a particular folder or successful Sheet/Doc delivery. A sandbox/keychain block is not a sign-out; run the check outside the sandbox before changing authentication.
+
+## Verify offline, from any directory
 
 ```bash
-cd ~/research-team-skills && git pull
+python3 -B "$HOME/research-team-skills/tests/test_analysis_install.py" -v
 ```
 
-Symlinks stay valid — the latest skill version is picked up automatically.
+Use your clone's path if different. The smoke installs twice in a disposable `HOME`, checks the nine skill links and `/analysis` reference paths, and runs the installed CLIs from a separate study directory. It recomputes Codebook support from the bundled simulated fixture, validates the Sheet packet, accepts matching findings and rejects a mismatch. No Claude session, VPN, Google authentication or live files are needed. To run a helper yourself from a study directory, use its installed path, e.g. `python3 "$HOME/.claude/skills/analysis/scripts/sheet_contract.py" --help`.
 
-Update only between runs, never while a `/research-plan` run is in progress. The run's manifest records a fingerprint of the skill's layout files, and the later build steps stop with “Skill files changed since this manifest was generated” if they change mid-run. If that happens, rerun the manifest step, as the message says.
+## Other team skills
 
-## Need the self-serve DIY skills instead?
+Skills that deliver a Google Doc, including `/research-plan` and `/mod-guide`, need Docs create, batch-update and export access. `/research-plan`, `/mod-guide` and `/usertesting-script` check for `gws` at the start. To read a linked PRD or plan through Glean, authenticate Glean from `/mcp` in Claude Code; alternatively, paste authorized text. Glean is not needed for the offline smoke. The `/research-plan` interactive review page ships in the skill and needs only a local browser.
 
-If you're a designer, PM, or content lead who just needs a fast tactical read without a researcher — see the companion [diy-research-skills](https://github.com/jmilton2025/diy-research-skills) repo instead.
+## Update or uninstall
+
+Update **between** runs. From the checkout, run `git pull --ff-only`, then rerun the smoke and `./install.sh`. Existing links pick up changed files immediately; rerunning the installer links any newly listed skills. If a `/research-plan` manifest reports that layout files changed mid-run, regenerate the manifest. If you still have the older `/multi-agent-check` name, remove it only after checking that it is an obsolete link into this checkout, not a personal skill.
+
+To remove one team link, run this **from the checkout root** (change `skill` for another command). The guard leaves personal files, directories and links to other checkouts alone:
+
+```bash
+skill=analysis
+dst="$HOME/.claude/skills/$skill"
+if [ -L "$dst" ] && [ "$dst" -ef "$PWD/skills/$skill" ]; then unlink "$dst"; fi
+```
+
+To restore a personal version, select the specific saved entry printed by the installer and move it back to its original name **only after that name is free**, including of dangling links. A relative symlink regains its original meaning there. No backups are restored or deleted automatically.
+
+For the self-serve DIY skills, see [diy-research-skills](https://github.com/jmilton2025/diy-research-skills).

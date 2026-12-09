@@ -78,7 +78,7 @@ class FakeDrive:
     def __call__(self, *args, params=None, body=None):
         if args[:3] == ("drive", "files", "list"):
             return {"files": [{"id": f["id"], "appProperties": dict(f.get("appProperties") or {})}
-                              for f in self.files if f["id"] not in self.hidden], "incompleteSearch": self.incomplete}
+                              for f in self.files if f["id"] not in self.hidden and not f.get("trashed")], "incompleteSearch": self.incomplete}
         if args[:3] == ("drive", "files", "get"):
             found = next((f for f in self.files if f["id"] == params["fileId"]), None)
             if found is None:
@@ -204,9 +204,9 @@ class WriterSafetyTests(unittest.TestCase):
         self.assertEqual(outcome["stage"], "receipt_changed")
         self.assertEqual((self.fake.creates, self.fake.batches), (1, 1))
 
-    def test_deleted_pending_file_is_set_aside(self) -> None:
+    def test_confirmed_trashed_pending_file_is_set_aside(self) -> None:
         first = self._fail_first_batch()
-        self.fake.files = []
+        self.fake.files[0]["trashed"] = True
         outcome = builder.create(FIXTURE, "folder", self.links)
         self.assertTrue(outcome["ok"])
         self.assertFalse(outcome["resumed"])
@@ -231,7 +231,7 @@ class WriterSafetyTests(unittest.TestCase):
         builder.save_links = broken
         with self.assertRaises(OSError):
             builder.create(FIXTURE, "folder", self.links)
-        self.assertEqual([r["status"] for r in builder._ledger(self.links)], [builder.PENDING])
+        self.assertEqual([r["status"] for r in builder._ledger(self.links)], ["verified"])
         builder.save_links = self._save
         outcome = builder.create(FIXTURE, "folder", self.links)
         self.assertTrue(outcome["ok"] and outcome["resumed"])
@@ -690,13 +690,213 @@ class QuoteCheckTests(unittest.TestCase):
         result = self._run_with(self.SOURCES, doc=doc)
         self.assertTrue(result["ok"], result)
 
-    def test_quoted_selection_is_checked_against_the_case_cell(self) -> None:
-        good = self._run_with(self.SOURCES, doc='Participant S-P02, Q1: answered "unsure a swap is safe for allergies"\n')
-        self.assertTrue(good["ok"], good)
-        wrong_case = self._run_with(self.SOURCES, doc='Participant S-P01, Q1: answered "unsure a swap is safe for allergies"\n')
-        self.assertTrue(any("S-P01's Q1 cell" in m["reason"] for m in wrong_case["missing"]), wrong_case)
-        no_block = self._run_with(self.SOURCES, doc='Participant S-P02, Q9: answered "unsure a swap is safe for allergies"\n')
-        self.assertTrue(any("Q9" in m["reason"] for m in no_block["missing"]), no_block)
+    Q02 = "Is this one actually safe if you have a nut allergy?"
+
+    def test_note_or_lowercase_role_ends_the_participant_turn(self) -> None:
+        for label in ("Moderator note:", "moderator:", "interviewer:", "[Moderator note]",
+                      "[Moderator note:", "[00:16:40] moderator notes:", "P02 (moderator):"):
+            with self.subTest(label=label):
+                line = f"{label} {self.Q02}" + ("]" if label == "[Moderator note:" else "")
+                result = self._run_with({**self.SOURCES, "session-P02.txt": f"P02: Not sure.\n{line}\n"})
+                self.assertEqual([m["where"] for m in result["missing"]], ["Evidence E04"], result)
+
+    def test_explicit_participant_turn_restores_ownership_after_note(self) -> None:
+        transcript = f"P02: Hello.\nModerator note: distracted\nrespondent: {self.Q02}\n"
+        result = self._run_with({**self.SOURCES, "session-P02.txt": transcript})
+        self.assertTrue(result["ok"], result)
+
+    def test_inline_bracketed_moderator_note_is_not_speech(self) -> None:
+        result = self._run_with({**self.SOURCES, "session-P02.txt": f"P02: Not sure. [Moderator note: {self.Q02}]\n"})
+        self.assertFalse(result["ok"], result)
+
+        result = self._run_with({**self.SOURCES, "session-P02.txt": f"P02: Wait. [Moderator note: pause] {self.Q02}\n"})
+        self.assertTrue(result["ok"], result)
+
+    def test_rerun_reads_current_speaker_in_same_source_file(self) -> None:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self._sources(Path(tmp))
+            sheet, files = self._sheet(Path(tmp)), self._files(src)
+            self.assertTrue(check_quotes.run(sheet, None, files)["ok"])
+            (src / "session-P02.txt").write_text(f"Moderator: {self.Q02}\n", encoding="utf-8")
+            result = check_quotes.run(sheet, None, files)
+            self.assertFalse(result["ok"], result)
+
+    @staticmethod
+    def _sheet_for_e04(source: str) -> dict:
+        sheet = json.loads(json.dumps(FIXTURE))
+        evidence = next(t for t in sheet["tabs"] if t["role"] == "evidence")
+        next(r for r in evidence["rows"] if r[0] == "E04")[2] = source
+        return sheet
+
+    def test_numeric_record_and_explicit_case_id_must_agree(self) -> None:
+        sheet = self._sheet_for_e04("export.tsv")
+        group = next(t for t in sheet["tabs"] if t["role"] == "group")
+        group["rows"][1][1] = "1"
+        for header, owner, mention, ok in (
+            ("Participant ID", "P02", "P03", True), ("Case key", "S-P02", "P03", True),
+            ("Tester ID", "T-9402", "P03", True), ("Participant ID", "recruit-879", "P03", True),
+            ("Participant ID", "P03", "S-P02", False), ("Case key", "G2-P02", "P02", False),
+            ("\ufeffParticipant ID", "P03", "P02", False), ("ParticipantID", "P03", "P02", False),
+            ("Session ID", "P03", "P02", False), ("Participant", "Participant P03", "P02", False),
+        ):
+            with self.subTest(header=header, owner=owner):
+                tsv = f"{header}\tMentioned peer\tAnswer\n{owner}\t{mention}\t{self.Q02}\n"
+                result = self._run_with({"session-P01.txt": self.P01, "export.tsv": tsv}, sheet=sheet)
+                self.assertEqual(result["ok"], ok, result)
+                if not ok:
+                    self.assertIn(owner.split()[-1], result["missing"][0]["reason"])
+
+    def test_answer_cell_cannot_establish_record_ownership(self) -> None:
+        sheet = self._sheet_for_e04("export.csv")
+        csv = f"Participant,Favorite speaker,Answer\nP03,S-P02,{self.Q02}\n"
+        result = self._run_with({"session-P01.txt": self.P01, "export.csv": csv}, sheet=sheet)
+        self.assertFalse(result["ok"], result)
+        self.assertIn("P03", result["missing"][0]["reason"])
+
+    def test_generic_turn_file_must_not_name_a_different_full_case(self) -> None:
+        for stem, ok in (("G2-P02", False), ("session-G2-P02", False), ("G2-P02-transcript", False),
+                         ("S-P02", True), ("session-S-P02", True), ("interview_P02", True), ("P02-notes", True),
+                         ("diary-P02", True), ("notes-P02", True)):
+            with self.subTest(stem=stem):
+                name = stem + ".txt"
+                sheet = self._sheet_for_e04(name)
+                result = self._run_with({"session-P01.txt": self.P01, name: f"Participant: {self.Q02}\n"}, sheet=sheet)
+                self.assertEqual(result["ok"], ok, result)
+
+    def test_short_speaker_label_does_not_override_contradictory_full_filename(self) -> None:
+        sheet = self._sheet_for_e04("G2-P02.txt")
+        files = {"session-P01.txt": self.P01, "G2-P02.txt": f"P02: {self.Q02}\n"}
+        result = self._run_with(files, sheet=sheet)
+        self.assertFalse(result["ok"], result)
+
+    def test_csv_platform_or_observation_is_never_participant_speech(self) -> None:
+        sheet = self._sheet_for_e04("export.csv")
+        for column in ("Platform result", "Observation", "Observer notes", "Observed behavior", "platform_result"):
+            with self.subTest(column=column):
+                csv = f"Case key,Q1 verbal,{column}\nS-P02,Nothing else,{self.Q02}\n"
+                result = self._run_with({"session-P01.txt": self.P01, "export.csv": csv}, sheet=sheet)
+                self.assertFalse(result["ok"], result)
+                self.assertIn(column, result["missing"][0]["reason"])
+
+    def test_stem_fallback_only_when_source_reference_omits_extension(self) -> None:
+        for reference, ok in (("session-P02", True), ("session-P02.vtt", False)):
+            with self.subTest(reference=reference):
+                sheet = self._sheet_for_e04(reference)
+                result = self._run_with(self.SOURCES, sheet=sheet)
+                self.assertEqual(result["ok"], ok, result)
+                if not ok:
+                    self.assertIn(reference, result["missing"][0]["reason"])
+
+    def test_comments_hide_only_the_comment_not_visible_quotes(self) -> None:
+        hidden = '<!-- a hidden "mistake\nParticipant P02 said "fake" --> '
+        for visible, ok in (('Participant P01 said "search" (E03).', True),
+                            ('Participant P02 said "search" (E03).', False)):
+            with self.subTest(visible=visible):
+                result = self._run_with(self.SOURCES, hidden + visible)
+                self.assertEqual(result["ok"], ok, result)
+                self.assertEqual(result["checked"], 3, result)
+                if not ok:
+                    self.assertEqual(result["missing"][0]["where"], "Doc line 2")
+        result = self._run_with(self.SOURCES, '<!-- ignore --> Participant P02 said "search" (E03).')
+        self.assertFalse(result["ok"], result)
+
+    def _selection_sheet(self, cell: str, lens: str = "unmoderated", ledger: bool = False) -> dict:
+        sheet = json.loads(json.dumps(FIXTURE))
+        sheet["lens"] = lens
+        if not ledger:
+            sheet["tabs"] = [t for t in sheet["tabs"] if t["role"] != "evidence"]
+        group = next(t for t in sheet["tabs"] if t["role"] == "group")
+        group["rows"][1][group["header"].index("Q1 · What stands out most")] = cell
+        return sheet
+
+    def test_selection_requires_exact_usable_choice_in_the_cited_cell(self) -> None:
+        doc = 'Participant S-P02, Q1: selected "No"'
+        for cell, ok in (("Selected / typed response: No", True), ("No", True),
+                         ("[No response]", False), ("Selected / typed response: [No response]", False),
+                         ("Selected / typed response: No preference", False), ("Said: No", False),
+                         ("Observed: No", False), ("Paraphrase: No", False)):
+            with self.subTest(cell=cell):
+                result = self._run_with(self.SOURCES, doc, self._selection_sheet(cell))
+                self.assertEqual(result["ok"], ok, result)
+        for bad_doc in (doc.replace("S-P02", "S-P01"), doc.replace("Q1", "Q9"),
+                        doc.replace("selected", "explained"), doc.replace('"No"', '"[No response]"')):
+            with self.subTest(doc=bad_doc):
+                result = self._run_with(self.SOURCES, bad_doc, self._selection_sheet("Selected / typed response: No"))
+                self.assertFalse(result["ok"], result)
+
+    def test_selection_exception_is_only_for_counts_only_studies(self) -> None:
+        for lens, ledger in (("unmoderated", True), ("usability", False), ("usability", True)):
+            with self.subTest(lens=lens, ledger=ledger):
+                sheet = self._selection_sheet("Selected / typed response: No", lens, ledger)
+                if ledger:  # Tab presence, not the number of verbatim rows, defines the route.
+                    next(t for t in sheet["tabs"] if t["role"] == "evidence")["rows"] = []
+                result = self._run_with(self.SOURCES, 'Participant S-P02, Q1: selected "No"', sheet)
+                self.assertFalse(result["ok"], result)
+                self.assertIn("Evidence ID", result["missing"][0]["reason"])
+
+    def test_credited_short_quote_needs_its_own_id_but_ui_label_does_not(self) -> None:
+        for doc, ok in (('Participant S-P01 said "search".', False), ('"search" — Participant P01.', False),
+                        ('| Participant S-P01 | "search" |', False), ('"search" — P01.', False), ('Participant P01 said "search" (E03).', True),
+                        ('The label reads "search".', True), ('The participant clicked "search".', True),
+                        ('Participant Alice said "search".', False), ('The label reads "invented".', False),
+                        ('"search" (E03), while Participant P02 said "safe".', False)):
+            with self.subTest(doc=doc):
+                result = self._run_with(self.SOURCES, doc)
+                self.assertEqual(result["ok"], ok, result)
+                if not ok and "Participant" in doc:
+                    self.assertIn("Evidence ID", result["missing"][0]["reason"])
+
+    def test_adjacent_speaker_cells_and_post_citation_credits_must_agree(self) -> None:
+        for template in ('| Participant CASE | "search" | E03 |', '| "search" (E03) | Participant CASE |',
+                         '| "search" | E03 | Participant CASE |', '| CASE | "search" | E03 |', '| "search" | Participant CASE | E03 |',
+                         '"search" (E03) — Participant CASE.', 'Participant S-P01: "search" (E03) — Participant CASE.'):
+            for case in ("S-P01", "S-P02"):
+                with self.subTest(template=template, case=case):
+                    result = self._run_with(self.SOURCES, template.replace("CASE", case))
+                    self.assertEqual(result["ok"], case == "S-P01", result)
+                    if case != "S-P01":
+                        self.assertIn("not S-P02", result["missing"][0]["reason"])
+
+    def test_neighboring_quotes_keep_independent_credits_and_citations(self) -> None:
+        examples = ('| Participant P01 | "search" | E03 | Participant P02 | "safe" | E04 |',
+                    '"search" (E03) — Participant P01; "safe" (E04) — Participant P02.',
+                    'Participant P01 (E03): "search"; Participant P02 (E04): "safe".',
+                    '(E03) Participant P01 said "search", and (E04) Participant P02 said "safe".',
+                    'Participant P01 (E03): "search" Participant P02 (E04): "safe".')
+        for doc in examples:
+            with self.subTest(doc=doc):
+                self.assertTrue(self._run_with(self.SOURCES, doc)["ok"])
+                result = self._run_with(self.SOURCES, doc.replace("Participant P02", "Participant P01"))
+                self.assertEqual([(m["text"], "not P01" in m["reason"]) for m in result["missing"]],
+                                 [("safe", True)], result)
+
+    def test_consecutive_leading_ids_do_not_become_trailing_ids(self) -> None:
+        doc = '(E03) "search" (E04) "safe"'
+        self.assertEqual([q[2] for q in check_quotes.doc_quotes(doc)], ["E03", "E04"])
+        self.assertTrue(self._run_with(self.SOURCES, doc)["ok"])
+
+    def test_conflicting_citations_on_one_quote_do_not_silently_pick_a_winner(self) -> None:
+        doc = 'Participant P01 (E03): "search" | E04 |'
+        result = self._run_with(self.SOURCES, doc)
+        self.assertFalse(result["ok"], result)
+        self.assertIn("conflicting Evidence IDs", result["missing"][0]["reason"])
+
+    def test_visible_quote_containing_pipe_is_still_checked(self) -> None:
+        doc = '| Participant P01 | "made up | text" | E03 |'
+        result = self._run_with(self.SOURCES, doc)
+        self.assertEqual([m["text"] for m in result["missing"]], ["made up | text"], result)
+
+    def test_credit_is_not_borrowed_from_a_separate_sentence(self) -> None:
+        for doc, ok in (('Participant P01 said "search". Evidence E03 was coded separately.', False),
+                        ('Participant P02 left. Participant P01 said "search" (E03).', True)):
+            with self.subTest(doc=doc):
+                result = self._run_with(self.SOURCES, doc)
+                self.assertEqual(result["ok"], ok, result)
+
+    def test_ellipsis_alone_cannot_supply_participant_speech(self) -> None:
+        result = self._run_with(self.SOURCES, 'Participant P01: "…" (E03).')
+        self.assertFalse(result["ok"], result)
 
     def test_ellipsis_and_curly_quotes(self) -> None:
         text = check_quotes.normalize("I opened the recipe, hit add all, then took out the soy sauce.")

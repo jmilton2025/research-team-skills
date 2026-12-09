@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import html
+from itertools import groupby
 import json
 from pathlib import Path
 import re
@@ -43,6 +44,7 @@ RUN_IN = re.compile(r"^\*\*([^*]+)\*\*\s*" + EM + r"\s*(.*)$")
 BOLD = re.compile(r"\*\*([^*]+)\*\*")
 ITALIC = re.compile(r"(?<![*\w])\*([^*]+)\*(?![*\w])")
 TABLE_RULE = re.compile(r":?-{3,}:?")
+MARKDOWN_LINK = re.compile(r"\[([^\[\]\n]+)\]\((https?://(?:[^\s()<>]+|\([^\s()<>]*\))+)\)")
 STATUS_WORDS = ("TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY")
 
 
@@ -54,13 +56,25 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
+def _styled_text(text: str) -> str:
+    escaped = html.escape(text, quote=False)
+    return ITALIC.sub(r"<i>\1</i>", BOLD.sub(r"<b>\1</b>", escaped))
+
+
 def inline(text: str, sheet_url: str | None) -> str:
-    out = html.escape(text, quote=False)
-    out = BOLD.sub(r"<b>\1</b>", out)
-    out = ITALIC.sub(r"<i>\1</i>", out)
-    if sheet_url:
-        out = out.replace("[Coded Sheet]", f'<a href="{html.escape(sheet_url)}">Coded Sheet</a>')
-    return out
+    # Match URLs before escaping or adding markup, so URL characters are never styled.
+    def literal(fragment: str) -> str:
+        out = _styled_text(fragment)
+        if sheet_url:
+            out = out.replace("[Coded Sheet]", f'<a href="{html.escape(sheet_url)}">Coded Sheet</a>')
+        return out
+
+    parts, offset = [], 0
+    for match in MARKDOWN_LINK.finditer(text):
+        parts.append(literal(text[offset:match.start()]))
+        parts.append(f'<a href="{html.escape(match[2])}">{_styled_text(match[1])}</a>')
+        offset = match.end()
+    return "".join(parts) + literal(text[offset:])
 
 
 def p(text: str, css: str) -> str:
@@ -137,7 +151,7 @@ def markdown_to_html(markdown: str, sheet_url: str | None = None) -> str:
 
 
 def _plain(text: str, sheet_url: str | None) -> str:
-    text = text.replace("**", "")
+    text = MARKDOWN_LINK.sub(r"\1", text).replace("**", "")
     text = ITALIC.sub(r"\1", text)
     if sheet_url:
         text = text.replace("[Coded Sheet]", "Coded Sheet")
@@ -278,7 +292,8 @@ def _paragraph_links(elements: list[dict[str, Any]], out: list[tuple[str, list[s
 
 def sheet_link_check(document: dict[str, Any], markdown: str, sheet_url: str | None) -> dict[str, Any]:
     """Every '[Coded Sheet]' in the Markdown must come back as 'Coded Sheet' linked, run by run, to SHEET_URL."""
-    wanted = markdown.count("[Coded Sheet]")
+    visible = "\n".join(_lines(markdown))
+    wanted = visible.count("[Coded Sheet]")
     paragraphs: list[tuple[str, list[str | None]]] = []
     _paragraph_links(document.get("body", {}).get("content", []), paragraphs)
     linked = wrong = 0
@@ -289,8 +304,18 @@ def sheet_link_check(document: dict[str, Any], markdown: str, sheet_url: str | N
                 linked += 1
             elif span - {None}:
                 wrong += 1
-    ok = wrong == 0 and (wanted == 0 or (bool(sheet_url) and linked == wanted))
-    return {"ok": ok, "expected": wanted, "linked": linked, "wrong": wrong, "url_given": bool(sheet_url)}
+    expected_sources = [(_plain(m[1], None), m[2]) for m in MARKDOWN_LINK.finditer(visible) if m[1] != "Coded Sheet"]
+    labels = {label for label, _ in expected_sources}
+    found_sources = []
+    for text, urls in paragraphs:
+        for url, chars in groupby(zip(text, urls), key=lambda pair: pair[1]):
+            label = _norm("".join(char for char, _ in chars))
+            if url and label in labels:
+                found_sources.append((label, url))
+    sources_ok = found_sources == expected_sources
+    ok = wrong == 0 and (wanted == 0 or (bool(sheet_url) and linked == wanted)) and sources_ok
+    return {"ok": ok, "expected": wanted, "linked": linked, "wrong": wrong, "url_given": bool(sheet_url),
+            "source_links_expected": len(expected_sources), "source_links_match": sources_ok}
 
 
 def verify(document: dict[str, Any], title: str, markdown: str, sheet_url: str | None = None) -> dict[str, Any]:
@@ -351,7 +376,9 @@ def _import(markdown: str, title: str, folder: str, sheet_url: str | None) -> st
 
 def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, links_out: str) -> dict[str, Any]:
     markdown = Path(markdown_path).read_text(encoding="utf-8")
-    if "[Coded Sheet]" not in markdown or not sheet_url:
+    link_lines = [match[2].strip() for line in _lines(markdown)
+                  if (match := RUN_IN.match(line)) and match[1] == "Links"]
+    if not sheet_url or not any(line.startswith("[Coded Sheet]") for line in link_lines):
         return {"ok": False, "stage": "validate", "title": title,
                 "errors": ["the Doc must link its Coded Sheet: keep [Coded Sheet] on the Links line and pass --sheet-url "
                            "with the verified Sheet's link"]}

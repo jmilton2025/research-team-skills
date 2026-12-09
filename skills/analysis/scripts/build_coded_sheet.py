@@ -11,14 +11,14 @@ How it stays safe:
 - It never changes a file it did not create. Every file it creates gets a receipt in --links-out's
   .recovery.json before anything is written into it. A retry looks each receipt's file up by its ID
   first: an intact pending file (same title, folder, type and this skill's Drive marker) is resumed;
-  a renamed, moved or unmarked one is refused untouched; a deleted one is set aside. Any other
+  a renamed, moved or unmarked one is refused untouched; a confirmed trashed one is set aside. An inaccessible receipt is retained. Any other
   same-title file in the folder is refused untouched.
 - A delivered (verified) file is never rewritten: a retry only re-reads it and, if it still matches,
   writes the missing delivery link; if it no longer matches, nothing is changed.
-- The Sheet is created inside the confirmed folder, then filled by one atomic batch, so a failure
+- The Sheet is created inside the confirmed folder, then filled in size-bounded batches, so a failure
   leaves at most one marked file there. One lock per title and folder (under ~/.cache, shared by
   every run on this Mac) is held from the folder search through read-back and receipts, so a second
-  run cannot write in between. Receipt and link files are updated under a file lock, atomically.
+  run cannot write in between. Each receipt and link update is file-locked and atomic, with verification recorded before delivery.
 - Folder searches page through every result and stop when Drive reports an incomplete search.
 - Printed output never contains a file ID or link: IDs this run was given or saw are redacted at any
   length, and long ID-like strings and links are redacted too. IDs go only to --links-out (verified
@@ -40,7 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterator, Mapping, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -108,12 +108,21 @@ def find_gws() -> str:
     raise GwsError("gws not found; install Gohan or use a Sheets connector instead")
 
 
+# gws accepts inline --json only. Keep both the total argv and each argument below
+# common exec limits (Linux caps a single argument at 128 KiB on 4 KiB pages).
+BATCH_BYTES = 96 * 1024
+
+
+def encode_body(body: Any) -> str:
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+
+
 def gws(*args: str, params: Mapping[str, Any] | None = None, body: Any = None) -> Any:
     cmd = [find_gws(), *args]
     if params is not None:
         cmd += ["--params", json.dumps(params)]
     if body is not None:
-        cmd += ["--json", json.dumps(body)]
+        cmd += ["--json", encode_body(body)]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
     except subprocess.TimeoutExpired:
@@ -176,10 +185,10 @@ def qa_color_requests(packet: Mapping[str, Any], base: int = 0) -> list[dict[str
 
 
 def build_requests(packet: Mapping[str, Any], existing: Sequence[Mapping[str, Any]] = ()) -> list[dict[str, Any]]:
-    """One atomic batch that replaces whatever tabs the file has with the packet's tabs.
+    """Ordered requests that replace the tabs of a new or owned, unverified Sheet.
 
     Existing tabs are renamed out of the way, the packet's tabs are added and filled, then the
-    old tabs are deleted, so the batch works on a brand-new file and when resuming a partial one.
+    old tabs are deleted, so the plan also works when resuming an unverified file.
     """
     header_format = {
         "backgroundColor": rgb(style.CASHEW),
@@ -219,6 +228,43 @@ def build_requests(packet: Mapping[str, Any], existing: Sequence[Mapping[str, An
     return requests
 
 
+def request_batches(requests: Sequence[dict[str, Any]], limit: int = BATCH_BYTES) -> Iterator[list[dict[str, Any]]]:
+    """Preserve request order and cell coordinates while bounding the actual UTF-8 --json argument."""
+    overhead = len(encode_body({"requests": []}).encode())
+
+    def pieces(req: dict[str, Any]) -> Iterator[tuple[dict[str, Any], int]]:
+        size = len(encode_body(req).encode())
+        if size + overhead <= limit:
+            yield req, size
+            return
+        update = req.get("updateCells", {})
+        rows, start = update.get("rows", []), update.get("start", {})
+        if len(rows) > 1:
+            mid = len(rows) // 2
+            chunks = ((rows[:mid], start), (rows[mid:], dict(start, rowIndex=start["rowIndex"] + mid)))
+        elif len(rows) == 1 and len(rows[0].get("values", [])) > 1:
+            values = rows[0]["values"]
+            mid = len(values) // 2
+            chunks = (([{"values": values[:mid]}], start),
+                      ([{"values": values[mid:]}], dict(start, columnIndex=start["columnIndex"] + mid)))
+        else:
+            raise GwsError("one cell or indivisible request exceeds the gws argument budget; use a Sheets connector")
+        for chunk, position in chunks:
+            yield from pieces({"updateCells": dict(update, start=position, rows=chunk)})
+
+    batch: list[dict[str, Any]] = []
+    used = overhead
+    for request in requests:
+        for part, size in pieces(request):
+            if batch and used + 1 + size > limit:
+                yield batch
+                batch, used = [], overhead
+            used += size + bool(batch)  # comma between adjacent requests
+            batch.append(part)
+    if batch:
+        yield batch
+
+
 def infer_role(header: Sequence[str]) -> str:
     header = list(header)
     if header == sc.START_HEADER:
@@ -250,7 +296,7 @@ def export_packet(spreadsheet_id: str, meta: Mapping[str, Any] | None = None) ->
             "spreadsheetId": spreadsheet_id, "range": "'" + name.replace("'", "''") + "'",
             "valueRenderOption": "FORMATTED_VALUE"}).get("values", [])
         header = [str(h) for h in values[0]] if values else []
-        rows = [[str(c) for c in r] + [""] * (len(header) - len(r)) for r in values[1:] if any(str(c).strip() for c in r)]
+        rows = [[str(c) for c in r] + [""] * (len(header) - len(r)) for r in values[1:]]
         tabs.append({"name": name, "role": infer_role(header), "header": header, "rows": rows})
     packet: dict[str, Any] = {"schema_version": 1, "title": info.get("properties", {}).get("title", ""), "tabs": tabs}
     for key in ("lens", "test_artifact", "status_labels", "groups_by_past_behavior"):
@@ -259,7 +305,14 @@ def export_packet(spreadsheet_id: str, meta: Mapping[str, Any] | None = None) ->
     if not meta:
         study = next((r[1] for t in tabs if t["role"] == "start_here" for r in t["rows"] if r and r[0] == "Study"), "")
         status = next((r[1] for t in tabs if t["role"] == "start_here" for r in t["rows"] if r and r[0] == "Status"), "")
-        packet["lens"] = next((lens for lens in sc.LENSES if lens.replace("_", " ") in study.lower() or lens in study.lower()), "")
+        # Prefer an explicit lens over words in the study title; never guess between
+        # multiple matches. Legacy Sheets with ambiguous prose can supply --meta.
+        words = re.sub(r"[-_ ]+", " ", study.casefold()).replace("check in", "checkin")
+        labels = {lens.replace("_", " "): lens for lens in sc.LENSES}
+        explicit = {v for k, v in labels.items()
+                    if re.search(rf"\b{k} lens\b|\blens\s*[:=]\s*{k}\b", words)}
+        matches = explicit or {v for k, v in labels.items() if re.search(rf"\b{k}\b", words)}
+        packet["lens"] = matches.pop() if len(matches) == 1 else ""
         packet["status_labels"] = [label for label in ("TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY") if label in status]
         packet["test_artifact"] = "TEST RUN" in status
         packet["groups_by_past_behavior"] = any(t["role"] == "cohort_why" for t in tabs)
@@ -291,8 +344,8 @@ def find_in_folder(title: str, folder: str, mime: str) -> list[tuple[str, dict[s
 def verify(sid: str, packet: Mapping[str, Any]) -> dict[str, Any]:
     """Read a created Sheet back, compare title and every cell with the packet, and re-run the check."""
     back = export_packet(sid, packet)
-    original = {(t["name"], json.dumps([t["header"], t["rows"]])) for t in packet["tabs"]}
-    returned = {(t["name"], json.dumps([t["header"], t["rows"]])) for t in back["tabs"]}
+    original = [(t["name"], t["header"], t["rows"]) for t in packet["tabs"]]
+    returned = [(t["name"], t["header"], t["rows"]) for t in back["tabs"]]
     check = sc.validate_sheet(back)
     title_matches = back.get("title") == packet["title"]
     return {
@@ -416,27 +469,34 @@ def _alive(pid: int) -> bool:
     return True
 
 
-def lookup(file_id: str) -> dict[str, Any] | None:
-    """The file's current name, parents, type, trash state and marker; None when Drive has no such file."""
-    try:
-        return gws("drive", "files", "get", params={
-            "fileId": file_id, "supportsAllDrives": True, "fields": "id,name,mimeType,parents,trashed,appProperties"})
-    except GwsError as exc:
-        if re.search(r"\b404\b|not ?found", str(exc), re.I):
-            return None
-        raise
+def lookup(file_id: str) -> dict[str, Any]:
+    """Only a positive `trashed` result confirms removal. A 404 can mean loss of access."""
+    return gws("drive", "files", "get", params={
+        "fileId": file_id, "supportsAllDrives": True, "fields": "id,name,mimeType,parents,trashed,appProperties"})
 
 
 def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: str, create_fn) -> tuple[str | None, str, dict[str, Any]]:
     """Return (file_id, state, refusal); state is 'created', 'resumed' or 'delivered'.
     Never returns a file this run did not create. Call it under creation_lock."""
+    # Confirm that local recovery storage exists and is writable *before* creating a
+    # remote file. If its path is invalid, fail locally rather than orphaning a file.
+    links = Path(links_out)
+    links.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with file_lock(recovery_path(links_out)), file_lock(links):
+        link_records = _read_list(links)
     fh = folder_hash(folder)
     pending: list[str] = []
     delivered: list[str] = []
+    # Earlier versions wrote the verified link first. If that process stopped between
+    # writes, its pending receipt must still be treated as read-only. A link alone
+    # never grants ownership: the receipt, folder and live Drive marker still must match.
+    id_field = "doc_id" if kind == "doc" else "spreadsheet_id"
+    linked = {r.get(id_field) for r in link_records
+              if r.get("kind") == kind and r.get("status") == "verified"}
     for receipt in receipts(links_out, kind, title, fh):
         remember_id(receipt["id"])
         found = lookup(receipt["id"])
-        if found is None or found.get("trashed"):
+        if found.get("trashed") is True:
             set_status(links_out, receipt["id"], "gone")
             continue
         intact = (found.get("name") == title and folder in (found.get("parents") or [])
@@ -446,7 +506,7 @@ def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: st
             return None, "", {"ok": False, "stage": "receipt_changed", "title": title,
                               "errors": [f"the {kind} an earlier attempt created was renamed, moved or unmarked in Drive; nothing was changed. "
                                          "Put it back, or remove it in Drive and mark its receipt 'gone', then retry"]}
-        (delivered if receipt.get("status") == "verified" else pending).append(receipt["id"])
+        (delivered if receipt.get("status") == "verified" or receipt["id"] in linked else pending).append(receipt["id"])
     ours = set(pending) | set(delivered)
     if len(ours) > 1:
         return None, "", {"ok": False, "stage": "duplicates", "title": title,
@@ -470,7 +530,7 @@ def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: st
 
 
 def finalize(links_out: str, outcome: dict[str, Any], kind: str, file_id: str, state: str) -> dict[str, Any]:
-    """Record a verified delivery: link first, then the receipt, so a failure in between is safe to retry."""
+    """Persist the read-only state before exposing the link. A failed link write is safe to retry."""
     outcome["resumed"] = state != "created"
     outcome["already_delivered"] = state == "delivered"
     if state == "delivered" and not outcome.get("ok"):
@@ -478,8 +538,8 @@ def finalize(links_out: str, outcome: dict[str, Any], kind: str, file_id: str, s
                 "errors": [f"this {kind} was already delivered and no longer matches what you are publishing; nothing was changed. "
                            "Publish under a new title for a new version"], "verify": outcome.get("verify")}
     if outcome.get("ok"):
-        outcome["links_file"] = save_links(links_out, outcome, kind)
         mark_verified(links_out, file_id)
+        outcome["links_file"] = save_links(links_out, outcome, kind)
     else:
         outcome["links_file"] = recovery_path(links_out).name
     return outcome
@@ -490,6 +550,10 @@ def create(packet: Mapping[str, Any], folder: str, links_out: str) -> dict[str, 
     if not result.ok:
         return {"ok": False, "stage": "validate", "title": packet.get("title"), "errors": result.errors}
     title = packet["title"]
+    # Fail before Drive creation if even a single cell cannot fit. Use the largest
+    # Sheets ID here so a longer actual ID cannot invalidate the size preflight.
+    for _ in request_batches(build_requests(packet, [{"sheetId": 2147483647}])):
+        pass
 
     def new_sheet() -> str:
         return gws("drive", "files", "create", params={"supportsAllDrives": True, "fields": "id"},
@@ -502,8 +566,8 @@ def create(packet: Mapping[str, Any], folder: str, links_out: str) -> dict[str, 
         if state != "delivered":
             current = gws("sheets", "spreadsheets", "get", params={"spreadsheetId": sid, "fields": "sheets.properties(sheetId,title)"})
             existing_tabs = [s["properties"] for s in current.get("sheets", [])]
-            gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid},
-                body={"requests": build_requests(packet, existing_tabs)})
+            for batch in request_batches(build_requests(packet, existing_tabs)):
+                gws("sheets", "spreadsheets", "batchUpdate", params={"spreadsheetId": sid}, body={"requests": batch})
         return finalize(links_out, dict(verify(sid, packet)), "sheet", sid, state)
 
 

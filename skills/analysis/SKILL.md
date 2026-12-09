@@ -49,7 +49,7 @@ Use this skill to turn authorized, deidentified qualitative data into **a coded 
 Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no research data.
 
 - **✅ both lines:** continue.
-- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. The Sheet and Doc can't be created until both lines are ✅; re-run the check before delivery.
+- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. Re-run the check before using the bundled Google writers. If the researcher already has an approved Sheets/Docs connector instead, confirm its access to the named project folder; do not require a second integration.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after "signed in as" wherever the deliverables name the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: "What name should I put as the researcher?"
@@ -197,7 +197,7 @@ Use `High`, `Medium`, `Low` or `N/A / Not assessable` per dimension with a short
 
 ## 8. Early evidence QA, then researcher approval
 
-Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILE ...` (list the approved source files one by one; a quoted selection written `Participant G1-P02, Q4: selected "No"` is checked against that case's cell on the Sheet instead of the Evidence tab; resolve every `unverified` item before approval), then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
+Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILE ...` (list the approved source files one by one; a quoted selection written `Participant G1-P02, Q4: selected "No"` is allowed only on an unmoderated counts-only Sheet and must match the selected answer, not a missingness marker or a paraphrase; resolve every `unverified` item before approval), then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
 
 Then present the QA-checked Sheet and draft findings:
 

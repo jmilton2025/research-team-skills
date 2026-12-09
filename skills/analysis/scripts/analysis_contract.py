@@ -63,6 +63,19 @@ PILOT_FORBIDDEN = {
 PILOT_FORBIDDEN["saturation claim"] = re.compile(r"\bsaturat\w*", re.IGNORECASE)
 PILOT_SUPPORT = re.compile(r"^(\d+) of (\d+) participants?\b")
 
+# An unqualified fraction can count tasks, diary entries, etc. Only compare study-unit
+# ratios, explicitly labelled support, or ratios with a clear participant predicate.
+COUNT_WORDS = {word: n for n, word in enumerate("zero one two three four five six seven eight nine ten".split())}
+COUNT_TOKEN = r"(\d+|" + "|".join(COUNT_WORDS) + ")"
+PROSE_RATIO = re.compile(rf"(?<![\w./-]){COUNT_TOKEN}(?:\s*/\s*|\s+(?:out\s+)?of\s+(?:the\s+)?){COUNT_TOKEN}\b", re.I)
+SUPPORT_UNIT = re.compile(
+    r"\s+(?:(?:usable|eligible|coded|independent|study)\s+)*(?:participants?|sessions?|cases?|"
+    r"respondents?|shoppers?|users?)\b", re.I
+)
+SUBJECT_START = re.compile(r"(?:^|[.!?;:—])\s*(?:only\s+)?$", re.I)
+SUPPORT_VERB = re.compile(r"\s+(?:found|said|chose|agreed|(?:reported|selected|rated|noticed|preferred)"
+                          r"(?=\s+(?:the|a|an|it|that)\b))\b", re.I)
+
 
 @dataclass(frozen=True)
 class ValidationResult:
@@ -269,7 +282,7 @@ def _validate_context_items(
     return items
 
 
-def _validate_findings(value: Any, mode: str | None, errors: list[str]) -> list[Any]:
+def _validate_findings(value: Any, mode: str | None, errors: list[str], group_sizes: Any) -> list[Any]:
     findings = _list(value)
     if not findings:
         errors.append("findings must contain at least one item")
@@ -281,11 +294,19 @@ def _validate_findings(value: Any, mode: str | None, errors: list[str]) -> list[
             continue
         for key in ("id", "label", "title", "analysis"):
             _require_text(finding, key, path, errors)
-        allowed_labels = ("Finding —", "Signal —") if mode == "pilot_signals" else ("Finding —",)
+        grouped = mode == "multi_session" and _is_nonempty_text(finding.get("group"))
+        n = group_sizes.get(finding["group"]) if grouped and isinstance(group_sizes, Mapping) else None
+        # If group sizes are omitted, the Sheet cross-check resolves the group's label and limits.
+        pilot_group = grouped and type(n) is int and 0 < n < 5
+        allow_signal = mode == "pilot_signals" or pilot_group or (grouped and n is None)
+        allowed_labels = ("Finding —", "Signal —") if allow_signal else ("Finding —",)
         if _is_nonempty_text(finding.get("label")) and not finding["label"].startswith(allowed_labels):
             errors.append(f"{path}.label must start with " + " or ".join(f"'{x}'" for x in allowed_labels))
         _validate_evidence(finding.get("evidence"), path, errors)
-        _validate_confidence(finding.get("confidence"), path, errors, mode=mode)
+        if pilot_group:
+            _validate_pilot_group(finding, path, n, errors)
+        else:
+            _validate_confidence(finding.get("confidence"), path, errors, mode=mode)
         if mode == "single_session":
             if "recommendation" in finding:
                 errors.append("single_session findings must not contain a recommendation field")
@@ -474,6 +495,12 @@ def _authored_text(value: Any, key: str = "") -> str:
     return ""
 
 
+def _validate_pilot_language(text: str, path: str, errors: list[str]) -> None:
+    for label, expression in PILOT_FORBIDDEN.items():
+        if expression.search(text):
+            errors.append(f"{path} content contains forbidden {label}")
+
+
 def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> None:
     """Pilot Signals (n=2-4): exact support, validation questions, no theme or action language."""
     if "priority_actions" in packet:
@@ -497,9 +524,7 @@ def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> Non
     if declared_set and not evidence_participants <= declared_set:
         errors.append("pilot_signals evidence must come from the declared participants")
     claim_text = _claim_text(packet) + "\n" + _authored_text(packet)
-    for label, expression in PILOT_FORBIDDEN.items():
-        if expression.search(claim_text):
-            errors.append(f"pilot_signals content contains forbidden {label}")
+    _validate_pilot_language(claim_text, "pilot_signals", errors)
     if declared_set:
         named = {match.group(0) for match in PARTICIPANT_ID.finditer(claim_text)}
         unknown = sorted(named - declared_set)
@@ -508,27 +533,38 @@ def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> Non
     for index, finding in enumerate(_list(packet.get("findings"))):
         if not isinstance(finding, Mapping):
             continue
-        path = f"findings[{index}]"
-        if "recommendation" in finding:
-            errors.append(f"{path}: pilot signals must not contain a recommendation field")
-        support = finding.get("support")
-        match = PILOT_SUPPORT.match(support) if _is_nonempty_text(support) else None
-        if not match:
-            errors.append(f"{path}.support must read 'n of N participants'")
-        else:
-            count, total = int(match.group(1)), int(match.group(2))
-            if declared_set and total > len(declared_set):
-                errors.append(
-                    f"{path}.support base cannot exceed the {len(declared_set)} declared participants"
-                )
-            if not 1 <= count <= total:
-                errors.append(f"{path}.support count must be between 1 and N")
-        next_step = finding.get("next_research_step")
-        if not isinstance(next_step, Mapping) or next_step.get("kind") != "validation_hypothesis":
-            errors.append(f"{path}: pilot signals need a validation_hypothesis next_research_step")
-        else:
-            _require_text(next_step, "label", f"{path}.next_research_step", errors)
-            _require_text(next_step, "text", f"{path}.next_research_step", errors)
+        _validate_pilot_finding(finding, f"findings[{index}]", len(declared_set) or None, errors)
+
+
+def _validate_pilot_finding(finding: Mapping[str, Any], path: str, n: int | None, errors: list[str]) -> None:
+    if "recommendation" in finding:
+        errors.append(f"{path}: pilot signals must not contain a recommendation field")
+    support = finding.get("support")
+    match = PILOT_SUPPORT.match(support) if _is_nonempty_text(support) else None
+    if not match:
+        errors.append(f"{path}.support must read 'n of N participants'")
+    else:
+        count, total = int(match.group(1)), int(match.group(2))
+        if n is not None and total > n:
+            errors.append(
+                f"{path}.support base cannot exceed the {n} declared participants"
+            )
+        if total == 0 or count > total:
+            errors.append(f"{path}.support count must be between 0 and N with a positive base")
+    next_step = finding.get("next_research_step")
+    if not isinstance(next_step, Mapping) or next_step.get("kind") != "validation_hypothesis":
+        errors.append(f"{path}: pilot signals need a validation_hypothesis next_research_step")
+    else:
+        _require_text(next_step, "label", f"{path}.next_research_step", errors)
+        _require_text(next_step, "text", f"{path}.next_research_step", errors)
+
+
+def _validate_pilot_group(finding: Mapping[str, Any], path: str, n: int, errors: list[str]) -> None:
+    """Apply the pilot ceiling to this group's finding, not to the whole multi-session report."""
+    _validate_pilot_finding(finding, path, n, errors)
+    _validate_confidence(finding.get("confidence"), path, errors, mode="pilot_signals")
+    prose = _authored_text({k: v for k, v in finding.items() if k not in {"id", "group", "codes", "choice"}})
+    _validate_pilot_language(prose, path, errors)
 
 
 def _validate_group_priorities(packet: Mapping[str, Any], errors: list[str]) -> None:
@@ -657,7 +693,8 @@ def validate_packet(packet: Any) -> ValidationResult:
         context_items = _validate_context_items(
             packet.get("context_items"), errors, mode=normalized_mode
         )
-    findings = _validate_findings(packet.get("findings"), normalized_mode, errors)
+    group_sizes = method.get("group_usable_n") if isinstance(method, Mapping) else None
+    findings = _validate_findings(packet.get("findings"), normalized_mode, errors, group_sizes)
     # One evidence item may back several findings; an ID may repeat only for the identical item.
     seen_evidence: dict[str, str] = {}
     conflicting_ids = False
@@ -690,6 +727,23 @@ def _norm_text(text: Any) -> str:
     return text
 
 
+def _check_prose_support(finding: Mapping[str, Any], path: str, code: str,
+                         expected: tuple[int, int], errors: list[str]) -> None:
+    for field in ("label", "title", "headline", "analysis"):
+        text = finding.get(field)
+        if not _is_nonempty_text(text):
+            continue
+        for match in PROSE_RATIO.finditer(text):
+            prefix, suffix = text[:match.start()], text[match.end():]
+            if not (SUPPORT_UNIT.match(suffix) or (SUBJECT_START.search(prefix) and SUPPORT_VERB.match(suffix))
+                    or re.search(r"\bsupport\s*[:=]\s*$", prefix, re.I) or match.group() == text.strip()):
+                continue
+            count = tuple(int(token) if token.isdecimal() else COUNT_WORDS[token.lower()] for token in match.groups())
+            if count != expected:
+                errors.append(f"{path}.{field}: '{match.group()}' contradicts the Sheet: "
+                              f"Case Coding gives {expected[0]} of {expected[1]} for {code}")
+
+
 def _expected_mode(usable: int) -> str:
     return "single_session" if usable == 1 else "pilot_signals" if usable <= 4 else "multi_session"
 
@@ -699,9 +753,10 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
 
     With validate=True (the CLI default) the Sheet itself must pass the sheet check, and the
     packet's mode, roster, group sizes and priorities must match what the Sheet's usable
-    Case Coding rows support. Every cited evidence item must match its Evidence row (case and
-    text), and every finding's support must equal the count Case Coding gives for its primary
-    code, in its group, for its choice when the code is a choice code.
+    Case Coding rows support. Citations must preserve their Sheet source and evidence labels;
+    a counts-only citation must quote a substantive selection. Each finding needs an eligible
+    primary-code case and the group's Case Coding count (for the named choice, if applicable).
+    For zero of a positive base, cite a case in that base with a different outcome.
     """
     import sheet_contract as sc
 
@@ -722,12 +777,25 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
     usable_all = set().union(*usable.values()) if usable else set()
     method = packet.get("method") if isinstance(packet.get("method"), Mapping) else {}
 
+    sheet_labels = _list(sheet.get("status_labels"))
+    packet_labels = _list(packet.get("status_labels"))
+    if sheet.get("test_artifact") is True and packet.get("test_artifact") is not True:
+        errors.append("a TEST RUN Sheet cannot support a non-test findings packet")
+    if "SIMULATED DATA" in sheet_labels and (
+        "SIMULATED DATA" not in packet_labels or "DRAFT REAL STUDY" in packet_labels
+        or method.get("input_provenance") == "authorized_real_data"
+    ):
+        errors.append("a SIMULATED DATA Sheet requires simulated-data labelling, not a real-study claim")
+
     if validate and usable_all:
         expected_mode = _expected_mode(len(usable_all))
         if packet.get("mode") != expected_mode:
             errors.append(f"mode must be {expected_mode}: the Sheet has {len(usable_all)} usable cases")
         roster = method.get("participant_ids")
-        if roster is not None and (not isinstance(roster, list) or set(roster) != usable_all or len(roster) != len(set(roster))):
+        if "participant_ids" in method and (
+            not isinstance(roster, list) or not all(_is_nonempty_text(case) for case in roster)
+            or set(roster) != usable_all or len(roster) != len(usable_all)
+        ):
             errors.append("method.participant_ids must equal the usable Case Coding cases: " + ", ".join(sorted(usable_all)))
         declared = method.get("group_usable_n")
         if declared is not None and declared != derived:
@@ -753,8 +821,14 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
         needle, hay = _norm_text(needle), _norm_text(hay)
         return bool(needle) and re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", hay) is not None
 
-    def check_item(path: str, item: Mapping[str, Any], codes: list[str], group: str | None, wanted: str | None) -> bool:
-        """Report mismatches; return True when the item supports the primary code (and its choice)."""
+    def answer_text(text: str) -> str:
+        # Group cells can have several labelled lanes and embedded Evidence locators.
+        lanes = (sc.answer_core(part) for part in _norm_text(text).split(";"))
+        return re.sub(r"\bE\d{2,}\b", "", "; ".join(lanes))
+
+    def check_item(path: str, item: Mapping[str, Any], codes: list[str], group: str | None,
+                   eligible: set[str], *, zero: bool = False) -> bool:
+        """Report citation mismatches; only primary-code evidence from an eligible case can back the count."""
         eid = item.get("id")
         primary = codes[0] if codes else None
         if not facts["evidence"]:
@@ -763,7 +837,7 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                 errors.append(f"{path}: the Sheet has no Evidence tab, so {eid} cannot be cited; cite a selection by case and block")
                 return False
             case, locator = item.get("participant_id"), str(item.get("source_locator", ""))
-            if case not in facts["blocks"]:
+            if not _is_nonempty_text(case) or case not in facts["blocks"]:
                 errors.append(f"{path}: {case} is not a case on the Sheet")
                 return False
             if item.get("text_representation") != "selection":
@@ -783,13 +857,16 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
             if not cell or cell in marker_cells or core in marker_cells or core.lower() in sc.NOT_EVIDENCE:
                 errors.append(f"{path}: {case}'s {block} cell holds no usable answer")
                 return False
-            if not words_in(item.get("evidence_text"), cell):
+            selection = item.get("evidence_text")
+            substantive = answer_text(selection)
+            if not (words_in(selection, cell) and re.search(r"\w", substantive)
+                    and words_in(substantive, answer_text(cell))):
                 errors.append(f"{path}: the cited text is not in {case}'s {block} cell")
                 return False
             if group and facts["case_group"].get(case) != group:
                 errors.append(f"{path}: {case} is in {facts['case_group'].get(case)}, not {group}")
                 return False
-            return bool(primary) and block in facts["declared_blocks"].get(primary, []) and facts["values"].get((case, primary)) == wanted
+            return case in eligible and block in facts["declared_blocks"].get(primary, [])
         row = facts["evidence"].get(eid)
         if row is None:
             errors.append(f"{path}: evidence {eid} is not on the Sheet's Evidence tab")
@@ -807,20 +884,24 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
         if _norm_text(item.get("source_locator")) != _norm_text(row["locator"]):
             errors.append(f"{path}: {eid} locator differs from the Sheet's Evidence row")
             ok = False
+        for field, sheet_field in (("evidence_origin", "origin"), ("text_representation", "representation"),
+                                   ("attribution_certainty", "attribution"), ("claim_status", "claim_status")):
+            if item.get(field) != row[sheet_field]:
+                errors.append(f"{path}: {eid} {field} differs from the Sheet's Evidence row")
+                ok = False
         if codes and not set(codes) & row["codes"]:
             errors.append(f"{path}: {eid} is not tagged with {primary} on the Sheet's Evidence tab")
             ok = False
         if group and facts["case_group"].get(row["case"]) != group:
             errors.append(f"{path}: {eid} comes from {facts['case_group'].get(row['case'])}, not {group}")
             ok = False
-        return (ok and bool(primary) and primary in row["plain"] and row["usable"]
-                and facts["values"].get((row["case"], primary)) == wanted)
+        return ok and row["case"] in eligible and row["usable"] and primary in row["codes" if zero else "plain"]
 
     for container in _list(packet.get("context_items")):
         if isinstance(container, Mapping):
             for item in _list(container.get("evidence")):
                 if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
-                    check_item(f"context_items {container.get('id', '?')}", item, [], None, None)
+                    check_item(f"context_items {container.get('id', '?')}", item, [], None, set())
 
     count = re.compile(r"^(\d+) of (\d+)")
     for index, finding in enumerate(_list(packet.get("findings"))):
@@ -835,7 +916,7 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
         if missing:
             errors.append(f"{path}.codes not in the Codebook: " + ", ".join(missing))
             continue
-        if len(groups) > 1:
+        if len(groups) > 1 or "group" in finding:
             group = finding.get("group")
             if group not in groups:
                 errors.append(
@@ -844,32 +925,44 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
                 continue
         else:
             group = groups[0] if groups else None
+        if packet.get("mode") == "multi_session" and group in derived:
+            if 0 < derived[group] < 5:
+                _validate_pilot_group(finding, path, derived[group], errors)
+            elif str(finding.get("label", "")).startswith("Signal —"):
+                errors.append(f"{path}.label must start with 'Finding —' for a group of {derived[group]}")
         code = codes[0]
         choices = facts["choices"].get(code) or []
         wanted = finding.get("choice") if choices else "Yes"
         if choices and wanted not in choices:
             errors.append(f"{path}: {code} is a choice code, so the finding must name its choice (one of: {', '.join(choices)})")
             continue
+        stats = facts["support"].get((code, group))
+        if not stats or stats["base"] == 0:
+            errors.append(f"{path}: {code} has no usable base in {group}; a finding cannot rest on it")
+            continue
+        expected = (stats["choices"].get(wanted, 0) if choices else stats["yes"], stats["base"])
+        zero = expected[0] == 0
+        eligible = set()
+        for case in usable.get(group, set()):
+            value = facts["values"].get((case, code))
+            if value is not None and value not in sc.BASE_OUT and (value != wanted if zero else value == wanted):
+                eligible.add(case)
         supported = False
         for item in _list(finding.get("evidence")):
             if isinstance(item, Mapping) and _is_nonempty_text(item.get("id")):
-                supported = check_item(path, item, codes, group, wanted) or supported
-        stats = facts["support"].get((code, group)) or {}
-        positive = stats.get("choices", {}).get(wanted, 0) if choices else stats.get("yes", 0)
-        if not supported and positive:
-            # A 0-of-N finding ("nobody did X") can only cite counterexamples; any other finding needs a supporting case.
+                supported = check_item(path, item, codes, group, eligible, zero=zero) or supported
+        if not supported:
             label = f"{code} = {wanted}" if choices else code
-            errors.append(f"{path}: none of the cited evidence supports {label}; cite at least one {label} case (counterexamples may be added)")
+            if zero:
+                errors.append(f"{path}: a zero count for {label} needs an in-base counterexample for {code}")
+            else:
+                errors.append(f"{path}: none of the cited evidence supports {label}; cite at least one {label} case (counterexamples may be added)")
+        _check_prose_support(finding, path, code, expected, errors)
         support = finding.get("support")
         match = count.match(support) if _is_nonempty_text(support) else None
         if not match:
             errors.append(f"{path}.support must start 'n of N', copied from the Codebook")
             continue
-        stats = facts["support"].get((code, group))
-        if not stats or stats["base"] == 0:
-            errors.append(f"{path}: {code} has no usable base in {group}; a finding cannot rest on it")
-            continue
-        expected = (stats["choices"].get(wanted, 0), stats["base"]) if choices else (stats["yes"], stats["base"])
         if (int(match.group(1)), int(match.group(2))) != expected:
             errors.append(
                 f"{path}.support '{match.group(0)}' does not match the Sheet: Case Coding gives {expected[0]} of {expected[1]} for {code}"
