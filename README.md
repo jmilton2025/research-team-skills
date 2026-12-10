@@ -9,7 +9,7 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 | Command | Skill | What it does |
 |---------|-------|--------------|
 | `/research-plan` | Research Plan | Generates a structured research plan from your PRD, lets you approve it on a short review page, and delivers a verified Google Doc in the team research plan template (Claude Code only: it needs `gws`) |
-| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Google Doc in the team template (the same design as the unmoderated script Doc) |
+| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Google Doc in the team template. It is also the one entry point for unmoderated tests: pick Unmoderated remote (UserTesting or Maze) and it runs `/usertesting-script` for you |
 | `/analysis` | Analysis | Coded Google Sheet first (five study-type lenses: usability, interview, unmoderated, concept test, diary check-in), then a short findings Doc written from it; pilot signals, affinity, thematic analysis and tagging |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
 | `/two-reviewer-agent-check` | Two-Reviewer Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |

@@ -1,6 +1,6 @@
 ---
 name: mod-guide
-description: Use when a UX researcher needs a moderation guide for a moderated user interview, usability test, concept test, diary-study check-in, or focus group. Triggers on "write a moderation guide", "interview guide", "discussion guide", "facilitation script", "/mod-guide", or natural asks like "help me write interview questions", "I need a script for my usability test", "prep questions for these sessions", or "build a discussion guide for this study".
+description: Use when a UX researcher needs a guide or script for a user study, moderated or unmoderated: a moderated user interview, usability test, concept test, diary-study check-in, or focus group, or an unmoderated test on UserTesting or Maze, which it hands to /usertesting-script automatically after the study-type and timing questions (no separate step). Triggers on "write a moderation guide", "interview guide", "discussion guide", "facilitation script", "/mod-guide", or natural asks like "help me write interview questions", "I need a script for my usability test", "prep questions for these sessions", "build a discussion guide for this study", or "I need a guide for an unmoderated Maze test".
 ---
 
 # Moderation Guide Builder
@@ -9,6 +9,7 @@ Generate a ready-to-facilitate moderation guide for an Instacart UX research ses
 
 - **Prototype / Usability** — bold-label reaction or read/do lists tied to approved stimuli, think-aloud, observation cues, optional ratings, experimental design, and optional vendor back-matter. Covers usability tests and concept tests without forcing a concept-reaction construct into a behavioral task. Template: `references/template-prototype-usability.md`.
 - **Interview (IDI-style)** — open questions as nested prose probes in timed thematic blocks, no artifact. Covers in-depth interviews, diary check-ins, and focus groups. Template: `references/template-interview.md`.
+- **Unmoderated test (UserTesting or Maze)** — no separate skill to run: the researcher starts here, picks **Unmoderated remote** in the first question, and after the timing question this skill hands the plan to `/usertesting-script`, which writes the unmoderated test script in the same run with no further questions (Step 3).
 
 Both share one spine (stakeholder header, parameter table, pre-session checklist, post-session debrief) and one delivery pipeline. Consent is format-specific and appears once: a Consent table for interviews, or a read-aloud Introduction list for prototype studies. The methodology is grounded in Steve Portigal, Indi Young, Nielsen Norman Group, Erika Hall, Nikki Anderson, and de-identified lessons from completed team studies.
 

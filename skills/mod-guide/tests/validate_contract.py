@@ -80,6 +80,10 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertTrue(description.group(1).startswith("Use when"))
         self.assertIn("concept test", description.group(1).casefold())
         self.assertIn("focus group", description.group(1).casefold())
+        # 2026-12-10: /mod-guide is the one entry point; unmoderated hands off automatically.
+        self.assertIn("unmoderated test on usertesting or maze", description.group(1).casefold())
+        self.assertIn("/usertesting-script automatically", description.group(1))
+        self.assertIn("no separate skill to run", self.skill)
         for path in (
             SCRIPT_PATH,
             STYLE_JSON,
