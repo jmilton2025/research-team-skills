@@ -91,7 +91,7 @@ Use when stated behavior likely diverges from actual behavior. NN/g: *"Interview
 
 Rationale: time splits follow NN/g's qualitative usability testing study guide and Rosala's interview-guide conventions.
 
-### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; SKILL.md Step 2a has the worked splits)
+### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; the Time split table above has the worked splits)
 
 | Section | Time | Purpose |
 |---------|------|---------|
@@ -100,7 +100,7 @@ Rationale: time splits follow NN/g's qualitative usability testing study guide a
 | Core Discussion (3-4 topics) | 47 min | Main data |
 | Wrap-Up / Debrief | 5 min | Catch-all, surprises, magic wand |
 
-*(Sums to 60. SKILL.md Step 2a has the worked splits for 30 to 90 minutes.)*
+*(Sums to 60. The Time split table at the top of §3 has the worked splits for 30 to 90 minutes.)*
 
 Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosala). A closed clarifier may confirm one fact after an open response; it must not replace the open generative question.
 
@@ -115,7 +115,7 @@ Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosal
 | Task 3 | 16 min | Observe |
 | Wrap-Up | 5 min | Subjective reactions, what changed |
 
-*(Sums to 60, tasks 80%. SKILL.md Step 2a has the worked splits for 45 to 90 minutes.)*
+*(Sums to 60, tasks 80%. The Time split table at the top of §3 has the worked splits for 45 to 90 minutes.)*
 
 **Think-aloud intro script (adapted from NN/g's think-aloud guidance):**
 > "As you use this, please think out loud — say whatever comes to mind. What are you looking for, what do you expect, what surprises or confuses you. There's no right way to do this; just narrate your thinking. If you go quiet for a bit, I may gently remind you to keep talking."
@@ -179,7 +179,7 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 - [ ] **Don't finish their sentences** — Columbo/Silence instead (NN/g Pernice; Portigal)
 - [ ] **Remove evaluation pressure without prevalence claims** — "I didn't design this, you won't hurt my feelings" (Portigal)
 - [ ] **Third-person framing for sensitive topics** (Indi Young)
-- [ ] **At most two observers**, muted and off camera (Lyssna)
+- [ ] **At most two observers**, muted and off camera (Lyssna); in person, out of the participant's line of sight
 - [ ] **Avoid the word "interview"** — call it a "chat" (NN/g)
 
 ### 4c. Specific biases to name and counter
@@ -271,7 +271,7 @@ Moderator-facing moves for the moments a guide can't script. They are moderator 
 Share before the first session, outside the guide:
 
 - **At most two observers on the call** (Lyssna); the moderator is the only one who talks to the participant.
-- **Observers stay muted and off camera** and send their questions through the moderator (Lyssna). The moderator collects them before the wrap-up: "I'm going to check whether the team has any follow-up questions."
+- **Observers stay muted and off camera** (in person, out of the participant's line of sight) and send their questions through the moderator (Lyssna). The moderator collects them before the wrap-up: "I'm going to check whether the team has any follow-up questions."
 - **Give each observer a lens** (quotes, usability problems, or one business question) so notes don't overlap.
 - **Notes separate what happened from what it means** (Lyssna): two columns, observation and interpretation, with a timestamp per note.
 - **Per task:** start and end time, Complete / Partial / Fail, assists given, errors, path taken.

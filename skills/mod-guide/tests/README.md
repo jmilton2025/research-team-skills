@@ -140,14 +140,21 @@ observable task and cue, and contains zero First impression rows or placeholders
 ## Live integration gate
 
 Offline success does not prove Google Docs behavior. Before relying on the live delivery path,
-run both current template shapes through a write-capable integration:
+run both guide types (interview and prototype) through a write-capable integration, in a
+private, owner-only test folder, following `SKILL.md` Step 6:
 
-1. import Markdown into the confirmed permission-checked folder;
-2. fetch raw tab content and a fresh revision;
-3. apply the revision-bound normalize batch and re-fetch;
-4. apply the revision-bound format batch and re-fetch;
-5. run the verifier;
-6. repeat normalize to confirm it is a no-op;
-7. export/render and inspect the opening, dense interior, and final pages; and
-8. confirm parent folder, effective permissions, content, links, and duplicate
-   prevention before returning the Doc.
+1. create one empty Doc in the confirmed folder and record its ID;
+2. `scripts/script_doc_layout.py build` (6 revision-bound phases, the last makes people chips);
+3. fetch fresh JSON, run `scripts/guide_delivery.py plan-pagination`, apply the batch;
+4. fetch the final JSON, export the PDF of that same revision, and confirm the revision
+   did not move;
+5. run `scripts/guide_delivery.py verify --doc --spec --pdf` and look at every rendered page;
+6. confirm parent folder, owner-only permissions, and both partial-Doc paths (trash by ID,
+   and keep it retitled `[PARTIAL]`).
+
+**Last live run (2026-12-10, P17 release QA):** interview guide (4 pages) and prototype
+guide (6 pages), both with a RACI people chip: build PASS, pagination applied, same-revision
+PDF, `verify` PASS, every page inspected. It found and fixed one bug: Poppler printed the
+chip's text after the rest of its line, so `page_evidence.py` now reads same-line fragments
+left to right. Both partial-Doc paths ran on real throwaway Docs.
+

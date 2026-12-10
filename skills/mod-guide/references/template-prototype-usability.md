@@ -1,6 +1,6 @@
 # Prototype / Usability Guide — Template Reference
 
-Load this when the researcher picks the **usability / prototype test** type (or the plan points to it) (Step 2a / Section 1 > Step 1). It holds the type-specific pieces the skill needs: the extra Section 1 parameters, the Section 2 block sequence, the full OUTPUT TEMPLATE, and prototype-specific content rules. The **shared scaffolding** (Moderation Guide header, ownership block/RACI, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled from SKILL.md's shared-scaffolding section. Consent/think-aloud is handled once, as a short **read-aloud Introduction list** (see Section 2), not as a second standalone Consent table.
+Load this when the researcher picks the **usability / prototype test** type (or the plan points to it) (Step 2a / Section 1 > Step 1). It holds the type-specific pieces the skill needs: the extra Section 1 parameters, the Section 2 block sequence, the full OUTPUT TEMPLATE, and prototype-specific content rules. The **shared scaffolding** (Moderation Guide header, ownership block/RACI, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled from `template-shared-scaffolding.md`. Consent/think-aloud is handled once, as a short **read-aloud Introduction list** (see Section 2), not as a second standalone Consent table.
 
 > **Markdown review draft only:** the two-table rule below does not apply to the final native Doc. Map the approved content into the single three-band Study Overview table in `guide-doc-design.md`.
 >
@@ -63,7 +63,7 @@ Build these blocks in order, in one pass, with no approval step.
 6. **Wrap-Up** — standard three-question close plus a thank-you. Auto-generated.
 7. **Communication & Deliverables (+ Timeline)** *(vendor-run only, and only from the approved vendor plan)* — approved communication channel/cadence, deliverables, owners, and dates; leave every unknown `[TBD — fill in]`.
 
-The shared scaffolding (Moderation Guide header, RACI block, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled around these per SKILL.md.
+The shared scaffolding (Moderation Guide header, RACI block, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled around these from `template-shared-scaffolding.md`.
 
 Every supplied objective, RQ, or hypothesis must map to a required **construct-matched evidence-collection element**. Concept P8 = Task-only is invalid when an approved objective or hypothesis measures initial recall, comprehension, reaction, or desirability. Usability P8 = Task-only is invalid only when an approved objective or hypothesis measures unaided initial comprehension or reaction. Never convert a reaction, recall, comprehension, or desirability hypothesis into an invented behavioral task.
 

@@ -70,7 +70,7 @@ python3 skills/research-plan/tests/test_review_page.py
 
 Behavioral pressure scenarios, the Option 4 fixture, and the exact visual-contract test are documented in `skills/research-plan/tests/README.md`.
 
-Before changing `/mod-guide`, run every one of its tests (Python 3.10+):
+Before changing `/mod-guide`, run every one of its tests:
 
 ```bash
 python3 skills/mod-guide/tests/validate_contract.py

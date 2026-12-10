@@ -354,13 +354,15 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         refs = Path(__file__).resolve().parents[1] / "references"
         design = (refs / "guide-doc-design.md").read_text(encoding="utf-8")
         method = (refs / "mod-guide-methodology.md").read_text(encoding="utf-8")
-        readme = (Path(__file__).resolve().parents[3] / "README.md").read_text(encoding="utf-8")
+        readme_path = Path(__file__).resolve().parents[3] / "README.md"
+        readme = readme_path.read_text(encoding="utf-8") if readme_path.exists() else None
         section1 = sk.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
         # MG-02: the draft title and the Doc title are two different, consistent rules.
         self.assertIn("**The Markdown review draft's header is always \"Moderation Guide.\"**", sk)
         self.assertIn("The native Google Doc's title follows `references/guide-doc-design.md`", sk)
         self.assertIn("only the Doc uses the titles above", design)
-        self.assertNotIn("Every moderation guide uses `# Moderation Guide`", readme)
+        if readme is not None:
+            self.assertNotIn("Every moderation guide uses `# Moderation Guide`", readme)
         # MG-03: the Unmoderated path settles the delivery gates and hands them on.
         self.assertIn("then the delivery gates below (the script Doc needs a folder too)", section1)
         self.assertIn("Pass `/usertesting-script` the folder, intended audience, partial-Doc policy and write-route answer", section1)
@@ -370,9 +372,10 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("They don't check paths or permissions themselves", sk)
         self.assertNotIn("Run the bundled formatter in place", sk)
         # MG-10: README describes the team template and no per-step approval gates.
-        self.assertNotIn("delivers a verified Option 4 Google Doc", readme)
-        self.assertNotIn("**Option 4 — Leadership** is the default visual system", readme)
-        self.assertIn("No per-block approval pop-ups.", readme)
+        if readme is not None:  # a copied skill folder has no repo README
+            self.assertNotIn("delivers a verified Option 4 Google Doc", readme)
+            self.assertNotIn("**Option 4 — Leadership** is the default visual system", readme)
+            self.assertIn("No per-block approval pop-ups.", readme)
         # MG-12 / MG-22: style is never asked, and the orphan Brainstorm bullet is gone.
         self.assertIn("the delivery style is never asked", section1)
         self.assertNotIn("all three final questions", sk)

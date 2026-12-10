@@ -52,7 +52,7 @@ Build these blocks in order, in one pass, with no approval step.
 5. **Wrap-Up** *(verbatim)* — standard three-question close plus a thank-you (neutral theme playback · open catch-all · questions for me · thank-you; add incentive language only when approved).
 6. **Parking Lot** *(optional)* — emergent topics for later rounds, grouped.
 
-The shared spine is assembled around these per SKILL.md. Participant schedules, biographies, recording links, and session-summary links belong in a separately permissioned ResOps artifact; never place them in the broadly shared moderation guide.
+The shared spine is assembled around these from `template-shared-scaffolding.md`. Participant schedules, biographies, recording links, and session-summary links belong in a separately permissioned ResOps artifact; never place them in the broadly shared moderation guide.
 
 **Subtype realization is required, not a label swap:**
 
