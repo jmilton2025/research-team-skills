@@ -1,6 +1,6 @@
 ---
 name: usertesting-plan
-description: Design a UserTesting research plan (study-level structure) for any unmoderated test. Use this skill when asked to "write a UserTesting plan," "design a research plan," "set up a study structure," "scope a UserTesting study," "can you scope this out for UserTesting," "put together a research plan before we field this," or to decide task count, ordering, coverage levels, stimulus type, or end-of-session synthesis questions. Outputs a research plan with task breakdown, ordering rules, stimulus type per task, synthesis tail, and a 3-layer triangulation checklist. Universal — works for any topic, not just recipes.
+description: Design a UserTesting research plan (study-level structure) for any unmoderated test. Use this skill when asked to "write a UserTesting plan," "plan a UserTesting or Maze study," "set up the structure of an unmoderated test," "scope a UserTesting study," "can you scope this out for UserTesting," "put together a plan for an unmoderated test before we field it," or to decide task count, ordering, coverage levels, stimulus type, or end-of-session synthesis questions. Outputs a research plan with task breakdown, ordering rules, stimulus type per task, synthesis tail, and a 3-layer triangulation checklist. Universal — works for any topic, not just recipes. Not for a general research plan (use /research-plan) or a moderated study (use /mod-guide).
 metadata:
   type: skill
 ---
@@ -15,13 +15,15 @@ For question-level wording, the script document, and platform-tagging discipline
 
 Invoke whenever the request is about **study design** rather than question wording or visuals. Trigger phrases:
 - "Write/design a UserTesting plan"
-- "Scope a research plan"
+- "Scope a research plan for an unmoderated UserTesting or Maze study"
 - "Can you scope this out?" / "Can you set this up?" (when the surrounding context is an unmoderated UserTesting ask — a PRD, mocks, and a "need signal before X" framing are the usual tells)
 - "How many tasks should this study have?"
 - "What's the ordering for these tasks?"
 - "Help me set up coverage levels"
 - "Draft the end-of-session synthesis questions"
 - "Audit this study plan"
+
+**Not this skill:** a general research plan (objectives, methods, sampling, timeline) is `/research-plan`, and a moderated guide is `/mod-guide`. If the ask doesn't say it is an unmoderated UserTesting or Maze test, ask which one is meant before starting.
 
 ## Intake — ask these BEFORE writing
 
@@ -33,7 +35,7 @@ Ask in batches of at most 4. If more than 4 remain unresolved after the requeste
 2. **Failure modes** — what specific UX problems are in scope? (missing items, substitutions, quantity mismatch, etc.)
 3. **Coverage / variation set** — how many distinct conditions, and along which axis or axes? (e.g., 3 failure-mode variants of one treatment; or a 2×3 grid of [treatment] × [failure mode]. Get the axes named explicitly — a bare number like "5 conditions" can't be turned into a coverage matrix.)
 4. **Stimulus type** — what visual will participants see? (dual-phone, two-cart comparison, single-row card, ingredient-list-only, single-cart-annotated)
-5. **Session length budget** — how many minutes? (default: ~15 min for unmoderated). Flag immediately — before drafting the task list — if the coverage from Q3 looks unlikely to fit; see "Time budgeting" below.
+5. **Session length budget** — how many minutes? (default: ~15 min for unmoderated). Flag immediately — before drafting the task list — if the coverage from intake 3 looks unlikely to fit; see "Time budgeting" below.
 6. **Group split** — is this one study or split into A/B groups testing different failure-mode families?
 7. **Sample size** — how many completes? If the requester doesn't have a number, say so explicitly in the header rather than inventing a plausible-looking n (a directional pilot commonly runs n=5–15; a higher-confidence read runs n=30+ — offer both rather than picking silently).
 8. **Fielding window** — target field dates, and when results are needed. If this is tight against still having to build the script ([[usertesting-script]]) and HTML ([[usertesting-html]]) after this plan, flag that risk now rather than letting an aggressive date pass through unflagged.
@@ -45,8 +47,8 @@ Further disambiguation guidance for vague or jargon-free answers to each questio
 ### Task design
 
 1. **Test ONE failure mode per task.** Mixing failure modes in one task makes results uninterpretable. If two modes are entangled, split into two tasks.
-2. **Baseline first.** The 100%-success / control task always runs FIRST so participants form a "this is what success looks like" mental model.
-3. **Wrong-item / unprompted-detection task runs LAST.** Participants must not be primed to look for errors — which assumes every task before it was a success/baseline case. If the study design requires several tasks that each carry a deliberate error (common for failure-mode or trust-erosion studies), true "unprompted" detection is only possible for the first error a participant meets. For every error-task after that, reframe the goal as *does this specific error also get caught / rated as damaging*, not *unprompted detection* — say so explicitly in Discipline notes rather than claiming priming-free detection you didn't actually get.
+2. **Baseline first (default for failure-mode studies).** The 100%-success / control task runs FIRST so participants form a "this is what success looks like" mental model. Opt out only on purpose: a study with no failure modes (pure reaction, no comparison) may skip it, and says so, with the reason, in Discipline notes.
+3. **Wrong-item / unprompted-detection task runs LAST (default for failure-mode studies; opt out only with the requester's waiver, recorded in Discipline notes).** Participants must not be primed to look for errors — which assumes every task before it was a success/baseline case. If the study design requires several tasks that each carry a deliberate error (common for failure-mode or trust-erosion studies), true "unprompted" detection is only possible for the first error a participant meets. For every error-task after that, reframe the goal as *does this specific error also get caught / rated as damaging*, not *unprompted detection* — say so explicitly in Discipline notes rather than claiming priming-free detection you didn't actually get.
 4. **Randomize the middle, fix the bookends.** First task fixed (baseline); last task fixed (wrong-item or capstone); middle tasks randomized to control fatigue/order effects.
 5. **Fixed slots for novel-signal tasks.** Tasks that test a specific platform signal (e.g., a new label or warning) run in fixed slots so every participant sees them in the same context.
 6. **Sequence cross-task comparison pairs back-to-back.** When two tasks test variations of the same concept (e.g., quantity-too-low and quantity-too-high), place them adjacent in fixed order so participants naturally compare. State which member of the pair goes first and why (e.g., subtle-then-obvious to avoid anchoring the later judgment, or obvious-then-subtle to calibrate the scale first) — "fixed order" means deliberately chosen and documented, not defaulted.
@@ -69,7 +71,7 @@ The grocery/cart language above is illustrative, not literal — "screen" can eq
 
 ### Time budgeting
 
-Rough per-slot costs for an unmoderated session, used to reconcile requested coverage (intake Q3) against the session length budget (intake Q5) before drafting the task list — do this check as soon as both are known, not after the task list is fully drafted:
+Rough per-slot costs for an unmoderated session, used to reconcile requested coverage (intake 3) against the session length budget (intake 5) before drafting the task list — do this check as soon as both are known, not after the task list is fully drafted:
 
 | Slot | Typical time |
 |---|---|
@@ -81,10 +83,10 @@ Rough per-slot costs for an unmoderated session, used to reconcile requested cov
 | Synthesis tail (3–5 questions) | ~3–4 min |
 | Demographics | ~30–45 sec |
 
-If summing the requested coverage against these ranges pushes the session past the Q5 budget — a near-certain outcome once coverage exceeds ~5–6 conditions in a 15-min session — do not silently cut a condition and do not silently let the session run long. Flag the specific overage (e.g., "this runs ~15.7 min against a 12–15 min target"), then propose a scope option and let the requester choose:
+If summing the requested coverage against these ranges pushes the session past the intake 5 budget — a near-certain outcome once coverage exceeds ~5–6 conditions in a 15-min session — do not silently cut a condition and do not silently let the session run long. Flag the specific overage (e.g., "this runs ~15.7 min against a 12–15 min target"), then propose a scope option and let the requester choose:
 
 - **Deep-cover fewer conditions this round.** Pick the highest-risk condition(s); hold the rest for a follow-up round via the Add-on register ("Hold").
-- **Split into a second study / A-B group.** Only if intake Q6 allows it.
+- **Split into a second study / A-B group.** Only if intake 6 allows it.
 - **Trim the synthesis tail or drop a lower-priority task.** Smallest structural change, but weakens coverage — say so.
 
 ### Synthesis tail (end-of-session block)
@@ -98,12 +100,12 @@ Include 3–5 synthesis questions AFTER per-task questions, BEFORE demographics:
    - **SINGLE CHOICE with escape option pinned last** if the goal is to detect a single biggest pain point AND measure indifference
    - **VERBAL ranking with options on-screen** if the list is ≤6 items and reasoning is part of the signal (collapses single-choice + verbal-why into one slot)
 4. **Detection timing question** — "When would you notice this?"
-5. **Directive closing prompt** — never generic. Ask 2–3 specific things (e.g., "What would you improve? What would make this easier? What features did you wish worked differently?"). ~60 sec.
+5. **Directive closing prompt:** one question, never generic and never a list of questions. Point it at one specific thing (e.g., "What is the one thing you would change to make this easier to trust?"). ~60 sec.
 
 ### Discipline rules
 
 - **No conditional logic — this is the default, not a suggestion.** Every participant sees every question in the same form. No branching, no skip logic. **Rare, explicitly-approved exception:** if a study genuinely can't work without a follow-up that only fires for a subset of participants (e.g., a probe that only makes sense after a specific verbal answer), treat it as a deviation from this default that needs a decision, not a default tool to reach for — surface it as one of the 2–3 approaches under "Show 2–3 approaches before significant edits" so the requester picks it deliberately, document the specific trigger condition in Discipline notes, and confirm the platform build actually supports it before scripting around it. Only once approved does [[usertesting-html]]'s Rule 20 conditional banner apply — it exists to make an approved exception visible to the programmer, not to normalize branching as routine.
-- **Personal-preference caveat in intro.** Required wording (adapt to subject): *"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working — not on whether you personally like or have a preference for the content."* Add a proxy-framing sentence — *"Imagine you're [using this on behalf of] someone who [is engaged with all of these]"* — ONLY when the study is a caregiver/proxy scenario (shopping or deciding on someone else's behalf) where personal taste could otherwise contaminate answers. For a solo-user or perception-only study (e.g., "does this label look accurate to you"), drop the proxy sentence entirely — a caveat that doesn't parse for the subject matter is worse than no caveat.
+- **Intro caveat (one rule, identical in the plan and the script).** Always include: *"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working, not on whether you personally like the content or have a personal restriction (an allergy, for example)."* Add the proxy sentence *"Imagine you're [acting on behalf of] someone who [engages with all of these] without any issue."* only when the study is a proxy or caregiver scenario (shopping or deciding for someone else) where personal taste could contaminate answers. For a solo-user or perception-only study (for example "does this label look accurate to you"), leave the proxy sentence out: a caveat that does not fit the subject is worse than none.
 - **Demographics at the END, never the start.** Form-filling mindset at the start contaminates UX responses.
 - **Warm-up framing is intentional.** Decide per study whether the warm-up sits as (a) a Pre-task block (clearer for analysis) or (b) Task 1 (clearer for programmer handoff). Pick one per study and document the choice in this plan's Discipline notes (Output structure, component 6) — carry the same decision into the script header when [[usertesting-script]] runs, so the two documents don't disagree.
 
@@ -144,9 +146,9 @@ Use parallel sub-agents (one per layer comparison) for independent verification.
 
 The plan deliverable contains these eight components, in order:
 
-1. **Header block** — Subject, length budget, group split, sample size, fielding window (sourced from intake Q1–Q8 — see Intake above)
+1. **Header block** — Subject, length budget, group split, sample size, fielding window (sourced from intake answers 1 to 8, see Intake above)
 2. **Coverage matrix** — table of variation × task showing which failure mode each task isolates
-3. **Task list** — numbered Q1–QN tasks (each number = one platform task/question slot) with stimulus type, what's being measured, fixed-vs-randomized slot, time budget
+3. **Task list** — numbered T1–TN tasks (T = a plan task; Q numbers belong only to script questions, which the script skill assigns) with stimulus type, what's being measured, fixed-vs-randomized slot, time budget
 4. **Stimulus-type appendix** — for each unique stimulus type, what it shows and why
 5. **Synthesis tail** — the 3–5 end-of-session questions with format + escape options
 6. **Discipline notes** — randomization rules, intro caveat, demographics placement, warm-up framing decision

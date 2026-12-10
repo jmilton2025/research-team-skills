@@ -235,9 +235,7 @@ First screen = warm intro that:
 
 ### 19. Personal-preference caveat — required
 
-Adapt the wording to the subject, but always include:
-
-*"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working — not on whether you personally like the content or have a personal dietary/health restriction (an allergy, for example). Imagine you're [acting on behalf of] someone who [engages with all of these] without any issue."*
+Adapt the wording to the subject. **Intro caveat (one rule, identical in the plan and the script).** Always include: *"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working, not on whether you personally like the content or have a personal restriction (an allergy, for example)."* Add the proxy sentence *"Imagine you're [acting on behalf of] someone who [engages with all of these] without any issue."* only when the study is a proxy or caregiver scenario (shopping or deciding for someone else) where personal taste could contaminate answers. For a solo-user or perception-only study (for example "does this label look accurate to you"), leave the proxy sentence out: a caveat that does not fit the subject is worse than none.
 
 **Why:** prevents refusals based on personal taste rather than UX evaluation. Without this, you lose data on every item a participant personally objects to.
 

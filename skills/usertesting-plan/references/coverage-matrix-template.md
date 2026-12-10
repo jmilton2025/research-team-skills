@@ -1,12 +1,12 @@
 # Coverage Matrix Template
 
-The coverage matrix is Output-structure component 2 — the plan-level table that proves every research question (Intake Q1/Q3) maps to at least one task, and every task earns its slot. This is also what Layer-1↔Layer-2 triangulation checks against (see usertesting-orchestrator's `triangulation-checklist.md`), so keep row-per-task granularity even for a small study.
+The coverage matrix is Output-structure component 2 — the plan-level table that proves every research question (intake 1 and 3) maps to at least one task, and every task earns its slot. This is also what Layer-1↔Layer-2 triangulation checks against (see usertesting-orchestrator's `triangulation-checklist.md`), so keep row-per-task granularity even for a small study.
 
 ## Single-axis studies (one comparison dimension)
 
-Use this when Intake Q3 names one axis (e.g., confidence-level wording: high vs. medium vs. low).
+Use this when intake 3 names one axis (e.g., confidence-level wording: high vs. medium vs. low).
 
-| Task # | Research question covered (Q1/Q3) | Axis value(s) tested | Stimulus type | Fixed or randomized slot | Notes |
+| Task # | Research question covered (intake 1 and 3) | Axis value(s) tested | Stimulus type | Fixed or randomized slot | Notes |
 |---|---|---|---|---|---|
 | 1 | [e.g., "Do users notice the badge unprompted?"] | [n/a — detection task] | Wrong-item/unprompted-detection | Fixed (first) | Mandatory per Rule 3 |
 | 2 | [e.g., "Does high-confidence wording read as trustworthy?"] | [High] | Single-row card | Randomized-middle | |
@@ -27,10 +27,10 @@ Leave a cell blank rather than guessing — an unfilled cell is a visible gap th
 
 ## Filling it out
 
-1. Start from Intake Q1 (the decision) and Q3 (the axis) — list every value the axis takes. Each value needs at least one task, unless the requester explicitly scopes one out (document why in Discipline notes if so).
+1. Start from intake 1 (the subject and its decision) and intake 3 (the axis), then list every value the axis takes. Each value needs at least one task, unless the requester explicitly scopes one out (document why in Discipline notes if so).
 2. Add the mandatory wrong-item/unprompted-detection task from Rule 3 (usually Task 1, since it needs to run before participants are primed).
-3. Cross-check against Intake Q5 (failure modes) — every named failure mode should appear as either its own task or an explicit note on why it's covered elsewhere.
-4. Total the tasks against the "Time budgeting" table in SKILL.md before finalizing — if the matrix doesn't fit the fielding window from Q8, cut using one of the three documented scope options rather than silently dropping a row.
+3. Cross-check against intake 2 (failure modes): every named failure mode should appear as either its own task or an explicit note on why it's covered elsewhere.
+4. Total the tasks against the "Time budgeting" table in SKILL.md before finalizing — if the matrix doesn't fit the fielding window from intake 8, cut using one of the three documented scope options rather than silently dropping a row.
 5. Sanity-check ordering rules against Task-design Rules 4–6 (fixed bookends, randomize-the-middle, adjacent comparison pairs) and the "Precedence when rules 4–6 collide" note — a fully-fixed order is a valid outcome, not a failure to randomize.
 
 ## What NOT to put in this matrix
