@@ -9,14 +9,14 @@ The content rules in `SKILL.md` do not change: BLUF first, Finding → Insight �
 | File | What it is |
 |---|---|
 | `project/deck.json` | Deck index for the Product/PM variant: slide order, sections, DM Sans face, empty `designSystems` (filled at install) |
-| `project/deck.css` | Shared look: Kale `#003D29`, Cashew `#FAF1E5`, Lime-tint pills, Turmeric decision box, Pomegranate P0, pale-yellow test pill, DM Sans, footer band |
+| `project/deck.css` | Shared look: Kale `#003D29`, Cashew `#FAF1E5`, Lime-tint pills, Turmeric decision box, Pomegranate P0, Kale “what worked” pill, pale-yellow test pill, DM Sans, footer band |
 | `project/slides/*.html` | One file per slide with `[bracketed placeholders]`; each slide's speaker notes hold builder guidance that gets replaced by presenter talking points |
 
 ## Slides per variant (exact order)
 
 | Variant | Slide order | Size |
 |---|---|---|
-| **Product / PM** (default) | `cover`, `exec-summary`, `questions` (only when a research plan exists), `context`, `method`, `findings-divider`, `finding-1` … `finding-N`, `insights`, `recommendations`, `business-case`, `next-steps`, `appendix`, `closing` | ~13–16 |
+| **Product / PM** (default) | `cover`, `exec-summary` (+ `exec-summary-2` when split, build step 5), `questions` (only when a research plan exists), `context`, `method`, `findings-divider`, `finding-1` … `finding-N`, `insights`, `recommendations`, `business-case`, `next-steps`, `appendix`, `closing` | ~13–16 |
 | **Executive** | `cover`, `exec-summary`, `finding-1` (the hero finding), `exec-ask`, `closing`. Optional: one more finding slide | 5–6 |
 | **Engineering** | `cover`, `exec-summary`, `method`, `failure-summary`, `finding-1` … `finding-N` (pills read “FAILURE MODE N”), `edge-cases`, `insights`, `recommendations` (with a Repro steps column; split into two slides if it overflows), `next-steps`, `appendix`, `closing` | ~9–12 |
 | **Research team** | Product / PM order, plus a `method-learnings` slide (copy `context`, three cards: what worked, what didn’t, what to change) before `next-steps` | ~14–17 |
@@ -30,13 +30,13 @@ Slide counts are guides: splitting a slide to fit (see build step 5) can push a 
 | Slide | Holds | From the approved content |
 |---|---|---|
 | `cover` | Answer-led title, research goal, Consulted / Informed line, Responsible researcher, month, research plan link, Proprietary & Confidential pill | Header + RACI |
-| `exec-summary` | BLUF sentence 1 as the title; sentences 2–3 as the lead; **up to 3 top findings, each with its count** (4 only if all are one line); Decision box pointing at a rec row (“Approve Rec 1”); sample line (n, who, observed vs self-reported, dates) | Executive Summary + Methodology |
+| `exec-summary` | BLUF sentence 1 as the title; sentences 2–3 as the lead; **up to 3 top findings, each with its count** (4 only if all are one line); Decision box pointing at a rec row (“Approve Rec 1”); sample line (n, who, observed vs self-reported, dates). Over its length budget (build step 5), split onto `exec-summary-2` | Executive Summary + Methodology |
 | `questions` | What We Set Out to Answer: `questions.html`, up to 3 cards (with two, add class `two` to the cards block), one per research question (the question verbatim, its status, the one-line answer, the findings it cites); hypothesis verdicts and the decision readout go in the lead line. Leave it out when there is no plan | What We Set Out to Answer |
 | `context` | Business context · Research objectives · What we already knew. Delete any card with no input; drop the slide if two are empty | Step 1, Batch 3 |
 | `method` | Method, participants, tasks, analysis, limitations | Methodology |
-| `finding-N` | Priority pill, past-tense headline, big `n of N` stat with the source’s hedge, optional meta line (segment / surface / device), **2 verbatim P-coded quotes** (a third goes to the appendix) | Each approved finding |
+| `finding-N` | Priority pill (P0 / P1 / P2, or WHAT WORKED · KEEP for a finding that confirms something works), past-tense headline, big `n of N` stat with the source’s hedge, optional meta line (segment / surface / device), **2 verbatim P-coded quotes** (a third goes to the appendix) | Each approved finding |
 | `insights` | Up to 3 numbered insight cards, each citing its findings (more than 3: a second slide) | Insights |
-| `recommendations` | `#` · Priority · Recommendation · Owner · Insight · Effort · Impact; key says Impact is a researcher estimate | Recommendations |
+| `recommendations` | `#` · Priority · Recommendation · Owner · Insight · Effort · Impact; key says Impact is a researcher estimate, and gives priority timing only from the researcher’s own definitions | Recommendations |
 | `business-case` | Unlock · Cost of delay · OKR alignment per P0/P1 rec. No OKR or PRD: delete that column and keep the one line under the table | Business Framing |
 | `next-steps` | Decisions needed · Open questions · Proposed follow-ons | Next Steps & Open Questions |
 | `appendix` | Participants, research plan, discussion guide, coded data, extra quotes | Appendix |
@@ -62,9 +62,12 @@ Engineering extras: `failure-summary` replaces the divider (Priority · Failure 
    - Square brackets that are part of approved text (UI copy such as “Code removed: [reason]”) are written with parentheses, “(reason)”, so the placeholder check stays clean; say so in the hand-over.
    - Keep fixed phrases exactly as approved, e.g. “estimated impact TBD” (add a sizing partner only when the researcher named one).
    - When shortening to fit, **keep every denominator and every hedge** (“said”, “recalled”, “in our test”), and keep people vs events straight (“9 of 12 people missed at least one request”, never “most requests were missed”). If it still doesn’t fit, split the slide; never drop evidence and never shrink text below 24px.
-   - Bottom line: the title holds sentence 1, the lead holds sentences 2–3, and the full approved wording stays in the speaker notes. If a long approved bottom line still overflows, split it: `exec-summary` keeps the title, lead and sample line; `exec-summary-2` (a copy) holds the top findings and the Decision box.
+   - Bottom line: the title holds sentence 1, the lead holds sentences 2–3, and the full approved wording stays in the speaker notes.
+   - **Executive summary: one slide or two, decided by length before you fill it, not by eye.** One slide holds at most: title 90 characters, lead (sentences 2–3) 220, three top findings of 80 each with their counts (four only if each is under 40), Decision ask 150, sample line 150. Count them (for example with `len()`). If any one runs over, split: add `exec-summary-2.html` right after `exec-summary` (in `order` too), move the top findings and the Decision box onto it, and delete them from `exec-summary`, which keeps the title, lead and sample line (the lead then spans the slide). The fit check (step 9) is the backstop, not the trigger.
    - Approved wording that breaks a content rule (a dropped hedge, people written as events) stays as approved: don’t re-word locked content, but list each conflict in the hand-over message so the researcher can fix it.
-   - Duplicate `finding-2.html` for each further finding (new id = file name; pill classes `p0`/`p1`/`p2` with labels “P0 · SHIP THIS QUARTER”, “P1 · NEXT QUARTER”, “P2 · BACKLOG”), and add one numbered row per recommendation.
+   - Duplicate `finding-2.html` for each further finding (new id = file name; pill class `p0`/`p1`/`p2`, labeled “P0”, “P1”, “P2”), and add one numbered row per recommendation.
+   - **Priority labels say P0 / P1 / P2 and nothing more by default.** Timing (“ship this quarter”, “before the retest”) goes on a pill or into the recommendations key only when the researcher defined their priorities that way, in their words; otherwise delete the key’s optional priority part. A timeline nobody set is an added claim.
+   - **A finding that confirms something works** is never a P0 (rule 8). Unless the researcher gave it a P1 or P2, its pill is class `prio keep`: “WHAT WORKED · KEEP” on its finding slide, “KEEP” in an executive-summary row. The divider’s count line then adds “· n what worked”.
    - Frame partner teams as partners (“pairs with ML on…”), never as gates.
 6. **Speaker notes are presenter talking points only:** what to say, the evidence counts, the caveats. No builder guidance, no comments grading the deck, no notes about checks or rules. Notes ship with every PowerPoint download.
 7. **Test labels (mock runs and demos only):** a `.test-pill` directly under the cover title holding the TEST ARTIFACT line copied character for character from `../../../references/output-status-and-labeling-conventions.md` (copy it from that file; don’t retype it, since retyping tends to change its dash). Copy only the text inside the backticks, from the ⚠️ to the final period, without the surrounding `**` and backtick markup. And every slide’s footer breadcrumb starts with `TEST · simulated · ` so a single screenshotted slide can’t pass as real research. Real studies get neither.
@@ -73,7 +76,7 @@ Engineering extras: `failure-summary` replaces the divider (Priority · Failure 
    - **Placeholder check:** no `[` left in the published slides except `[FLAG: …]`.
    - **Source-to-slide fidelity check:** every number, quote and claim on a slide maps to a line in the approved content; no denominator or hedge was dropped; no outcome, cause or rate appears that the study didn’t measure; people-vs-events wording matches the source.
    - **Coverage:** every approved finding, insight and recommendation has its slide or row (Executive: findings beyond three may sit in the exec summary’s notes); the Decision box points at a real rec number.
-   - **Fit:** preview the deck as the Slides type’s `viewer.md` describes (a headless Playwright render, no browser approval needed). Fix overflow by splitting slides, not by shrinking text. If that render can't run in this environment (its Playwright path may not exist on every machine), say so in the hand-over as a verification limitation instead of reporting the fit check as passed. Without the render, keep each slide within its template's slots and split any slide that holds more than the template shows.
+   - **Fit:** preview the deck as the Slides type’s `viewer.md` describes (a headless Playwright render, no browser approval needed). Fix overflow by splitting slides, not by shrinking text. If that render can't run in this environment (its Playwright path may not exist on every machine), say so in the hand-over as a verification limitation instead of reporting the fit check as passed. Without the render, keep each slide within its template's slots and split any slide that holds more than the template shows. The executive summary's split follows its length budget (step 5) either way.
 10. **Hand over** the deck link. Tell the researcher they can present it in Claude, download it as PowerPoint or PDF, or open the PowerPoint in Google Slides (File › Import slides) to keep editing alongside the team’s 2026 Instacart Deck Template.
 
 ## Fallbacks
@@ -86,11 +89,11 @@ Engineering extras: `failure-summary` replaces the divider (Priority · Failure 
 
 ## Look rules (already in `deck.css`)
 
-- Kale, Cashew and White backgrounds; Lime-tint eyebrow pills with Kale text; Turmeric only for the Decision box and P1; Pomegranate only for P0; pale yellow only for the test pill.
+- Kale, Cashew and White backgrounds; Lime-tint eyebrow pills with Kale text; Turmeric only for the Decision box and P1; Pomegranate only for P0; a Kale pill with Cashew text only for a finding that confirms something works; pale yellow only for the test pill.
 - DM Sans throughout; type scale 96 / 64 / 40 / 30 / 24 px; nothing under 24 px.
 - Footer band on every slide: carrot mark bottom-left, `[Pillar] | [Study name]`, Proprietary & Confidential, page number (a CSS counter, which Slides numbers by the slide’s place in the deck).
 - Rounded corners on cards, pills and the decision box. No decorative lines under titles.
-- Priority is never color alone: every pill and table cell also says P0 / P1 / P2.
+- Priority is never color alone: every pill and table cell also says P0 / P1 / P2 (or WHAT WORKED · KEEP / KEEP).
 - Effort key: S under 1 sprint · M 1–2 sprints · L more than 2. Impact is always labeled a researcher estimate.
 - `deck.css` hardcodes the Instacart palette, which matches the org default design system. If the default ever changes to a different system, read that system’s color files and update `deck.css` to match.
 - Preview note: a headless preview usually can’t load DM Sans or the carrot (both come from the server), so it renders in a fallback font. The fallback is wider than DM Sans, so a slide that fits there fits in the deck.

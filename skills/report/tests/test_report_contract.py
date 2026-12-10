@@ -162,7 +162,7 @@ class DeckTemplate(unittest.TestCase):
             self.assertTrue((DECK / "slides" / f"{slide}.html").exists(), slide)
         ref = read(REFS / "instacart-slides-deck.md")
         for slide in re.findall(r"`([a-z0-9-]+)`", ref.split("## Slides per variant", 1)[1].split("## What goes where", 1)[0]):
-            if slide in {"method-learnings", "exec-summary-2"} or slide.endswith("-N"):
+            if slide == "method-learnings" or slide.endswith("-N"):
                 continue
             if (DECK / "slides" / f"{slide}.html").exists() or slide.startswith("finding-"):
                 continue
@@ -175,6 +175,63 @@ class DeckTemplate(unittest.TestCase):
     def test_test_label_source_keeps_its_dash(self):
         self.assertIn("TEST ARTIFACT", read(LABELS))
         self.assertIn(EM, read(LABELS))
+
+
+class DeckPriorityAndFit(unittest.TestCase):
+    """Fixes from the 2026-12-10 mock run: no default timeline, a what-worked pill, a summary that fits."""
+
+    def setUp(self):
+        self.slides = {p.stem: read(p) for p in (DECK / "slides").glob("*.html")}
+        self.css = read(DECK / "deck.css")
+        self.ref = read(REFS / "instacart-slides-deck.md")
+        self.skill = read(SKILL)
+
+    def test_slides_add_no_priority_timeline(self):
+        for name, html in self.slides.items():
+            for word in ("quarter", "backlog"):
+                self.assertNotIn(word, html.lower(), f"{name}.html says '{word}'")
+        self.assertIn('<p class="prio p0">P0</p>', self.slides["finding-1"])
+        self.assertIn('<p class="prio p1">P1</p>', self.slides["finding-2"])
+        self.assertIn('<p class="key">[Optional: P0 / P1 / P2 timing in the researcher’s own words', self.slides["recommendations"])
+
+    def test_rules_take_timing_from_the_researcher_only(self):
+        self.assertNotIn("SHIP THIS QUARTER", self.ref)
+        self.assertIn("Priority labels say P0 / P1 / P2 and nothing more by default", self.ref)
+        self.assertIn("A timeline nobody set is an added claim", self.ref)
+        self.assertIn("unless the researcher defined their priorities that way", self.skill)
+        self.assertNotIn("P0 ship this quarter", read(REFS / "output-templates.md"))
+        self.assertNotIn("P0 (ship this quarter)", read(REFS / "methodology.md"))
+
+    def test_what_worked_pill_is_sanctioned_and_distinct(self):
+        backgrounds = {}
+        for cls in ("p0", "p1", "p2", "keep"):
+            match = re.search(r"^\." + cls + r" \{ background: (#[0-9A-Fa-f]{6});", self.css, flags=re.M)
+            self.assertIsNotNone(match, cls)
+            backgrounds[cls] = match.group(1).upper()
+        self.assertEqual(len(set(backgrounds.values())), 4, backgrounds)
+        self.assertIn("WHAT WORKED · KEEP", self.slides["finding-1"])
+        self.assertIn("WHAT WORKED · KEEP", self.slides["finding-2"])
+        self.assertIn("class `prio keep`", self.ref)
+        self.assertIn("“KEEP” in an executive-summary row", self.ref)
+        self.assertIn('label it "What worked · keep"', self.skill)
+        self.assertIn("never a red P0", self.skill)
+
+    def test_exec_summary_budget_and_split_slide(self):
+        summary, split = self.slides["exec-summary"], self.slides["exec-summary-2"]
+        self.assertIn('class="cashew exec"', summary)
+        bottom_line = summary.split('<div class="bottom-line">', 1)[1].split('<div class="top-findings">', 1)[0]
+        self.assertIn('class="lead"', bottom_line)
+        self.assertIn('class="sample-line"', bottom_line)
+        self.assertIn('id="exec-summary-2"', split)
+        self.assertIn('class="top-findings"', split)
+        self.assertIn('class="decision"', split)
+        self.assertNotIn('class="lead"', split)
+        self.assertIn(".exec-grid > .bottom-line:only-child { grid-column: 1 / -1; }", self.css)
+        for phrase in ("title 90 characters, lead (sentences 2–3) 220, three top findings of 80",
+                       "Decision ask 150, sample line 150", "The fit check (step 9) is the backstop, not the trigger"):
+            self.assertIn(phrase, self.ref)
+        self.assertIn("about 90 characters; sentences 2 and 3 together about 220 characters", self.skill)
+        self.assertIn("Split the executive summary onto `exec-summary-2`", self.skill)
 
 
 if __name__ == "__main__":
