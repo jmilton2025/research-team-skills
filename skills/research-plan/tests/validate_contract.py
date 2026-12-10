@@ -777,11 +777,13 @@ for term in ('["Select all",true],["Clear all",false]', "s.checks[k]=v});save()"
 forbid("review_template", "off_page")
 for term in ("RACI_PT = 9", "LIST_ITEM_SPACE_PT = 10", "def raci_grouping_flags(", "def chip_style_problems(",
              "def list_spacing_problems(", "def trailing_paragraph_requests(", '"names_plain_text"',
-             'want = "ul"', '"Key research questions"):', "BAND_FIX_PASSES = 3", "def fix_band_breaks(",
-             "def band_break_requests(", "def raci_unshade_requests(", '"band_breaks"'):
+             'want = "ul"', '"Key research questions"):', "def raci_unshade_requests(", 'print("NOTE:", n)'):
     require("team_script", term)
 forbid("team_script", 'want = "ol"')
-require("native_script", "def heading_breaks(")
+for retired in ("BAND_FIX_PASSES", "def fix_band_breaks(", "def band_break_requests(", '"band_breaks"', "LAYOUT_PDF"):
+    forbid("team_script", retired)          # no row height or space is ever added to move a band (2026-12-10)
+require("native_script", "band ends the page; its rows start on page")
+forbid("native_script", "def heading_breaks(")
 require("team_fixture", "Example Designer, Example Writer (Design)")
 require_regex("team_fixture", r"\| \*\*Objectives\*\* \| - ", "Objectives written as bullets in the team fixture")
 forbid("team_fixture", "| **Objectives** | 1. ")

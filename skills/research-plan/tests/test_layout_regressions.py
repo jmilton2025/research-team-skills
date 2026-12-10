@@ -2,6 +2,8 @@
 """Regression tests for the Codex review of PR #4 (Doc builder findings 5-6). Synthetic data, mocked gws."""
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import re
 import os
@@ -313,12 +315,9 @@ class LayoutRegressionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             html = Path(tmp) / 'plan.html'; html.write_text(tl.to_html(md)); people_path = Path(tmp) / 'people.json'
             people_path.write_text(json.dumps(PEOPLE))
-            with mock.patch.object(tl, 'gws', side_effect=gws), \
-                    mock.patch.object(tl, 'fix_band_breaks', return_value={'passes': 0, 'moved': [], 'still_isolated': []}) as bands:
+            with mock.patch.object(tl, 'gws', side_effect=gws):
                 result = tl.publish(str(html), 'Example', 'fixture-folder', str(people_path), sys.executable, run_type="mock")
-            bands.assert_called_once()        # the post-render band pass runs last, in the file's own folder
-            self.assertEqual(bands.call_args.args[4], str(Path(tmp).resolve()))
-            self.assertEqual(result['band_breaks'], {'passes': 0, 'moved': [], 'still_isolated': []})
+            self.assertNotIn('band_breaks', result)   # no band-move pass (removed 2026-12-10)
             self.assertEqual(result['names_without_email'], []); self.assertEqual(result['chips'], len(PEOPLE))
             self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips', 'fetch', 'footer']); self.assertFalse(imported.ranges)
             self.assertEqual(tl.verify_content(doc, md, json.loads(people_path.read_text())), [])
@@ -518,83 +517,56 @@ class FlowChangeTest(unittest.TestCase):
                                        "paragraphStyle": {"spaceAbove": {"magnitude": 0, "unit": "PT"}, "spaceBelow": {"magnitude": 0, "unit": "PT"}}}})
         self.assertEqual(tl.verify_content(doc, FIXTURE, PEOPLE), [])
 
-    # Live run 2026-12-10: with 6pt list spacing, "Key Information" ended page 1 alone and "Project
-    # Details" ended page 2 alone. publish now pushes such a band to the next page by itself.
+    # Live run 2026-12-10: a band row (Key Information, Project Details, Appendix) can end a page alone,
+    # and Docs can't keep a table row with the next one. The skill owner rejected stretching the row
+    # before it, so verify reports a band at a page end as a non-blocking NOTE, never a failure.
     def band_layout(self, doc, isolated=("Key Information",), footer=None):
-        """Synthetic PDF evidence for doc: everything up to and including each isolated band on one page."""
+        """Synthetic PDF evidence for doc: everything up to and including each isolated heading on one page."""
         import plan_native
-        pages, page, top = [], [], 60
+        pages, page = [], []
         for el, family, role, row in plan_native.paragraphs(doc):
             txt = plan_native.visible(el["paragraph"])
-            label = txt == "TL;DR Summary of findings"
-            span_top = 380 if label else 470 if txt in isolated else top
-            page.append((span_top, 60 if role in ("label", "band") else 222, 21 if role == "band" else 13, txt, family.replace(" ", "")))
-            top += 1
+            page.append((txt, family.replace(" ", "")))
             if txt in isolated:
-                if footer: page.append((563, 54, 10, footer, "DMSans"))
-                pages.append({"height": 612.0, "spans": page}); page, top = [], 60
-        if footer: page.append((563, 54, 10, footer, "DMSans"))
-        return pages + [{"height": 612.0, "spans": page}]
+                if footer: page.append((footer, "DMSans"))
+                pages.append(page); page = []
+        if footer: page.append((footer, "DMSans"))
+        return pages + [page]
 
-    def indexed_doc(self):
-        doc = good_doc()
-        content = doc["body"]["content"]
-        content.insert(6, {"paragraph": {"elements": [text(" \n")]}})          # the spacer before the Appendix table
-        for i, e in enumerate(content):
-            e["startIndex"], e["endIndex"] = 1000 * i + 1, 1000 * i + 900
-        return doc
-
-    def test_isolated_band_gets_pushed_by_the_row_before_it(self):
+    def test_isolated_band_is_a_note_not_a_failure(self):
         import plan_native
-        doc = self.indexed_doc(); layout = self.band_layout(doc)
-        pages = [[(t, f) for *_, t, f in p["spans"]] for p in layout]
-        self.assertEqual(plan_native.heading_breaks(doc, pages), [(1, "Key Information")])
-        self.assertIn("Page 1: isolated heading Key Information",
-                      plan_native.check(doc, tl.parse(FIXTURE), None, pages))   # the same finding verify reports
-        reqs, bands = tl.band_break_requests(doc, layout, None)
-        self.assertEqual(bands, ["Key Information"])
-        # bottom margin at 612 - 54 = 558; the band row (21 + 6 + 9 + 2 = 38pt) is centred on it, so the
-        # TL;DR row (label at 380, row top 373) must reach 558 - 19 = 539: a 166pt minimum height.
-        self.assertEqual(reqs, [{"updateTableRowStyle": {"tableStartLocation": {"index": 4001}, "rowIndices": [1],
-                                 "tableRowStyle": {"minRowHeight": {"magnitude": 166.0, "unit": "PT"}}, "fields": "minRowHeight"}}])
-        footer = tl.RUN_FOOTERS["mock"]                   # a mock run's page footer is stripped before the check
-        self.assertEqual(tl.band_break_requests(doc, self.band_layout(doc, footer=footer), footer)[0], reqs)
-        self.assertEqual(tl.band_break_requests(doc, self.band_layout(doc, isolated=()), None), ([], []))
-        # Two isolated bands: fix only the first this pass (moving it shifts every later position).
-        two, bands = tl.band_break_requests(doc, self.band_layout(doc, isolated=("Key Information", "Project Details")), None)
-        self.assertEqual(bands, ["Key Information", "Project Details"]); self.assertEqual(two, reqs)
+        doc = good_doc(); plan = tl.parse(FIXTURE)
+        for band, page in (("Key Information", 1), ("Project Details", 1), ("Appendix", 1)):
+            with self.subTest(band=band):
+                notes = []
+                errors = plan_native.check(doc, plan, None, self.band_layout(doc, isolated=(band,)), notes=notes)
+                self.assertNotIn("isolated heading", " ".join(errors))
+                self.assertEqual(notes, [f"Page {page}: the {band} band ends the page; its rows start on page {page + 1}."])
+        self.assertNotIn("isolated heading", " ".join(plan_native.check(doc, plan, None, self.band_layout(doc))))  # notes optional
+        footer = tl.RUN_FOOTERS["mock"]; notes = []
+        plan_native.check(doc, plan, None, self.band_layout(doc, footer=footer), footer=footer, notes=notes)
+        self.assertEqual(notes, ["Page 1: the Key Information band ends the page; its rows start on page 2."])
+        self.assertFalse(hasattr(tl, "fix_band_breaks") or hasattr(tl, "band_break_requests"))   # no row is stretched
 
-    def test_isolated_appendix_band_gets_space_after_the_paragraph_before_its_table(self):
-        doc = self.indexed_doc()
-        doc["body"]["content"][6]["paragraph"]["paragraphStyle"] = {"spaceBelow": {"magnitude": 4, "unit": "PT"}}
-        reqs, bands = tl.band_break_requests(doc, self.band_layout(doc, isolated=("Appendix",)), None)
-        self.assertEqual(bands, ["Appendix"])
-        # band row top 470 - 7 = 463 must move to 539: 76pt more than the 4pt already below the spacer.
-        self.assertEqual(reqs, [{"updateParagraphStyle": {"range": {"startIndex": 6001, "endIndex": 6900},
-                                 "paragraphStyle": {"spaceBelow": {"magnitude": 80.0, "unit": "PT"}}, "fields": "spaceBelow"}}])
-
-    def test_fix_band_breaks_rechecks_with_fresh_revisions_and_stops(self):
-        doc = self.indexed_doc()
-        for still, expected_batches in ((False, 1), (True, tl.BAND_FIX_PASSES)):
-            with self.subTest(still_isolated=still):
-                revisions, batches, exports = iter(range(1, 10)), [], []
-                def fetch():
-                    return dict(doc, revisionId=f"r{next(revisions)}")
-                def batch(reqs, rev):
-                    batches.append((rev, reqs))
-                def gws(_binary, *args, body=None, cwd=None):
-                    exports.append((args, cwd)); return {}
-                layouts = lambda _pdf: self.band_layout(doc, isolated=("Key Information",) if still or not batches else ())
-                with mock.patch.object(tl, "gws", side_effect=gws), mock.patch.object(tl.page_evidence, "read_layout", side_effect=layouts):
-                    report = tl.fix_band_breaks("gws", "DOC", fetch, batch, "/private/work", None)
-                self.assertEqual(len(batches), expected_batches)
-                self.assertEqual([rev for rev, _ in batches], [f"r{k}" for k in range(1, expected_batches + 1)])  # each from a fresh fetch
-                self.assertTrue(all("updateTableRowStyle" in r[0] for _, r in batches))
-                self.assertEqual(exports[0], (("drive", "files", "export", "--params", json.dumps({"fileId": "DOC", "mimeType": "application/pdf"}),
-                                               "--output", tl.LAYOUT_PDF), "/private/work"))
-                self.assertEqual(len(exports), expected_batches + 1)          # every fix is re-checked once more
-                self.assertEqual(report["still_isolated"], ["Key Information"] if still else [])
-                self.assertEqual(report["passes"], expected_batches)
+    def test_verify_cli_prints_band_notes_and_still_passes_on_them(self):
+        doc = dict(good_doc(), revisionId="r1"); pages = self.band_layout(doc)
+        notes = []
+        with mock.patch.object(tl.page_evidence, "read_pages", return_value=pages), \
+                mock.patch.object(tl, "verify_content", return_value=[]), mock.patch.object(tl, "check_banner", return_value=[]), \
+                mock.patch.object(tl.plan_native, "check", wraps=lambda *a, notes=None, **k: notes.append("Page 1: n.") or []):
+            self.assertEqual(tl.verify(doc, FIXTURE, PEOPLE, run_type="real", pdf="x.pdf", notes=notes), [])
+        self.assertEqual(notes, ["Page 1: n."])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "d.json").write_text(json.dumps(doc)); (Path(tmp) / "a.md").write_text(FIXTURE)
+            argv = ["team_layout.py", "verify", str(Path(tmp) / "d.json"), str(Path(tmp) / "a.md"), "--run-type", "real", "--pdf", "x.pdf"]
+            def fake(*_a, notes=None, **_k):
+                notes.append("Page 1: the Key Information band ends the page; its rows start on page 2."); return []
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(tl, "verify", side_effect=fake), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(tl.main(), 0)
+        self.assertIn("NOTE: Page 1: the Key Information band ends the page; its rows start on page 2.", out.getvalue())
+        self.assertIn("PASS:", out.getvalue())
 
     def test_tbd_only_decision_row_puts_no_decision_rule_under_the_title(self):
         import plan_native

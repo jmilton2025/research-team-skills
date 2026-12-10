@@ -390,7 +390,7 @@ Only enter this step when a native Doc is authorized. Before creation, run `pyth
    python3 scripts/team_layout.py publish plan.html --name "<title>" --folder <PRD folder ID> --people people.json --run-type "$RUN_TYPE"
    ```
 
-   `publish` imports the Doc, sets landscape pages, column widths and spacing, then turns RACI names into people chips and Google file links into file chips. Last, it checks the layout itself: it exports the PDF, and if a band heading (Key Information, Project Details, Appendix) ends a page alone, it moves that band to the next page with a revision-bound batch, re-checking after each fix (at most three passes). It prints the Doc ID, URL, chip count, the names kept as plain text (`names_plain_text`), and the band result (`band_breaks`).
+   `publish` imports the Doc, sets landscape pages, column widths and spacing, then turns RACI names into people chips and Google file links into file chips. It prints the Doc ID, URL, chip count, and the names kept as plain text (`names_plain_text`). A green band heading (Key Information, Project Details, Appendix) can land at the bottom of a page, because Docs can't keep a table row with the next one; `verify` prints it as a NOTE and it doesn't block delivery. Never stretch rows or add space to move it.
 4. **Verify** against freshly fetched raw JSON **and the native PDF exported from that same Doc/revision** (re-fetch revision after export; discard stale evidence). Inspect **every page** (orphaned band, split row, clipped text, blank page):
 
    From the private working folder, fetch the Doc's raw JSON (stdout only, so no sign-in notice gets mixed in), export the PDF of that same revision (gws needs a relative `--output` path), then verify both together:

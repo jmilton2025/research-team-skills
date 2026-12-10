@@ -23,12 +23,6 @@ def fingerprint(text):
 
 
 def read_pages(pdf):
-    return [[(text, font) for _, _, _, text, font in page['spans']] for page in read_layout(pdf)]
-
-
-def read_layout(pdf):
-    """Each page's height and its text spans as (top, left, height, text, font), in reading order.
-    Coordinates are the PDF's own points at zoom 1, top-left origin."""
     path = Path(pdf).resolve(strict=True)
     result = subprocess.run(['pdftohtml', '-xml', '-i', '-stdout', '-zoom', '1', '-nomerge', str(path)],
                             capture_output=True, check=True, timeout=90)
@@ -41,9 +35,9 @@ def read_layout(pdf):
         if int(p.attrib['number']) != n:
             raise ValueError('Incomplete page evidence')
         fonts.update((f.attrib['id'], f.attrib['family'].split('+')[-1]) for f in p.findall('fontspec'))
-        spans = [(int(s.get('top', 0)), int(s.get('left', 0)), int(s.get('height', 0)), ''.join(s.itertext()),
-                  fonts.get(s.get('font'), '')) for s in p.findall('text')]
-        pages.append({'height': float(p.attrib.get('height', 0)) or None, 'spans': line_order(spans)})
+        spans = [(int(s.get('top', 0)), int(s.get('left', 0)), ''.join(s.itertext()), fonts.get(s.get('font'), ''))
+                 for s in p.findall('text')]
+        pages.append([(text, font) for _, _, text, font in line_order(spans)])
     if not pages:
         raise ValueError('No pages in the native PDF export')
     return pages
