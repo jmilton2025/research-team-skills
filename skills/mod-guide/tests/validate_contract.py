@@ -104,6 +104,11 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("**The team template is the only deliverable look**", self.skill)
         self.assertIn("references/guide-doc-design.md", self.skill)
         self.assertNotIn("Option 4 — Leadership is the default", self.skill)
+        # P17 MG-11: the Option 4 contract is labeled legacy, never the default.
+        self.assertIn("**Legacy.**", self.style_md)
+        self.assertIn("**Legacy, not the default deliverable look.**", self.style_md)
+        self.assertNotIn("This is the default deliverable look", self.style_md)
+        self.assertNotIn("for the default **Option 4", self.style_md)
         mine = (SKILL_DIR / "scripts" / "script_doc_layout.py").read_bytes()
         theirs = (SKILL_DIR.parent / "usertesting-script" / "scripts" / "script_doc_layout.py").read_bytes()
         self.assertEqual(mine, theirs, "mod-guide and usertesting-script builders must stay identical")
@@ -151,7 +156,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             "Apply each Google Docs request body through the first of these that the integration offers",
             "a connector tool's request-body parameter",
             "the CLI's own file or standard-input option",
-            "the bundled `send` helper",
+            "the bundled team-template builder",
+            "`scripts/script_doc_layout.py build --doc-id ID --spec spec.json`",
             "starts `gws` directly, without a shell",
             "other programs on the same computer may be able to read",
             "approved it in Section 1",
@@ -179,7 +185,8 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, section1)
-        self.assertIn("Two exceptions: the yes/no **Google Docs write route** approval", self.skill)
+        self.assertIn("Three exceptions: the yes/no **Google Docs write route** approval, the **Partial-Doc policy** question", self.skill)
+        self.assertIn('"Section 1: Partial-Doc policy"', section1)
         self.assertIn("route chosen in Section 1", step6)
         self.assertIn("`drive files create --upload`", step6)
         self.assertNotIn("Use the helper", step6)
@@ -338,6 +345,54 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("The plan's question count includes required follow-ups", self.prototype)
         self.assertIn("Check the plan's header and title row first", self.skill)
 
+    def test_p17_release_qa_fixes_stay_fixed(self) -> None:
+        """2026-12-10: the P17 compiled change list for /mod-guide (MG-02 to MG-23, XS-12)."""
+        sk = self.skill
+        refs = Path(__file__).resolve().parents[1] / "references"
+        design = (refs / "guide-doc-design.md").read_text(encoding="utf-8")
+        method = (refs / "mod-guide-methodology.md").read_text(encoding="utf-8")
+        readme = (Path(__file__).resolve().parents[3] / "README.md").read_text(encoding="utf-8")
+        section1 = sk.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
+        # MG-02: the draft title and the Doc title are two different, consistent rules.
+        self.assertIn("**The Markdown review draft's header is always \"Moderation Guide.\"**", sk)
+        self.assertIn("The native Google Doc's title follows `references/guide-doc-design.md`", sk)
+        self.assertIn("only the Doc uses the titles above", design)
+        self.assertNotIn("Every moderation guide uses `# Moderation Guide`", readme)
+        # MG-03: the Unmoderated path settles the delivery gates and hands them on.
+        self.assertIn("then the delivery gates below (the script Doc needs a folder too)", section1)
+        self.assertIn("Pass `/usertesting-script` the folder, intended audience, partial-Doc policy and write-route answer", section1)
+        # MG-04 / MG-15: the safety file and pipeline name the team-template builder.
+        self.assertIn("The legacy `send` helper", self.safety)
+        self.assertNotIn("Run `scripts/option4_guide_layout.py` in place from the installed skill.", self.safety)
+        self.assertIn("They don't check paths or permissions themselves", sk)
+        self.assertNotIn("Run the bundled formatter in place", sk)
+        # MG-10: README describes the team template and no per-step approval gates.
+        self.assertNotIn("delivers a verified Option 4 Google Doc", readme)
+        self.assertNotIn("**Option 4 — Leadership** is the default visual system", readme)
+        self.assertIn("No per-block approval pop-ups.", readme)
+        # MG-12 / MG-22: style is never asked, and the orphan Brainstorm bullet is gone.
+        self.assertIn("the delivery style is never asked", section1)
+        self.assertNotIn("all three final questions", sk)
+        self.assertNotIn("- **Brainstorm with me.**", sk)
+        tool_usage = sk.split("## Tool Usage", 1)[1].splitlines()[2]
+        self.assertNotIn("style", tool_usage)
+        # MG-13 / MG-14: consent is word for word and the interview Consent table has a slot.
+        self.assertIn("**Consent, recording, observation and privacy lines are copied word for word**", design)
+        self.assertNotIn("at most 3 short bullets", design)
+        self.assertIn("becomes the **Consent (1 min)** row", design)
+        self.assertIn("becomes its own **Consent (1 min)** Script row, word for word", sk)
+        # MG-16: attributions re-checked against their pages on 2026-12-10.
+        for wrong in ("(NN/g Fessenden) |", "Pernice, K. & Moran, K. — [Thinking Aloud", "Fessenden, T. — [Talking with Users",
+                      "Kate Moran / NN/g", "Max 2-3 silent observers"):
+            with self.subTest(wrong=wrong):
+                self.assertNotIn(wrong, sk + method)
+        self.assertIn("Nielsen, J. — [Thinking Aloud: The #1 Usability Tool]", sk + method)
+        self.assertIn("Pernice, K. — [Talking with Participants During a Usability Test]", sk + method)
+        # XS-12 / XS-03: no runtime promise; open items keep the guide "Not field-ready".
+        self.assertIn("Never promise how long it takes.", sk)
+        self.assertNotIn("and the expected runtime", sk)
+        self.assertIn("say **Not field-ready** and list each open item", sk)
+
     def test_six_prd_check_fixes_stay_fixed(self) -> None:
         """2026-12-07: 6 mock Meals PRDs, 6 runners + 3 checkers."""
         sk = self.skill
@@ -363,7 +418,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("Comprehension/trust prompt", proto)
         self.assertIn("## Moderated in person and in-home observation", proto)
         self.assertIn("that wins over the 4\u20136 rule", interview)
-        self.assertIn("Drive destination + audience and partial-artifact recovery questions come right after timing", sk)
+        self.assertIn("the delivery gates are settled right after timing (still up front, Step 3) and passed to `/usertesting-script`", sk)
         self.assertIn("It still ends with a **Decisions I made** table", sk)
 
     def test_codex_round2_conflicts_stay_fixed(self) -> None:
@@ -596,7 +651,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_completion_contract_branches_real_and_demo_runs(self) -> None:
         self.assertIn("For a real-study run", self.skill)
         self.assertIn("For a demo, mock, sample, fixture, or pressure test", self.skill)
-        self.assertIn("all gates 0–6 apply", self.skill)
+        self.assertIn("gates 0–3 apply in full and gates 4–6 apply only when a test Doc was requested", self.skill)
         self.assertIn("titled `[TEST] …`", self.skill)
 
     def test_vendor_back_matter_is_source_grounded_and_style_compatible(self) -> None:
@@ -743,14 +798,25 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, combined)
 
-    def test_every_run_ends_in_a_google_doc(self) -> None:
-        """2026-12-07: the final output is always a Google Doc, test runs included."""
+    def test_real_runs_end_in_a_doc_and_test_runs_only_on_request(self) -> None:
+        """2026-12-10 (P17, MG-01/MG-06): a real study always ends in a Google Doc; a
+        test run makes one only when the tester asks, the same rule as /research-plan."""
         section1 = self.skill.split("## Step 3", 1)[1].split("## Step 4", 1)[0]
         section2 = self.skill.split("## Step 4", 1)[1].split("## Step 4.5", 1)[0]
-        self.assertIn("**The final output is always a Google Doc**", self.skill)
-        self.assertIn("For every run, the final sequence is **Drive destination + audience**", section1)
-        self.assertIn("recommend a private, owner-only destination", section1)
-        self.assertIn("**Every run:**", section2)
+        self.assertIn("**A real study always ends with a verified Google Doc**", self.skill)
+        self.assertIn("**A test run stays out of Drive unless the tester explicitly asks for a test Doc**", self.skill)
+        self.assertIn("the Doc goes in the same Drive folder as the plan or PRD", section1)
+        self.assertIn("When a Doc will be created, the final sequence is the **Drive folder**", section1)
+        self.assertIn("the folder must be private and owner-only", section1)
+        self.assertIn("**When a Doc will be created:**", section2)
+        for contradiction in (
+            "Ask destination (private only), recovery, and style like a real run",
+            "every run, real or test, ends with a verified Google Doc link",
+            "Every run (real or test) also confirms Drive destination",
+            "feedback_sample_runs.md",
+        ):
+            with self.subTest(contradiction=contradiction):
+                self.assertNotIn(contradiction, self.skill)
         for gone in ("no-Drive", "labeled Markdown", "No-Drive"):
             with self.subTest(gone=gone):
                 self.assertNotIn(gone, self.skill)
@@ -763,7 +829,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         gate = self.style_md.split("## Hard completion gate", 1)[1]
         self.assertIn("An approximate Option 4 is never a completed deliverable", gate)
         self.assertIn("**Strict Option 4 — Leadership:**", gate)
-        self.assertIn("with pre-approved plain-native fallback (default)", gate)
+        self.assertIn("with pre-approved plain-native fallback (the legacy path's usual mode)", gate)
         self.assertIn("Required on every delivery path", gate)
         self.assertIn("block delivery on every path", gate)
         self.assertIn("If render is unavailable, delivery blocks on every path", self.skill)

@@ -78,3 +78,7 @@ class NativePages(unittest.TestCase):
         spec['notes_band'] = 'Programmer Notes'
         with self.assertRaisesRegex(ValueError,'moderator guide template'):
             validate_guide(spec)
+
+
+if __name__ == "__main__":
+    unittest.main()

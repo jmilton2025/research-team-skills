@@ -982,6 +982,10 @@ class Option4GuideContractTest(unittest.TestCase):
             self.assertEqual(json.loads(output.read_text(encoding="utf-8")), {"safe": True})
             self.assertFalse(any(path.name.endswith(".tmp") for path in Path(directory).iterdir()))
 
+    @unittest.skipUnless(
+        any((folder / ".git").exists() for folder in (SKILL_DIR, *SKILL_DIR.parents)),
+        "the skill is not inside a git repository (for example, a plugin install)",
+    )
     def test_json_outputs_reject_repository_paths(self) -> None:
         with tempfile.TemporaryDirectory(dir=SKILL_DIR) as directory:
             output = Path(directory) / "manifest.json"

@@ -34,3 +34,7 @@ class DocHandoff(unittest.TestCase):
         ):
             with self.subTest(check=check):
                 self.assertTrue(check in txt, check)
+
+
+if __name__ == "__main__":
+    unittest.main()

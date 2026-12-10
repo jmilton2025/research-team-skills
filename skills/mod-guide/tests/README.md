@@ -1,23 +1,33 @@
 # Moderation-guide release tests
 
-These offline tests protect the default **Option 4 — Leadership** Google Docs
-delivery path and the cross-file `/mod-guide` contract. They use only the Python
-standard library and make no Google API calls.
+These offline tests protect the cross-file `/mod-guide` contract, the team-template
+Google Doc delivery path (`scripts/script_doc_layout.py` plus the page checks in
+`scripts/guide_delivery.py`), and the legacy **Option 4 — Leadership** formatter kept
+for older guides. They use only the Python standard library and make no Google API
+calls.
 
 ## Run the release gate
 
-From the repository root:
+From the repository root, run every test file:
 
 ```bash
 python3 skills/mod-guide/tests/validate_contract.py
+python3 skills/mod-guide/tests/test_native_pages.py
+python3 skills/mod-guide/tests/test_doc_handoff.py
+python3 skills/mod-guide/tests/test_check_connections.py
 python3 skills/mod-guide/tests/test_option4_guide_layout.py
 ```
 
-The layout file also runs under pytest when pytest is available:
+`python3 -m unittest discover -s skills/mod-guide/tests -p "test_*.py"` runs the four
+`test_*.py` files at once; run `validate_contract.py` too.
 
-```bash
-python3 -m pytest skills/mod-guide/tests/test_option4_guide_layout.py
-```
+- `test_native_pages.py`: the guide page checks. A blank page or a heading cut off from
+  its content fails, and a guide spec must use the moderator template.
+- `test_doc_handoff.py`: the `/mod-guide` and `/usertesting-script` hand-off returns the
+  verified Doc link, never a folder, and keeps the reader and programming copies distinct.
+- `test_check_connections.py`: the Gohan + gws connection banner.
+- `test_option4_guide_layout.py`: the legacy Option 4 formatter. Its repository-path test
+  skips itself when the skill isn't inside a git repository (a plugin install).
 
 ## What each gate protects
 
@@ -27,8 +37,8 @@ The deterministic cross-file gate verifies:
 
 - valid skill metadata and the required formatter, template, style, and safety
   assets;
-- Option 4 is the single documented default, with plain native Docs only as an
-  explicit or pre-approved disclosed fallback;
+- the team template is the single documented default, Option 4 is labeled legacy,
+  and plain native Docs is only a disclosed fallback;
 - the formatter resolves its contract package-relatively and contains no
   user-specific absolute path;
 - the source-and-delivery safety reference is wired into the skill and contains
@@ -46,7 +56,7 @@ The deterministic cross-file gate verifies:
 - the machine-readable visual contract describes the current template shapes
   and the wide-Phase/compact-Time geometry.
 
-### `test_option4_guide_layout.py`
+### `test_option4_guide_layout.py` (legacy Option 4 formatter)
 
 The formatter suite constructs synthetic raw Google Docs JSON and exercises the
 real parse, normalize, format, and verify functions. Coverage includes:

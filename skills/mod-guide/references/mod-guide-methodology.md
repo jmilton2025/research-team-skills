@@ -12,7 +12,7 @@ Use these names **in-line** in generated guides so moderators build muscle memor
 
 | # | Probe | Rule | Example phrase | Source |
 |---|-------|------|----------------|--------|
-| 1 | **Echo** | Repeat the participant's last phrase with a slight interrogatory tone. Lets them expand without leading. | Participant: "The table was weird." → Moderator: "Table was weird?" | Fessenden — NN/g *Talking to Users* |
+| 1 | **Echo** | Repeat the participant's last phrase with a slight interrogatory tone. Lets them expand without leading. | Participant: "The table was weird." → Moderator: "Table was weird?" | Pernice — NN/g *Talking with Participants During a Usability Test* |
 | 2 | **Silence** | Count 5-10 seconds after an answer. Silence is a tool; participants fill the void with richer content. | (Pause. Count to 10 before re-prompting.) | Portigal; Hall; Anderson |
 | 3 | **Tell-Me-More** | The evergreen open probe. Works anywhere. | "Tell me more about that." | Anderson (TEDW); NN/g |
 | 4 | **Laddering / Why-chain** | Climb from behavior → reason → value. Stop when they hit a terminal value or say "I just do." | "Why was that important to you?" / "In what sense?" / "How so?" | Portigal; dscout |
@@ -20,8 +20,8 @@ Use these names **in-line** in generated guides so moderators build muscle memor
 | 6 | **Contrast** | Compare two experiences to surface implicit criteria. | "How did that compare to [prior experience]?" | Portigal |
 | 7 | **Specificity** | When a vague or emotionally loaded word appears (frustrating, confusing, easy, annoying), unpack it immediately. | "What do you mean by 'frustrating'?" / "Can you give me an example of that?" | NN/g; dscout |
 | 8 | **Hypothetical / Projective** | Use **sparingly and late**. Good for dreams / 5-year-out / magic-wand; bad for predicting actual future behavior. | "If we came back in 5 years, what would be different?" / "If you had a magic wand…" | Portigal; avoid per NN/g 6 Mistakes |
-| 9 | **Boomerang** | Return the participant's question to them. Common in usability tests when they ask for help. | "What do you think?" / "What would you normally do?" | Fessenden — NN/g |
-| 10 | **Columbo** | Trail off mid-sentence; let the participant complete the thought. Acts like an investigator, not an expert. | "So you clicked on that because…" (trail off) | Fessenden — NN/g |
+| 9 | **Boomerang** | Return the participant's question to them. Common in usability tests when they ask for help. | "What do you think?" / "What would you normally do?" | Pernice — NN/g |
+| 10 | **Columbo** | Trail off mid-sentence; let the participant complete the thought. Acts like an investigator, not an expert. | "So you clicked on that because…" (trail off) | Pernice — NN/g |
 | 11 | **Mirroring** | Match tone and energy. Build comfort. | (Non-verbal: lean in, nod, match pace.) | dscout *17 Pro Tips* |
 | 12 | **Participatory / Artifact** | Ask them to sketch, show, or walk through a real artifact. Grounds abstract talk in evidence. | "Can you walk me through your last order on your phone right now?" / "Can you draw how you think about this?" | Portigal |
 
@@ -90,7 +90,7 @@ Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosal
 
 *(Sums to 60, tasks 80%. SKILL.md Step 2a has the worked splits for 45 to 90 minutes.)*
 
-**Think-aloud intro script (Kate Moran / NN/g):**
+**Think-aloud intro script (adapted from NN/g's think-aloud guidance):**
 > "As you use this, please think out loud — say whatever comes to mind. What are you looking for, what do you expect, what surprises or confuses you. There's no right way to do this; just narrate your thinking. If you go quiet for a bit, I may gently remind you to keep talking."
 
 **Demo it** with a short example before Task 1 (NN/g: show a video or demonstrate).
@@ -147,12 +147,12 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 
 ### 4b. In the room (prevent in-session)
 - [ ] **Brain-dump hypotheses before starting** — so you're not hunting for confirmation (Portigal)
-- [ ] **Moderator talk ≤ 20%** (NN/g)
+- [ ] **Participant talks about 80% of the time** (NN/g Fessenden, for interviews)
 - [ ] **Neutral body language** — no head-shakes, no "great!", no frowns (NN/g; Portigal)
-- [ ] **Don't finish their sentences** — Columbo/Silence instead (Fessenden)
+- [ ] **Don't finish their sentences** — Columbo/Silence instead (NN/g Pernice; Portigal)
 - [ ] **Remove evaluation pressure without prevalence claims** — "I didn't design this, you won't hurt my feelings" (Portigal)
 - [ ] **Third-person framing for sensitive topics** (Indi Young)
-- [ ] **Max 2-3 silent observers**, out of frame (NN/g Rosala)
+- [ ] **At most two observers**, muted and off camera (Lyssna)
 - [ ] **Avoid the word "interview"** — call it a "chat" (NN/g)
 
 ### 4c. Specific biases to name and counter
@@ -228,19 +228,19 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 - Flanagan, J. C. (1954). "The Critical Incident Technique." *Psychological Bulletin*.
 
 **Nielsen Norman Group articles:**
-- Rosala, M. — [User Interviews 101](https://www.nngroup.com/articles/user-interviews/)
+- Rosala, M. & Pernice, K. — [User Interviews 101](https://www.nngroup.com/articles/user-interviews/)
 - Rosala, M. — [6 Mistakes When Crafting Interview Questions](https://www.nngroup.com/articles/interview-questions-mistakes/)
 - Rosala, M. — [Writing an Effective Guide for a UX Interview](https://www.nngroup.com/articles/interview-guide/)
-- Rosala, M. — [The Funnel Technique in Qualitative User Research](https://www.nngroup.com/articles/the-funnel-technique-in-qualitative-user-research/)
-- Rosala, M. — [5 Facilitation Mistakes to Avoid](https://www.nngroup.com/articles/interview-facilitation-mistakes/)
+- Rosala, M. & Moran, K. — [The Funnel Technique in Qualitative User Research](https://www.nngroup.com/articles/the-funnel-technique-in-qualitative-user-research/)
+- Fessenden, T. — [5 Facilitation Mistakes to Avoid During User Interviews](https://www.nngroup.com/articles/interview-facilitation-mistakes/)
 - Rosala, M. — [Why User Interviews Fail](https://www.nngroup.com/articles/why-user-interviews-fail/)
 - Rosala, M. — [The Critical Incident Technique in UX](https://www.nngroup.com/articles/critical-incident-technique/)
-- Pernice, K. & Moran, K. — [Thinking Aloud: The #1 Usability Tool](https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/)
-- Fessenden, T. — [Talking with Users in a Usability Test](https://www.nngroup.com/articles/talking-to-users/)
-- Fessenden, T. — [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/)
+- Nielsen, J. — [Thinking Aloud: The #1 Usability Tool](https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/)
+- Pernice, K. — [Talking with Participants During a Usability Test](https://www.nngroup.com/articles/talking-to-users/)
+- Rosala, M. — [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/)
 - NN/g — [Qualitative Usability Testing: Study Guide](https://www.nngroup.com/articles/qual-usability-testing-study-guide/)
 
 **Author-led / community:**
 - Anderson, N. — [User Research Academy](https://www.userresearchacademy.com/) / [UXR Strategist Substack](https://www.uxrstrategist.com/)
-- dscout *People Nerds* — [17 Pro Tips to Perfect One-on-One Interviews](https://dscout.com/people-nerds/tips-master-researcher-participant-interviews), [Dig Deeper with Follow-Up Questions](https://dscout.com/people-nerds/generative-research-questions)
+- dscout *People Nerds* — [17 Pro Tips to Perfect One-on-One Interviews](https://dscout.com/people-nerds/tips-master-researcher-participant-interviews), [Dig Deeper on 1-1 Interviews with Insightful Follow-Up Questions](https://dscout.com/people-nerds/generative-research-questions) (both by Nikki Anderson)
 - Hall, E. — [Interviewing Humans (Medium)](https://medium.com/research-things/interviewing-humans-fa198f809c40)
