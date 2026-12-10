@@ -1,6 +1,6 @@
 ---
 name: usertesting-orchestrator
-description: Coordinate the full UserTesting study build pipeline — plan → script → HTML — with 3-layer triangulation between them. Use this skill when asked to "build a UserTesting study end-to-end," "set up a new UT study," "audit all three artifacts," or — just as often — whenever a plain-English ask (e.g. "can you put together the whole study, plan/script/mockups, so I can review one packet?") spans plan + script + HTML together, jargon or not. Sequences [[usertesting-plan]], [[usertesting-script]], and [[usertesting-html]] in the correct order, holds shared context (task count, button text, image labels), and runs the cross-artifact reconciliation pass. Universal — works for any topic.
+description: Coordinate the full UserTesting study build pipeline — plan → script → HTML — with 3-layer triangulation between them. Use this skill when asked to "build a UserTesting study end-to-end," "set up a whole new UT study (plan, script and mockups)," "audit all three artifacts," or — just as often — whenever a plain-English ask (e.g. "can you put together the whole study, plan/script/mockups, so I can review one packet?") spans plan + script + HTML together, jargon or not. Use it only when two or more of plan, script and HTML are requested, or already exist and have drifted; for a single artifact use its own skill. Sequences [[usertesting-plan]], [[usertesting-script]], and [[usertesting-html]] in the correct order, holds shared context (task count, button text, image labels), and runs the cross-artifact reconciliation pass. Universal — works for any topic.
 metadata:
   type: skill
 ---
@@ -14,17 +14,19 @@ For the individual artifact skills, invoke directly:
 - [[usertesting-script]] — question-level document
 - [[usertesting-html]] — visual stimuli
 
-Use this orchestrator skill when the request spans **all three** or when artifacts have drifted out of sync.
+Use this orchestrator skill when the request spans **two or more of the three** or when artifacts have drifted out of sync.
 
 ## When to use this skill
 
 Trigger phrases:
 - "Build a UserTesting study end-to-end"
-- "Set up a new UT study from scratch"
+- "Set up a whole new UT study from scratch (plan, script and mockups)"
 - "Audit / reconcile plan + script + HTML"
 - "Run a 3-layer triangulation"
 - "The script and HTML are out of sync — fix it"
 - "Coordinate the full UT pipeline"
+
+Use it only when two or more of plan, script and HTML are asked for, or already exist and have drifted. One artifact on its own goes to that artifact's skill ([[usertesting-plan]], [[usertesting-script]] or [[usertesting-html]]).
 
 These are examples, not the only phrasing that qualifies — the real trigger is **scope, not vocabulary**. A PM or designer who says "can you build the whole study — plan, script, and mockups — so I can review one packet?" or a hedged, self-initiated "I think we might want to test whether X still holds up" both call for this skill just as much as the jargon phrasing above. Don't wait for someone to say "triangulation" or "reconcile."
 
@@ -64,7 +66,8 @@ Invoke [[usertesting-script]]. Pass forward from the plan:
 - Task count and ordering
 - Stimulus type per task (for stimulus-pinning notes)
 - Synthesis-tail format
-- Session-length budget
+- Session-length budget, and whether the researcher approved it or it was assumed (an assumed one goes in the open-blockers summary)
+- The approved question budget: how many questions each task part and the synthesis tail get (the script writes exactly that many)
 
 Produce the script (banner + Programming Instructions + intro card + Pre-task + Q1–QN + synthesis tail + demographics + closing).
 
@@ -91,21 +94,21 @@ Before fielding, audit three layers in parallel using sub-agents:
 |---|---|---|
 | What's being measured, and why | The plan's task/coverage structure AND the script participants will experience | The visuals participants will see |
 
-**What counts as the Master Research Plan:** an existing document that states the research questions independently of this build — a PRD, a stakeholder brief, or a separate plan doc from the `research-plan` skill. **When none exists** — a fast turnaround from a verbal or Slack ask, or self-initiated research with no PRD; both are the common case, not the exception — the Plan produced in Step 1 stands in for Layer 1. Say so explicitly wherever Layer 1 is referenced (script header, triangulation report): it's a documented substitution, not a skipped step, and it means Sub-agents A and C below are checking the Plan's internal consistency rather than against independent ground truth.
+**What counts as the Master Research Plan:** an existing document that states the research questions independently of this build — a PRD, a stakeholder brief, or a separate plan doc from the `research-plan` skill. **When none exists** — a fast turnaround from a verbal or Slack ask, or self-initiated research with no PRD; both are the common case, not the exception — the Plan produced in Step 1 stands in for Layer 1. Say so explicitly wherever Layer 1 is referenced (the script's "Notes for the Programmer", the triangulation report): it's a documented substitution, not a skipped step, and it means Sub-agents A and C below are checking the Plan's internal consistency rather than against independent ground truth.
 
 **Dispatch sub-agents in parallel** — one per layer comparison:
 - Sub-agent A: Master ↔ Plan (does the plan's coverage matrix hit every research question?). Run the Plan ↔ Script checks from the reconciliation checklist below as part of this pass, every time — not only when repairing a drifted study. A first build can drift internally too, and the standard build path shouldn't skip the one check (Plan against Script) that catches it.
 - Sub-agent B: Plan/Script ↔ HTML (does every stimulus exist, and does button text match prompts?)
 - Sub-agent C: Master ↔ HTML (do visuals support the measurements claimed in the master?)
 
-Document accepted divergences in the script header. Do NOT auto-reconcile the master unless explicitly told. Some divergences are intentional (e.g., recipe swap, simplified screen count, doc-debt accepted).
+Record accepted divergences in the triangulation report (item 4 under Output structure) and, when the programmer needs to know, in the script's "Notes for the Programmer" band; the script itself has no header for this. Do NOT auto-reconcile the master unless explicitly told. Some divergences are intentional (e.g., recipe swap, simplified screen count, doc-debt accepted).
 
 ## Cross-artifact reconciliation pass
 
 When artifacts have drifted (often after multiple revisions), run this checklist:
 
 ### Plan ↔ Script
-- [ ] Task count in plan = number of task blocks in script
+- [ ] Number of plan tasks (T1–TN) = number of task parts in the script (plan tasks are T numbers and script questions are Q numbers; never mix the two in a report)
 - [ ] Task ordering rules (fixed bookends, randomized middle, fixed slots) match
 - [ ] Synthesis-tail format chosen in plan = format used in script (drag-to-rank vs single-choice + escape vs verbal ranking)
 - [ ] Script's flat Q1–QN count is consistent with the plan's task list (per-task question load) plus its synthesis tail and demographics — the plan's output structure has no single aggregate-count field, so treat this as a manual sanity check, not a lookup
@@ -124,7 +127,7 @@ When artifacts have drifted (often after multiple revisions), run this checklist
 
 ### Master ↔ everything
 - [ ] Every research question in the master has a corresponding task and question in script + stimulus in HTML
-- [ ] Any divergence is intentional and documented in the script header
+- [ ] Any divergence is intentional and recorded in the triangulation report (and in "Notes for the Programmer" when the programmer needs it)
 
 ## Standing preferences
 
@@ -146,7 +149,7 @@ When orchestrating end-to-end, deliver:
 3. **HTML stimuli file** (via [[usertesting-html]])
 4. **3-layer triangulation report** — Master ↔ Plan/Script ↔ HTML diff with accepted divergences flagged
 5. **Plain-English summary** — 3–5 sentences, no researcher jargon ("VERBAL RESPONSE," "4-way tagging," "triangulation" don't belong here): what's being tested, what's in the packet, and the one open question the study is built to answer. Include this whenever the requester's own message didn't use this skill's internal vocabulary — a PM or designer bringing a PRD, not a fellow researcher, which per the trigger-phrase note above is the common case, not the exception.
-6. **Open-blockers summary** — sign-offs pending, content confirms outstanding, decisions waiting. Always explicitly call out: any sample size or session-length figure that was invented rather than sourced (no skill in this pipeline gives sizing guidance — flag it as a placeholder needing sign-off before fielding); any intake answer that was self-assumed rather than stakeholder-confirmed; and whether the pipeline skills were actually invokable or applied by hand from this repo's files (see the fallback note under "When to use this skill").
+6. **Open-blockers summary** — sign-offs pending, content confirms outstanding, decisions waiting. Always explicitly call out: any sample size or session-length figure that was invented rather than sourced ([[usertesting-plan]] intake question 7 asks for the sample size and question 8 for the fielding window; any figure the researcher, Research Ops or the brief did not supply is a placeholder — flag it as needing sign-off before fielding); any intake answer that was self-assumed rather than stakeholder-confirmed; and whether the pipeline skills were actually invokable or applied by hand from this repo's files (see the fallback note under "When to use this skill").
 
 ## Workflow — fixing a drifted study
 
