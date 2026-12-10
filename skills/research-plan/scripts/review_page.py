@@ -5,11 +5,14 @@
   review_page.py apply DRAFT.md review.txt APPROVED.md [--choices choices.json]
 
 The page shows one short step at a time. Every bullet is a small checkbox that starts unchecked:
-the researcher checks what to keep. "(Recommended)" appears only on method, sample and timeline
-choices. Each block has its own "Comment for Claude to edit" box. `apply` keeps only checked
-items, applies choices and RACI fields, and prints every rule conflict, non-recommended choice
-and comment, so Claude can show one short "Here are the corrections" list before building the Doc.
-Use the same choices file for both commands. No plugin, server, or third-party package.
+the researcher checks what to keep. Each checkable bullet has an "Edit wording" control to reword
+it in place. "(Recommended)" appears only on method, sample and timeline choices. Each block has
+its own "Comment for Claude to edit" box. `apply` keeps only checked items, uses the edited
+wording for a kept item (an edit on an unchecked item never brings it back), applies choices and
+RACI fields, and prints every rewording, rule conflict, non-recommended choice and comment, so
+Claude can show one short "Here are the corrections" list before building the Doc. Both commands
+write their file owner-only (mode 0600). Use the same choices file for both commands. No plugin,
+server, or third-party package.
 """
 from __future__ import annotations
 
@@ -22,7 +25,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from team_layout import OVERVIEW, REQUIRED, TIMELINE, LayoutError, cell_lines, cells, inline, is_subhead, parse, plain  # noqa: E402
+from team_layout import (OVERVIEW, REQUIRED, TIMELINE, LayoutError, cell_lines, cells, inline, is_subhead, parse,  # noqa: E402
+                         plain, write_private)
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "section-review.html"
 BEGIN, END = "-----BEGIN REVIEW-----", "-----END REVIEW-----"
@@ -44,6 +48,7 @@ CORRECTIONS_ROWS = {"Topic", "What decisions will be made with this research?"}
 STANDARD_FINDINGS = "*To be filled out at the end of the study.*"
 PLACEHOLDER = "[TBD — fill in]"
 NO_HYPOTHESES = "*No hypotheses confirmed at planning time.*"
+MARKER = re.compile(r"^(?:-|\d+\.)\s+")  # a bullet or number in front of a cell line
 # JSON inside a <script> block: escape the characters that could end the block or the string.
 BS = chr(92)
 SCRIPT_ESCAPES = {"<": BS + "u003c", ">": BS + "u003e", "&": BS + "u0026", "\u2028": BS + "u2028", "\u2029": BS + "u2029"}
@@ -105,8 +110,33 @@ def row_blocks(row: dict) -> list[dict]:
     return [g for g in groups if g["lines"]] or groups
 
 
+def item_source(line: str) -> str:
+    """The wording the researcher sees in the Edit wording box: the cell line without its bullet or number."""
+    return MARKER.sub("", line)
+
+
 def item_html(line: str) -> str:
-    return inline(re.sub(r"^(?:-|\d+\.)\s+", "", line))
+    return inline(item_source(line))
+
+
+def edits_of(bid: str, answer: dict, count: int) -> dict[int, str]:
+    raw = answer.get("edits") or {}
+    if not isinstance(raw, dict):
+        raise ReviewError(f"The wording edits for {bid} are not readable; reopen the current page and copy the review again")
+    edits = {}
+    for key, value in raw.items():
+        if not (isinstance(key, str) and key.isdigit() and int(key) < count) or not isinstance(value, str):
+            raise ReviewError(f"A wording edit in {bid} names an item outside the draft; reopen the current page and copy again")
+        edits[int(key)] = value
+    return edits
+
+
+def reworded(original: str, edit: str | None) -> str | None:
+    """The edited wording for one item, kept on one line, or None when the edit is blank or changes nothing."""
+    if edit is None:
+        return None
+    text = MARKER.sub("", " ".join(re.sub(r"(?i)<br\s*/?>", " ", edit).split()))
+    return text if text and text != " ".join(original.split()) else None
 
 
 def raci_fields(p: dict) -> list[tuple[str, str]]:
@@ -157,14 +187,15 @@ def screens(text: str, choices: list) -> tuple[dict, dict]:
             if label == "Timeline":
                 lines = [m["label"] + ": " + m["text"] for m in p["milestones"]]
                 blocks.append({"id": "timeline", "h": "Timeline", "type": "check",
-                               "items": [[H.escape(m["label"]) + ": " + inline(m["text"])] for m in p["milestones"]]})
-                index["timeline"] = {"kind": "timeline", "lines": lines}
+                               "items": [[H.escape(m["label"]) + ": " + inline(m["text"]), m["text"]] for m in p["milestones"]]})
+                index["timeline"] = {"kind": "timeline", "lines": lines, "labels": [m["label"] for m in p["milestones"]],
+                                     "texts": [m["text"] for m in p["milestones"]]}
             if label not in rows:
                 continue
             for k, g in enumerate(row_blocks(rows[label])):
                 bid = f"row:{label}:{k}"
                 heading = "Who to recruit" if label == "Sample & evaluators" and any(c["row"] == label for c in choices) else g["h"]
-                blocks.append({"id": bid, "h": heading, "type": "check", "items": [[item_html(l)] for l in g["lines"]]})
+                blocks.append({"id": bid, "h": heading, "type": "check", "items": [[item_html(l), item_source(l)] for l in g["lines"]]})
                 index[bid] = {"kind": "row", "label": label, "group": k, "lines": g["lines"], "pos": g["pos"], "head_pos": g.get("head_pos")}
         if blocks:
             steps.append({"s": section, "blocks": blocks})
@@ -185,7 +216,7 @@ def build(text, choices, output):
     data.update(digest=digest(text, choices), begin=BEGIN, end=END)
     page = TEMPLATE.read_text(encoding="utf-8")
     page = page.replace("__DATA__", script_json(data)).replace("__TITLE__", H.escape(data["title"]))
-    output.write_text(page, encoding="utf-8")
+    write_private(output, page)
     print(f"PASS: review page written -> {output}")
 
 
@@ -220,6 +251,8 @@ def apply(text, choices, review_path, output):
     if set(index) - set(answers):
         raise ReviewError("Missing review blocks; reopen the current page and copy the whole review")
     keep_pos: dict[str, set[int]] = {}
+    rewrite: dict[tuple[str, int], str] = {}   # (row label, position in the cell) -> edited line
+    timeline_rewrite: dict[int, str] = {}      # milestone number -> edited milestone text
     notes, choice_lines, comments = [], [], []
     for bid, info in index.items():
         a = answers.get(bid, {})
@@ -227,14 +260,21 @@ def apply(text, choices, review_path, output):
             comments.append(f"COMMENT: {bid.split(':')[1] if ':' in bid else bid}: {a['comment'].strip()}")
         if info["kind"] == "row":
             picks = checked(a)
+            edits = edits_of(bid, a, len(info["lines"]))
             keep = keep_pos.setdefault(info["label"], set())
             for i, (line, pos) in enumerate(zip(info["lines"], info["pos"])):
+                new = reworded(item_source(line), edits.get(i))
                 if i in picks:
                     keep.add(pos)
                     if info["head_pos"] is not None:
                         keep.add(info["head_pos"])
+                    if new is not None:
+                        marker = MARKER.match(line)
+                        rewrite[(info["label"], pos)] = (marker[0] if marker else "") + new
+                        notes.append(f"REWORDED: {info['label']}: {plain(new)} (was: {plain(item_source(line))[:90]})")
                 else:
-                    notes.append(f"LEFT OUT: {info['label']}: {plain(line)[:90]}")
+                    edited = " — edited but not checked, so left out" if new is not None else ""
+                    notes.append(f"LEFT OUT: {info['label']}: {plain(line)[:90]}{edited}")
         elif info["kind"] == "choice":
             c = info["choice"]; picks = a.get("picks") or {}
             pick = c["options"][int(picks["0"])] if "0" in picks else next(o for o in c["options"] if o.get("recommended"))
@@ -243,8 +283,15 @@ def apply(text, choices, review_path, output):
             else:
                 choice_lines.append(f"REDRAFT: {c['id']} = {pick['label']} (not Recommended) — redraft: {', '.join(c.get('affects') or [c['row']])}")
         elif info["kind"] == "timeline":
-            if len(checked(a)) != len(info["lines"]):
+            picks = checked(a)
+            edits = edits_of(bid, a, len(info["lines"]))
+            if len(picks) != len(info["lines"]):
                 notes.append("RULE: Timeline needs all 4 phases; keep them or tell Claude what to change")
+            for i, old in enumerate(info["texts"]):
+                new = reworded(old, edits.get(i))
+                if new is not None and i in picks:   # an edit on an unchecked phase is ignored
+                    timeline_rewrite[i] = new
+                    notes.append(f"REWORDED: Timeline: {info['labels'][i]}: {plain(new)} (was: {plain(old)[:90]})")
     for label in data["off_page"]:
         notes.append(f"NOT ON PAGE: {label} — show the entire row in the corrections step for explicit approval")
     lines = text.splitlines()
@@ -257,7 +304,7 @@ def apply(text, choices, review_path, output):
         if label not in keep_pos:
             continue
         original = cell_lines(pair[1])
-        new = [item for pos, item in enumerate(original) if pos in keep_pos[label]]
+        new = [rewrite.get((label, pos), item) for pos, item in enumerate(original) if pos in keep_pos[label]]
         if not new:
             if label == "Hypotheses":
                 lines[i] = f"| **{label}** | {NO_HYPOTHESES} |"
@@ -272,6 +319,16 @@ def apply(text, choices, review_path, output):
         escaped_label = label.replace("|", r"\|")
         lines[i] = f"| **{escaped_label}** | " + "<br>".join(new).replace("|", r"\|") + " |"
     lines = [l for l in lines if l is not None]
+    milestone = -1
+    for i in range(lines.index(TIMELINE) + 1, len(lines)):
+        if not lines[i].strip().startswith("|"):
+            continue
+        pair = cells(lines[i])
+        if pair[0] == "Timing" or re.fullmatch(r":?-{3,}:?", pair[0]):
+            continue
+        milestone += 1
+        if milestone in timeline_rewrite:
+            lines[i] = "| " + " | ".join(c.replace("|", r"\|") for c in (pair[0], timeline_rewrite[milestone])) + " |"
     raci = index.get("raci")
     fields = answers.get("raci", {}).get("fields") or {}
     if raci:
@@ -284,7 +341,7 @@ def apply(text, choices, review_path, output):
                 continue                      # untouched: keep the original line exactly
             lines[i] = f"- **{m[1]}:** {given or PLACEHOLDER}"
             notes.append(f"EDITED: RACI {m[1]}")
-    output.write_text("\n".join(lines).rstrip("\n") + "\n", encoding="utf-8")
+    write_private(output, "\n".join(lines).rstrip("\n") + "\n")
     try:
         from team_layout import lint
         failures, flags, _ = lint(output.read_text())

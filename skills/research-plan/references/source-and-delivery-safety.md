@@ -22,7 +22,7 @@ Connection checks run at the start of Step 1, before this gate, so they must be 
 
 ## 2. Minimize local and reviewer data
 
-Create working files in a **private, non-repository working directory** with owner-only permissions. Do not use `/tmp` for files that later steps require. Before copying content, define a **retention and cleanup plan**: what is retained, why, where, until when, and who may access it.
+Create working files in a **private, non-repository working directory** with owner-only permissions (create it with `mkdir -m 700`; the bundled scripts write their files with mode 0600). Do not use `/tmp` for files that later steps require. Before copying content, define a **retention and cleanup plan**: what is retained, why, where, until when, and who may access it.
 
 Keep only the approved plan and minimum necessary de-identified source extracts, raw document snapshots, request batches, and render needed for the run. At verified handoff or a blocked run, remove files no longer authorized or needed and record any approved retention exception.
 
@@ -40,7 +40,7 @@ Run a separate critique agent or `two-reviewer-agent-check` only when both appro
 
 ## 3. Confirm the destination boundary
 
-The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own, when there is no PRD folder (for example, the ask came as a Slack message), or when it is shared more broadly than the plan's audience.
+The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own or is shared more broadly than the plan's audience. When there is no PRD folder (the brief or PRD was shared as a local file or pasted text, or the ask came as a Slack message): if a Doc will be created, ask once for the Drive folder and run the same permissions read below before creating; if no Doc will be created, don't ask.
 
 Confirm the **destination ACL** and **intended audience before any write or creation**, along with the exact folder. Perform a fresh permissions read that covers effective Drive permissions, inherited access, group access when visible, and link-sharing scope. The destination must be no broader than the permitted source and plan audience.
 

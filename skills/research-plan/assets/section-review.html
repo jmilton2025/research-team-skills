@@ -21,6 +21,10 @@ h2{font:600 15px/1.35 Inter,"DM Sans",system-ui,sans-serif;margin:0 0 6px}
 .row:first-of-type{border-top:0}
 .row input{margin-top:4px;width:14px;height:14px;accent-color:var(--green);flex:none}
 .row small{display:block;color:var(--muted);font-size:12px}
+.item{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 10px;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}.item .row{flex:1;border-top:0}
+.edit{flex:none;margin-top:7px;font:inherit;font-size:12px;color:var(--link);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
+textarea.ew{flex-basis:100%;width:calc(100% - 24px);height:auto;min-height:52px;margin:0 0 8px 24px}
 .rec{font-size:11px;font-weight:600;color:var(--green);margin-left:6px}
 .q{font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 2px}
 .q:first-of-type{margin-top:2px}
@@ -56,7 +60,7 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v
 // http(s) links added. Everything else (headings, labels, fields, comments) is set as plain text.
 function itemSpan(markup){const s=el("span");s.innerHTML=markup;return s}
 $("#ptitle").textContent=DATA.title;$("#psub").textContent=DATA.subtitle;document.title="Review: "+DATA.title;
-const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries(b.fields||[]),comment:""}));
+const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries(b.fields||[]),comment:"",edits:{}}));
 const visited=new Set();let i=0;
 const screenIds=STEPS.map((x,k)=>x.finish?null:k).filter(k=>k!==null);
 function nav(){const box=$("#sections");box.replaceChildren();SECTIONS.forEach((n,k)=>{const cur=STEPS[i].s;const done=screenIds.filter(q=>STEPS[q].s===k).every(q=>visited.has(q));
@@ -64,7 +68,12 @@ function nav(){const box=$("#sections");box.replaceChildren();SECTIONS.forEach((
  b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};box.append(b)})}
 function block(b){const s=st[b.id];const sec=el("section",{class:"block"});
  sec.append(el("h2",{},b.h,el("span",{class:"hint",text:b.hint||"(check whichever you want to approve)"})));
- if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};sec.append(el("label",{class:"row"},cb,itemSpan(it[0])))});
+ // "Edit wording" opens a box with the bullet's wording; the new wording is used only if the bullet is checked.
+ if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};
+  const item=el("div",{class:"item"},el("label",{class:"row"},cb,itemSpan(it[0])));const btn=el("button",{type:"button",class:"edit",text:"Edit wording","aria-expanded":"false"});
+  const open=focus=>{let ta=item.querySelector("textarea");if(!ta){ta=el("textarea",{class:"ew","aria-label":"New wording (used only if checked)"});ta.value=s.edits[k]!=null?s.edits[k]:it[1];
+   ta.oninput=()=>{s.edits[k]=ta.value};item.append(ta);btn.setAttribute("aria-expanded","true")}if(focus)ta.focus()};
+  btn.onclick=()=>open(true);item.append(btn);if(s.edits[k]!=null&&s.edits[k]!==it[1])open(false);sec.append(item)});
  if(b.type==="choice")b.groups.forEach((g,gi)=>{if(g[0])sec.append(el("div",{class:"q",text:g[0]}));g[1].forEach((o,oi)=>{const r=el("input",{type:"radio",name:b.id+"-"+gi});r.checked=s.picks[gi]===oi;r.onchange=()=>{s.picks[gi]=oi};
   const lab=el("span",{},el("b",{text:o[0]}),o[2]?el("span",{class:"rec",text:"(Recommended)"}):null,o[1]?el("small",{text:o[1]}):null);sec.append(el("label",{class:"row"},r,lab))})});
  if(b.type==="fields")b.fields.forEach(([k])=>{const inp=el("input",{class:"txt",id:"f-"+k,placeholder:"[TBD — fill in]"});inp.value=s.fields[k]||"";inp.oninput=()=>{s.fields[k]=inp.value};sec.append(el("div",{class:"field"},el("label",{for:"f-"+k,text:k}),inp))});
@@ -78,7 +87,7 @@ function render(){const x=STEPS[i];if(!x.finish)visited.add(i);nav();$("#back").
  const main=$("#main");main.replaceChildren();
  if(x.finish){const missing=screenIds.filter(k=>!visited.has(k));const box=el("section",{class:"block"},el("h2",{text:missing.length?"A few screens left":"All set"}));
   if(missing.length){box.append(el("p",{text:"Open these screens before copying your review: "+missing.map(k=>"screen "+(screenIds.indexOf(k)+1)+" ("+SECTIONS[STEPS[k].s]+")").join(", ")+"."}))}
-  else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan. Any choice you skipped uses the Recommended option."}));
+  else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan, even if you edited its wording. Any choice you skipped uses the Recommended option."}));
   if(DATA.off_page&&DATA.off_page.length)box.append(el("p",{class:"hint",text:"Claude will ask you to approve these in chat: "+DATA.off_page.join(", ")+"."}));
   box.append(el("pre",{id:"out",hidden:""}));main.append(box)}
  else x.blocks.forEach(b=>main.append(block(b)));

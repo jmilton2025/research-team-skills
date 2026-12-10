@@ -59,6 +59,14 @@ class LayoutError(ValueError):
     pass
 
 
+def write_private(path, text: str) -> None:
+    """Write a working file readable and writable by its owner only (mode 0600), also over an existing file."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(text)
+
+
 def cells(line: str) -> list[str]:
     return [s.strip().replace(r"\|", "|") for s in re.split(r"(?<!\\)\|", line.strip()[1:-1])]
 
@@ -711,7 +719,7 @@ def main() -> int:
             print(f"lint: {len(failures)} layout failure(s), {len(flags)} to fix or accept, {len(quotes)} quote(s) to confirm" if failures or flags or quotes else "PASS")
             return 1 if failures else 0
         if a.cmd == "html":
-            Path(a.out).write_text(to_html(Path(a.plan).read_text()), encoding="utf-8")
+            write_private(a.out, to_html(Path(a.plan).read_text()))
             print(f"PASS: team-template HTML written -> {a.out}"); return 0
         if a.cmd == "publish":
             result = publish(a.html, a.name, a.folder, a.people, a.gws)
