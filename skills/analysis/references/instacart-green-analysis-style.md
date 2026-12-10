@@ -34,7 +34,7 @@ Use for one participant/session. This is a directional evidence read, not a cros
    - **`Analysis` —** what the evidence supports and what remains interpretive;
    - **`Confidence` —** the reasoned source-integrity, attribution, directness, within-case, cross-case, and transferability ratings;
    - **`Next research step` —** the question or activity that would validate or challenge it;
-   - **`Quote` —** an exact quote attributed as `Participant P01`.
+   - **`Quote` —** an exact quote attributed as `Participant P01`. On a counts-only Sheet (no Evidence tab) write **`Selection` —** `Participant G1-P02, Q4: selected "No"` instead.
 5. **`## Appendix`** — Method · Links · Limitations.
 6. **Footer** — one italic provenance/status line.
 
@@ -46,7 +46,7 @@ Use when 2 to 4 participants were coded (findings packet mode `pilot_signals`). 
 
 1. **Applicable status label** and **masthead** as in Variant A; breadcrumb reads `Pilot signals`.
 2. **`## Executive Summary`** — a two-line brief, then `Signals at a glance`: `Signal | Support | Confidence (weakest dimension) | Validation question`.
-3. **`## Signals`** — each signal is a bounded claim followed by five lines: **`Support` —** exact `n of N participants` with the divergent cases named; **`Analysis`**; **`Confidence`** (weakest material dimension, one line); **`Validation question`**; **`Quote`** with its Evidence ID.
+3. **`## Signals`** — each signal is a bounded claim followed by five lines: **`Support` —** exact `n of N participants` with the divergent cases named; **`Analysis`**; **`Confidence`** (weakest material dimension, one line); **`Validation question`**; **`Quote`** with its Evidence ID (on a counts-only Sheet, a **`Selection`** line: `Participant G1-P02, Q4: selected "No"`).
 4. **`## Appendix`** — Method · Links (coded Sheet first) · Limitations.
 
 Do **not** use P0/P1/P2, `Priority`, `Recommendation`, percentages, theme or pattern language in this variant.
@@ -71,7 +71,7 @@ Use only when evidence supports cross-participant synthesis and action prioritiz
    - **`Analysis` —** why it was inferred;
    - **`Confidence` —** the reasoned confidence dimensions and the material constraint on the claim;
    - **`Recommendation` —** what to do;
-   - **`Quote` —** an exact quote attributed as `Participant P##`.
+   - **`Quote` —** an exact quote attributed as `Participant P##`. On a counts-only Sheet (no Evidence tab) write **`Selection` —** `Participant G1-P02, Q4: selected "No"` instead.
 5. **`## Appendix`** — Method · Links · Limitations.
 6. **Footer** — one italic provenance/status line.
 

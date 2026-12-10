@@ -411,10 +411,13 @@ def set_status(links_out: str, file_id: str, status: str) -> None:
     path = recovery_path(links_out)
     with file_lock(path):
         records = _read_list(path)
+        changed = False
         for record in records:
-            if record.get("id") == file_id:
+            if record.get("id") == file_id and record.get("status") != status:
                 record["status"] = status
-        _write_list(path, records)
+                changed = True
+        if changed:  # an exact retry leaves the receipt file as it was
+            _write_list(path, records)
 
 
 def mark_verified(links_out: str, file_id: str) -> None:
@@ -447,32 +450,20 @@ def creation_lock(folder: str, title: str):
     directory = lock_dir()
     directory.mkdir(parents=True, exist_ok=True)
     lock = directory / (hashlib.sha256(f"{folder}|{title}".encode()).hexdigest()[:24] + ".lock")
-    for attempt in (1, 2):
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            break
-        except FileExistsError:
-            holder = lock.read_text(encoding="utf-8").strip() if lock.is_file() else ""
-            if attempt == 1 and holder.isdigit() and not _alive(int(holder)):
-                lock.unlink(missing_ok=True)  # left by a run that crashed
-                continue
-            raise GwsError(f"another run is already creating '{title}' in this folder; wait for it to finish") from None
-    os.write(fd, str(os.getpid()).encode())
-    os.close(fd)
+    # An operating-system lock on a persistent per-title file. The kernel drops it when the holding run
+    # exits or crashes, so there is no stale-lock cleanup to race on and an empty or leftover file never
+    # blocks a retry. The PID written inside is only a hint for a person reading the file.
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR, 0o600)
     try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise GwsError(f"another run is already creating '{title}' in this folder; wait for it to finish") from None
+        os.ftruncate(fd, 0)
+        os.write(fd, str(os.getpid()).encode())
         yield
     finally:
-        lock.unlink(missing_ok=True)
-
-
-def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
+        os.close(fd)  # releases the lock; the file itself stays, so no other run can be handed a deleted one
 
 
 def lookup(file_id: str) -> dict[str, Any]:
@@ -507,6 +498,11 @@ def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: st
         remember_id(receipt["id"])
         found = lookup(receipt["id"])
         if found.get("trashed") is True:
+            if receipt.get("status") == "verified" or receipt["id"] in linked:
+                # Something was delivered and handed to the researcher: never replace it behind their back.
+                return None, "", {"ok": False, "stage": "delivered_trashed", "title": title,
+                                  "errors": [f"the {kind} delivered earlier is in Drive's trash; nothing was changed. "
+                                             "Restore it from the trash, or publish under a new title if you want a replacement"]}
             set_status(links_out, receipt["id"], "gone")
             continue
         intact = (found.get("name") == title and folder in (found.get("parents") or [])
@@ -611,7 +607,9 @@ def save_links(path: str, outcome: Mapping[str, Any], kind: str = "sheet") -> st
         return recovery_path(path).name
     record["status"] = "verified"
     with file_lock(target):
-        links = [r for r in _read_list(target) if (r.get("spreadsheet_id") or r.get("doc_id")) != file_id]
+        links = _read_list(target)
+        if any((r.get("spreadsheet_id") or r.get("doc_id")) == file_id for r in links):
+            return target.name  # already delivered: leave its record, order and extra fields as they are
         links.append(record)
         _write_list(target, links)
     return target.name

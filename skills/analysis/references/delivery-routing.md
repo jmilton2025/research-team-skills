@@ -68,6 +68,14 @@ Findings packet values the validator expects, beyond the fixture:
 | evidence on a counts-only Sheet | no Evidence IDs: `participant_id` is the case key, `source_locator` names a block of the finding's code, `evidence_text` is text from that cell |
 | `priority_actions[].rests_on` | the groups an action's support comes from; each must have 5+ usable cases |
 
+Worked evidence item on a counts-only Sheet (no Evidence tab). The `id` is a local label, not an Evidence ID; `source` is the group tab that holds the answer; `source_locator` is the block (`Q4`); `text_representation` and `evidence_kind` are both `selection`; `evidence_text` is the answer exactly as the case's cell holds it:
+
+```json
+{"id": "SEL-G1-P02-Q4", "task": "Q4 Did the swap work for you?", "participant_id": "G1-P02", "source": "Group 1",
+ "source_locator": "Q4", "evidence_origin": "prompted", "evidence_kind": "selection", "attribution_certainty": "certain",
+ "claim_status": "stated", "scope_status": "included", "text_representation": "selection", "evidence_text": "No"}
+```
+
 Set the external intake lock and pin as described in [source-integrity.md](source-integrity.md). The preceding content-only checks are not authorization to publish. Run the source-bound checks before creation and again against native read-back:
 
 ```bash

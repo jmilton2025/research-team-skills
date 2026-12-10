@@ -2,6 +2,7 @@
 skeleton links and short Sheet IDs in printed output. Expected values are written out by hand,
 never derived from the code under test."""
 import copy
+import hashlib
 import io
 import json
 import sys
@@ -154,6 +155,81 @@ class ShortSheetIdTests(unittest.TestCase):
     def test_the_default_my_drive_word_is_not_an_id(self):
         builder.remember_id('root')
         self.assertEqual(builder.sanitize('default folder root'), 'default folder root')
+
+
+class WriterStateTests(unittest.TestCase):
+    """AN-29/30/31/32/37 ('needs a check'): each scenario reproduced against the fake Drive."""
+    setUp = helpers.WriterSafetyTests.setUp
+    tearDown = helpers.WriterSafetyTests.tearDown
+
+    def lock_file(self):
+        directory = builder.lock_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        name = hashlib.sha256(f"folder|{helpers.FIXTURE['title']}".encode()).hexdigest()[:24] + '.lock'
+        return directory / name
+
+    def create(self, links=None):
+        return builder.create(helpers.FIXTURE, 'folder', links or self.links)
+
+    def test_an_empty_lock_file_from_a_crash_does_not_block_a_retry(self):
+        self.lock_file().write_text('')  # crashed between creating the lock and writing its PID
+        self.assertTrue(self.create()['ok'])
+
+    def test_a_held_lock_is_never_taken_over_whatever_the_file_says(self):
+        with builder.creation_lock('folder', helpers.FIXTURE['title']):
+            self.lock_file().write_text('999999')  # a dead-looking PID inside a live lock
+            with self.assertRaises(builder.GwsError):
+                self.create()
+            self.assertTrue(self.lock_file().exists())
+        self.assertEqual(self.fake.creates, 0)
+
+    def test_a_failed_first_receipt_never_leads_to_a_second_file(self):
+        with patch.object(builder, 'record_pending', side_effect=OSError('disk full')):
+            with self.assertRaises(OSError):
+                self.create()
+        again = self.create()
+        self.assertEqual(again['stage'], 'title_taken')
+        self.assertEqual(self.fake.creates, 1)
+
+    def test_a_different_links_file_cannot_make_a_duplicate(self):
+        self.assertTrue(self.create()['ok'])
+        again = self.create(str(Path(self.tmp.name) / 'other-links.json'))
+        self.assertEqual(again['stage'], 'title_taken')
+        self.assertEqual(self.fake.creates, 1)
+
+    def test_a_trashed_delivered_sheet_is_not_silently_replaced(self):
+        self.assertTrue(self.create()['ok'])
+        self.fake.files[0]['trashed'] = True
+        again = self.create()
+        self.assertFalse(again['ok'])
+        self.assertEqual(again['stage'], 'delivered_trashed')
+        self.assertEqual(self.fake.creates, 1)
+        self.assertEqual(len(json.loads(Path(self.links).read_text())), 1)
+
+    def test_an_exact_retry_leaves_the_link_and_receipt_files_untouched(self):
+        self.assertTrue(self.create()['ok'])
+        records = json.loads(Path(self.links).read_text())
+        records[0]['note'] = 'added by hand'
+        Path(self.links).write_text(json.dumps(records, indent=2), encoding='utf-8')
+        links_before = Path(self.links).read_bytes()
+        receipts_before = builder.recovery_path(self.links).read_bytes()
+        again = self.create()
+        self.assertTrue(again['ok'] and again['already_delivered'])
+        self.assertEqual(Path(self.links).read_bytes(), links_before)
+        self.assertEqual(builder.recovery_path(self.links).read_bytes(), receipts_before)
+
+
+class CounterOnlyEvidenceGuideTests(unittest.TestCase):
+    """AN-38: the worked selection item in the packet guide stays complete."""
+
+    def test_the_worked_example_has_every_required_field(self):
+        guide = (TESTS.parent / 'references' / 'delivery-routing.md').read_text(encoding='utf-8')
+        block = guide.split('```json\n', 1)[1].split('\n```', 1)[0]
+        item = json.loads(block)
+        required = {'id', 'task', 'participant_id', 'source', 'source_locator', 'evidence_origin', 'evidence_kind',
+                    'attribution_certainty', 'claim_status', 'scope_status', 'text_representation', 'evidence_text'}
+        self.assertEqual(required - set(item), set())
+        self.assertEqual((item['text_representation'], item['evidence_kind']), ('selection', 'selection'))
 
 
 class DocFontTests(unittest.TestCase):

@@ -28,7 +28,7 @@ Run this gate on every proposed claim before the Doc is written. Start with `she
 |---|---|
 | **Approved scope** | Every evidence item falls inside an exact included task, section, response, timestamp, row, paragraph, or line range. |
 | **Source locator** | Another reviewer can find the passage without guessing. |
-| **Quote authenticity** | Every quote-marked string is mechanically found in the approved source, or an explicit transcription normalization is documented. |
+| **Quote authenticity** | Every quote-marked string is mechanically found in the approved source, or an explicit transcription normalization is documented. On a counts-only Sheet the evidence line is a `Selection` (`Participant G1-P02, Q4: selected "No"`), which must match the case's cell for a block of that code. |
 | **Attribution** | Participant/unit identity and speaker attribution match the source; uncertainty is visible. |
 | **Evidence origin** | `observed`, `spontaneous`, `prompted`, or `annotation` is recorded and represented accurately. |
 | **Stated vs inferred** | Direct statements and analyst inference are visibly separated; the inference explains its evidence path. |
