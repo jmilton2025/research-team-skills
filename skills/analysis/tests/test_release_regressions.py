@@ -232,6 +232,38 @@ class CounterOnlyEvidenceGuideTests(unittest.TestCase):
         self.assertEqual((item['text_representation'], item['evidence_kind']), ('selection', 'selection'))
 
 
+class SkillStructureTests(unittest.TestCase):
+    """Release checklist gate 1: the skill's shape stays installable and readable."""
+    ROOT = TESTS.parent
+
+    def markdown_files(self):
+        return [self.ROOT / 'SKILL.md', *sorted((self.ROOT / 'references').glob('*.md'))]
+
+    def test_skill_md_is_lean_and_its_description_says_when_to_use_it(self):
+        text = (self.ROOT / 'SKILL.md').read_text(encoding='utf-8')
+        self.assertLessEqual(len(text.splitlines()), 500)
+        front = text.split('---', 2)[1]
+        description = [ln for ln in front.splitlines() if ln.startswith('description:')][0][len('description:'):].strip()
+        self.assertTrue(description.startswith('Use when'))
+        self.assertLessEqual(len(description), 1024)
+
+    def test_every_relative_link_resolves(self):
+        import re
+        broken = []
+        for path in self.markdown_files():
+            for target in re.findall(r'\]\(([^)#\s]+)(?:#[^)]*)?\)', path.read_text(encoding='utf-8')):
+                if not re.match(r'(https?:|mailto:)', target) and not (path.parent / target).resolve().exists():
+                    broken.append((path.name, target))
+        self.assertEqual(broken, [])
+
+    def test_every_reference_file_is_linked_from_somewhere(self):
+        import re
+        names = {p.name for p in (self.ROOT / 'references').glob('*.md')}
+        everything = ' '.join(p.read_text(encoding='utf-8') for p in self.markdown_files())
+        unlinked = sorted(n for n in names if not re.search(r'\]\((?:\.\./)?(?:references/)?' + re.escape(n), everything))
+        self.assertEqual(unlinked, [])
+
+
 class CsvQuoteFieldTests(unittest.TestCase):
     """AN-33: right participant, wrong field (Q2 text cited as Q1) must not verify."""
     _run_with = helpers.QuoteCheckTests._run_with

@@ -12,7 +12,7 @@ Use this skill to turn study data, with participants shown as P01, P02, P03 ...,
 1. **Deidentify before you read, wherever the tool can.** For a Google Sheet tab, a CSV/TSV export or a copy the researcher already cleaned, participants become P01, P02, P03 ... before any source content enters the conversation (section 1). The one exception is a transcript, recording or pasted text the script cannot strip: it reaches the conversation as written, so say so once, in the opening line, and never copy an identifier into a Sheet, Doc or message (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
 2. **Analyze only the exact requested scope.** Name the units: "the first five users" means the first five distinct participants in source order, with all of their rows (`--first 5`). List them by case key and row type before coding, and flag a pilot, empty or reply-only row instead of silently swapping it.
 3. **Trace every evidence item to an exact source locator and preserve how it was elicited.**
-4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes.
+4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes, and never invent, estimate or fill in a number to complete a table or finding. Where a claim needs a quote the source does not give, write `[QUOTE NEEDED]` in your working draft and drop or downgrade the claim before delivery; the marker never reaches the Sheet or the Doc.
 5. **Match claim strength to the sample and method.** One session cannot establish a theme, pattern, prevalence, saturation or transferable product recommendation.
 6. **Code before you write.** Every finding in the Doc traces to a code, a count and an evidence row in the coded Sheet. No Sheet row, no finding.
 7. **Counts come from the Sheet.** Support cells are computed from Case Coding with `fill-support`, never typed by hand.
@@ -79,7 +79,7 @@ Platform exports often keep contact or payment columns. When those columns arriv
 After deidentification, inspect the stripped copy and record:
 
 - legibility, completeness, truncation, transcription uncertainty and missing stimuli;
-- speaker separation and normalized participant IDs;
+- speaker separation and normalized participant IDs: tag every moderator, facilitator or observer turn as elicitation context, which explains a response but is never participant evidence;
 - provenance: which file or tab, export date, and the source row of every record;
 - residual direct or contextual identifiers;
 - exact included and excluded source units;
@@ -93,7 +93,7 @@ Minor transcription uncertainty may remain if it is flagged at the affected evid
 
 ## 3. Pick the lens, then route by sample size
 
-**Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first.
+**Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first. For `usability` sessions also read [usability-analysis.md](references/usability-analysis.md): assisted and unassisted success reported separately, a root-cause issue inventory and severity ratings.
 
 **Sample size second.** Count independent participants or response units that will be coded and are usable (completed, non-pilot, QA flag not EXCLUDE), not pages or excerpts. When findings are reported per group, each group's claims follow that group's own n: a group with 2 to 4 usable cases gets pilot-signal language (exact counts, no percentages or priorities) even inside a multi-session Doc. The Sheet's usable Case Coding rows set each group's n (the packet may restate it as `method.group_usable_n`, which must then match); a priority code may rest only on groups with 5 or more usable cases (`rests_on`), and an action that needs a smaller group is written as a validation question instead. Pooled counts across groups are secondary context, never the headline. The count sets the analysis method, the claim language in the Doc and the findings packet mode.
 
@@ -108,6 +108,8 @@ Minor transcription uncertainty may remain if it is flagged at the affected evid
 At **n=10**, choose by objective: affinity for a rapid "what did we hear?" briefing, thematic analysis for interpretive patterns of shared meaning. A pre-existing schema or counting objective may justify tagging at a smaller n; document the exception rather than pretending volume alone chose the method.
 
 The coded Sheet is built at every n, including n=1. Its Codebook support cells show raw counts (`1 of 1` is fine in the Sheet); the Doc's language rules for each mode still apply.
+
+**Large corpora.** Above about 15 transcripts, code in batches of 10 to 12: develop and verify the codes per batch, then merge across batches in a separate pass. Only verified output from one batch may seed the next, and a merge that silently drops a batch or a participant fails QA.
 
 When n=1, read [single-session-analysis.md](references/single-session-analysis.md) in full. For affinity, thematic analysis, tagging, method variants, codebook design, the ladder of inference and IRR, read only the relevant section of [analysis-methodology.md](references/analysis-methodology.md). Preserve these coherence rules:
 
@@ -143,6 +145,8 @@ Do not stop to ask the researcher to approve a plan: running the skill is the go
 
 Ask only what the source cannot answer: two lenses that fit equally well, or a research question you cannot infer. Do not add a style-selection gate.
 
+**When a research plan exists** (for example from `/research-plan`), copy its key research questions, hypotheses and decision outcomes verbatim into the Decision audit, one row each, and say in "What evidence says" where each stands: `Answered`, `Partially answered` or `Not answered (why)`; hypotheses `Supported`, `Challenged`, `Mixed` or `Not testable with this data`; the decision outcome in the plan's own terms, or `Not decision-ready`. A theme that answers no plan question goes in an "Also observed" line, not the main findings. Without a plan, work from the research question the researcher gave.
+
 ## 5. Build the coded Sheet
 
 Follow [coded-sheet-blueprint.md](references/coded-sheet-blueprint.md) exactly; header text is checked character for character. Build the Sheet as a JSON **sheet packet** first (one entry per tab: `name`, `role`, `header`, `rows`, plus top-level `schema_version: 1`, `title`, `lens`, `test_artifact`, `status_labels`, `groups_by_past_behavior`); see `tests/fixtures/coded_sheet_mock.json` for a complete simulated example. Work in this order:
@@ -175,7 +179,7 @@ Every quote, observed behavior or analytic note used in a claim gets an Evidence
 
 Quotation marks mean verbatim participant speech; moderator and observer notes are copied without quotation marks. Mark paraphrases as paraphrases. Keep three levels apart: **volunteered** (no question pointed at it; Origin `spontaneous`), **open-question** (an answer to an open question such as "what worries you?" before the moderator named the topic; Origin `prompted`) and **topic-prompted** (raised only after the moderator named the topic; Origin `prompted`). Only volunteered evidence is called "unprompted" in the Doc; when a count mixes levels, show the split. In the Doc, write `Participant` plus the case key (`Participant P01`, `Participant G1-P01`); otherwise "they". Never assign a gender the source does not state. A platform label, moderator annotation or analyst note is not participant speech; when an annotation disagrees with what happened, record both and code the outcome from the observed behavior. Prompted evidence remains valid but must not be presented as spontaneous. Observed behavior and self-report remain distinct, and so do recall, in-task report and future intention.
 
-Develop claims upward from the Sheet: `evidence → code → count → finding → bounded interpretation → implication`. Do not skip a rung. Actively seek negative, contradictory and boundary evidence.
+Develop claims upward from the Sheet: `evidence → code → count → finding → bounded interpretation → implication`. Do not skip a rung. Actively seek negative, contradictory and boundary evidence. Every pattern, cluster or theme gets a "But consider" note in the Decision audit's Counterexample or missing data column: the contradicting cases, where it does not hold, and who it does not cover. A pattern with none was probably not looked for hard enough.
 
 ## 7. Confidence is multidimensional
 
@@ -209,6 +213,7 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
 - Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
+- An implication may be to leave something alone ("no action yet, keep watching") when that is what the evidence supports; not every finding needs an action.
 - Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a simulated pair for `validate --structure-only --sheet` draft lint; it does not supply an authorized source.
 
 ## 10. Final QA and delivery

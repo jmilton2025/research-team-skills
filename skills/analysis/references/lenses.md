@@ -36,6 +36,8 @@ Checks for this lens: observed behavior and what the participant said stay separ
 
 Findings Doc leads with: a task-by-participant outcome table, then the obstacles behind any non-completed task.
 
+For usability sessions also read [usability-analysis.md](usability-analysis.md): assisted and unassisted success reported separately, a root-cause issue inventory and severity ratings.
+
 ## Interview (`interview`)
 
 | Sheet part | Meaning |
