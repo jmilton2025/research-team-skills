@@ -8,7 +8,7 @@ Sources: Nielsen Norman Group (Sarah Gibbons, Kate Moran, Caleb Sponheim, Raluca
 
 ## 1. The Finding → Insight → Recommendation Ladder
 
-The single most important discipline in research reporting. NNG ("Data vs. Findings vs. Insights"), Sharon, Anderson, and Levitt all draw sharp lines. Collapse the ladder and stakeholders get confused about what is being asked of them.
+The single most important discipline in research reporting. NNG ("Data vs. Findings vs. Insights"), Sharon and Anderson all draw sharp lines. Collapse the ladder and stakeholders get confused about what is being asked of them.
 
 | Rung | NNG definition | Voice | Example |
 |------|---------------|-------|---------|
@@ -29,7 +29,7 @@ The single most important discipline in research reporting. NNG ("Data vs. Findi
 
 ## 2. BLUF — Bottom Line Up Front
 
-From U.S. military communication standard. Adopted by NNG, dscout, and Animalz for executive writing.
+From U.S. military writing practice; now common in executive writing.
 
 **Rule:** The top of every report answers three questions in under 3 sentences:
 1. **What did we learn?** (the dominant finding or insight)
@@ -102,17 +102,17 @@ Per dscout ("How to Present Research So Stakeholders Sit Up and Take Action") an
 
 ---
 
-## 5. Evidence Rules (Portigal)
+## 5. Evidence Rules
 
-Steve Portigal (*Doorbells, Danger, and Dead Batteries*, Dollars to Donuts podcast) on presenting qualitative evidence:
+Common practice for presenting qualitative evidence (Steve Portigal's field-research writing is a good companion read):
 
 - **Show, don't tell.** Every major finding needs at least one piece of primary evidence.
 - **Video clips > quotes > photos > paraphrase.** In that order of stakeholder impact.
 - **Quotes are verbatim.** Never clean up grammar. Preserve hedges ("um," "I guess"). They signal uncertainty that matters.
 - **Attribute with care.** Use participant codes (P04) not names. Include relevant demographic tag: "P04, 34F, weekly Instacart shopper."
 - **Context the quote.** Never drop a quote cold. Prefix with the task/question: "When asked to find private-label peanut butter, P04 said: '…'"
-- **Three-quote rule for a pattern.** A pattern claimed with one quote is anecdote. Three independent participants = pattern.
-- **War-story framing.** Portigal: stories with tension ("and then the device died…") outperform polished summaries because they create memory hooks.
+- **Up to three quotes for a pattern.** A pattern claimed with one quote reads as anecdote; show quotes from different participants and always give the count ("5 of 8"). This is a working convention, not a published rule.
+- **Story framing.** A short story with tension ("and then the device died…") is easier to remember than a polished summary.
 
 ---
 
@@ -206,3 +206,21 @@ Before shipping any finding, insight, or recommendation, apply the So-What Test:
 - **Recommendation:** "Move the brand badge." → *So what happens if we don't?* → Forces the business-impact framing in the BLUF.
 
 If any row fails the So-What Test, it is not ready to ship in the readout. It either gets sharper or gets cut.
+
+---
+
+## Sources
+
+| Source | Contribution to this skill |
+|--------|----------------------------|
+| **Nielsen Norman Group** (Gibbons, Moran, Budiu) | Finding vs. insight distinction; evidence-chain traceability |
+| **Tomer Sharon**, *Validating Product Ideas* | "If it won't have significant future impact, it's a finding"; rec-to-insight ratio discipline |
+| **Steve Portigal**, *Doorbells, Danger, and Dead Batteries* | Field-research practice behind keeping participants' own words |
+| **Erika Hall**, *Just Enough Research* | Right-sizing research scope |
+| **Nikki Anderson** | Insight template: "I am [persona] trying to [goal] but [barrier]…" |
+| **dscout People Nerds** | Participant coding and evidence-curation conventions |
+| **AIxUXR Playbook** (Instacart Research, 2025; internal, ask the Research team for access) | H.E.A.R.T. philosophy; Report Critic framework; three-persona critique (Staff/PM/Leadership); Business Justification framing; Presentation ↔ Reference Guide conversion |
+| **AIxUXR System Prompt** (Instacart Research, 2025; internal) | Data-centric grounding rule; objectivity/neutrality defaults; prompt-level-override model |
+| **AIxUXR Biz Justification Playbook** (Instacart Research, 2025; internal) | "Business Framing" sub-section: unlock / cost of delay / OKR alignment pattern |
+
+Working conventions in this skill that are not attributed to a source: the n < 20 cut-off for writing counts instead of percentages, and up to three hero quotes per pattern.

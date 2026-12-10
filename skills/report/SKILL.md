@@ -5,7 +5,7 @@ description: Use when a UX researcher (or a PM/designer relaying a researcher's 
 
 # Research Report Generator
 
-Generates a polished, stakeholder-ready UX research report tailored to the researcher's study and audience. **The finished report is a slide deck on the Instacart template**: built with Claude Slides, themed by the organization's default Instacart Design System (Kale, Cashew, Lime, DM Sans, carrot mark), in the research team's report-deck order. The slide files ship with this skill (`assets/instacart-deck/`), so every teammate's run looks the same; the build rules are in [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md). Content follows the Instacart Research team conventions (RACI header, emoji-coded P0/P1/P2 priorities) and the methodology canon: Nielsen Norman Group (Gibbons, Moran, Budiu), Tomer Sharon (*Validating Product Ideas*), Steve Portigal (*Doorbells, Danger, and Dead Batteries*), Erika Hall (*Just Enough Research*), Nikki Anderson, and dscout People Nerds. Also integrates the Instacart-internal **AIxUXR Playbook** (Loosbrock & Venkatraman, 2025) — specifically the Report Critic framework, H.E.A.R.T. philosophy, and Business Justification patterns.
+Generates a polished, stakeholder-ready UX research report tailored to the researcher's study and audience. **The finished report is a slide deck on the Instacart template**: built with Claude Slides, themed by the organization's default Instacart Design System (Kale, Cashew, Lime, DM Sans, carrot mark), in the research team's report-deck order. The slide files ship with this skill (`assets/instacart-deck/`), so every teammate's run looks the same; the build rules are in [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md). Content follows the Instacart Research team conventions (RACI header, emoji-coded P0/P1/P2 priorities) and the methodology canon: Nielsen Norman Group (Gibbons, Moran, Budiu), Tomer Sharon (*Validating Product Ideas*), Steve Portigal (*Doorbells, Danger, and Dead Batteries*), Erika Hall (*Just Enough Research*), Nikki Anderson, and dscout People Nerds. Also integrates the Instacart-internal **AIxUXR Playbook** (Instacart Research, 2025; internal, ask the Research team for access) — specifically the Report Critic framework, H.E.A.R.T. philosophy, and Business Justification patterns.
 
 ## Guiding philosophy: H.E.A.R.T. (AIxUXR Playbook)
 
@@ -50,7 +50,8 @@ Enforce this ladder throughout the report. Collapsing it is the single most comm
 
 **Rules:**
 - Never label a finding as an insight (Sharon: "if it won't have significant impact in the future, it's a finding").
-- Every recommendation must trace to an insight, which must trace to findings, which must trace to data.
+- Every recommendation must trace to an insight, which must trace to findings, which must trace to data. In an evaluative study that stops at findings (next rule), a recommendation traces straight to its finding.
+- **Evaluative studies may stop at findings.** When a finding already answers an evaluative question ("4 of 6 couldn't find Replace"), don't manufacture an insight to fill the Insights section. Generative questions need insights; evaluative ones often don't.
 - NNG: "Insights are what researchers should strive to create." Findings alone do not justify a ship decision.
 
 **Insight template (Nikki Anderson):** "I am *(persona)* trying to *(do X)* but *(barrier)* because *(root cause)*, which makes me feel *(emotion)*."
@@ -68,10 +69,10 @@ A run is complete only when all of the following are true:
 
 1. Report inputs have been gathered, and any referenced source material has been read (or the researcher has pasted it in).
 2. The primary-audience variant has been picked and the structure and style approved.
-3. The researcher has approved every applicable content item — each finding, each insight, each recommendation — one at a time (unless the whole-draft override was explicitly invoked).
-4. The critique pass (Report Critic self-critique) and the two-reviewer check have both run, with fixes folded in.
+3. The researcher has approved every applicable content item: each finding and each insight one at a time, then the recommendations, the business framing and the next steps as one set each (unless the whole-draft override was explicitly invoked).
+4. The critique pass (Report Critic self-critique) and the two-reviewer check have both run, with fixes folded in, and `scripts/review_gate.py` passes on the final Markdown. If the independent check cannot run or the gate fails, the run ends at a review copy labeled "Independent review pending — not final" (Step 7), never a stakeholder-final report.
 5. The final deliverable is the **Instacart slide deck** (Step 8). Polished markdown is the fallback only when no slide tool is available in the session, or when the researcher chose the clean-outline style. If a Google Slides copy or a Google Doc is made instead, the Drive destination is confirmed first.
-6. The final deliverable has been produced **last**, after both quality checks, and handed back: the deck link (private to the researcher until they share it), with verification status.
+6. The final deliverable has been produced **last**, after both quality checks, and handed back: the deck link (private to the researcher until they share it), with verification status and review status.
 
 Both quality checks run before the final report is produced. When anything is created in Drive, destination confirmation must happen before creation.
 
@@ -81,7 +82,7 @@ A mock or demo is labeled per the test-artifact conventions and is never shared 
 
 | Step | Work | Completion gate |
 |---|---|---|
-| **1** | Gather inputs (study name, audience, method, source material, key findings, evidence, draft recs, open questions) → announce the 4-section structure to the researcher | Inputs received; researcher understands the full workflow |
+| **1** | Check connections, confirm source authorization, gather inputs (study name, audience, method, source material and any research plan, key findings, evidence, draft recs, open questions) → announce the 4-section structure | Inputs received; researcher understands the full workflow |
 | **2** | **Section 1 — Setup & Framing:** propose structure from the primary-audience variant (single-select) | Structure proposed |
 | **3** | Researcher reviews & approves the structure | Structure approved |
 | **3.5** | Confirm output style | Style confirmed |
@@ -89,25 +90,25 @@ A mock or demo is labeled per the test-artifact conventions and is never shared 
 | **4** | **Section 2 — Findings & Evidence**, **Section 3 — Insights**, **Section 4 — Recommendations & Business Case**: draft → approve → lock, one item at a time; transition announced after each lock | All content items approved across all three sections |
 | **5** | Assemble the approved content into the intermediate draft | Content complete; mock/test warning applied when relevant |
 | **6** | Auto-run the Report Critic self-critique (announced at end of Section 4) | Gaps fixed or explicitly accepted |
-| **7** | Auto-run the two-reviewer check on the fixed content — before the deliverable | Review complete; confirmed fixes folded in |
-| **8** | Produce the final deliverable last: build the Instacart slide deck from the bundled template, fill it with the approved content, verify every slide | Deck link returned with status |
+| **7** | Auto-run the two-reviewer check on the fixed content — before the deliverable | Both reviews ready, fixes folded in, `review_gate.py` passes; otherwise a labeled review copy |
+| **8** | Produce the final deliverable last: build the Instacart slide deck from the bundled template, fill it with the approved content, verify every slide | Deck link returned with status; close-the-loop follow-ups offered (8.5) |
 
 ## Interaction contract
 
 Use native `AskUserQuestion` checklist pop-ups when available.
 
 - Ask one decision per pop-up.
-- **Use `multiSelect: true` where multiple items legitimately apply** — findings to include, quotes/evidence, insights, recommendations, stakeholders to Consult/Inform, and open questions. **Keep single-select only for the one genuinely exclusive choice in this skill — the primary-audience variant** (Executive / Product-PM / Engineering / Research-team): a report is written for one primary audience.
+- **Use `multiSelect: true` where multiple items legitimately apply** — findings to include, quotes/evidence, insights, recommendations, stakeholders to Consult/Inform, and open questions. **Use single-select only for the genuinely exclusive choices:** the primary-audience variant (a report has one primary audience, Step 1), structure approval (Step 3), output style (Step 3.5), and the Responsible researcher and the BLUF (Step 3.6).
 - Number the options. Mark a **Recommended** option based on the inputs and the audience.
-- Preserve the built-in **Other / comments** field so the researcher can add, correct, or rewrite.
+- Rely on the tool's built-in **Other / comments** field for additions, corrections and rewrites. Don't write your own "Other" option: the tool already adds one.
 - Show the proposed content before asking for approval.
-- **The last option in every pop-up must be "Brainstorm with me"** — this opens a short chat exchange on that specific item, then re-shows the revised draft for approval before advancing. Never bury it mid-list.
+- **The last option in every approval pop-up (Steps 3 to 4) must be "Brainstorm with me"** — this opens a short chat exchange on that specific item, then re-shows the revised draft for approval before advancing. Never bury it mid-list. Step 1 intake questions gather facts, not approvals, so they skip it and can use all 4 slots.
 - Label every pop-up with its section and step: **"Section 2 > Step 2 of 4: Finding 2"**. The researcher must always know exactly where they are.
-- Do not advance until the current item is approved, unless the researcher explicitly requests the whole-draft approval override (see Step 4).
+- Do not advance until the current item is approved, unless the researcher explicitly requests the whole-draft approval override (see Step 4). Findings and insights are approved one at a time; in Section 4, the recommendations, the business framing and the next steps are each approved as one set in a single pop-up.
 
 If native pop-ups are unavailable, state **"Inline fallback — native checklist unavailable in this environment"** and reproduce the same numbered options and selection instructions in chat. Do not silently substitute an unlabeled prose question. This is the canonical fallback for every pop-up site in this skill (Steps 1, 2, 3, 3.5, 3.6, and each content step in Step 4).
 
-The number of options per pop-up should match the content — no fixed cap. Show all relevant items; if there are many, show the most important ones first and include an "Other / see more" slot.
+Native `AskUserQuestion` allows **at most 4 options per pop-up**, and "Brainstorm with me" takes one slot, so an approval pop-up shows up to 3 content options. When there are more items than fit (six findings, eight quotes), list them all, numbered, in chat first; then offer grouped options (for example "Keep all 6 (Recommended)", "Keep 1-4, drop 5-6") and let the researcher name specific items in the comments field. Never drop items silently to fit the limit.
 
 ## Portable deliverable contract
 
@@ -118,6 +119,17 @@ This skill must work for any researcher right after install, with no personal se
 - **Fallback 1, no Claude Slides tools:** copy the brand team's 2026 Instacart Deck Template in Google Slides into a Drive folder the researcher confirms, and fill it with the connected Google Slides tools using the same slide map.
 - **Fallback 2, no slide tools at all:** hand back the polished markdown and say the deck could not be built in this environment.
 - **Never write to a hardcoded Drive folder.** Confirm the destination before creating anything in Drive.
+- **Anything created in Drive starts private.** A Google Slides copy or Google Doc inherits its folder's sharing, so read its sharing back after creating it and tell the researcher if it is wider than private. Never share it, or change its sharing, without the researcher's explicit approval.
+
+## Reference files (load when needed)
+
+| File | Load it when |
+|---|---|
+| [`references/output-templates.md`](references/output-templates.md) | Step 2 (section list per audience variant), then Steps 4 and 5 (drafting and assembling from the templates) |
+| [`references/report-critic.md`](references/report-critic.md) | Step 6 (Report Critic checklist, personas, common report failures) |
+| [`references/methodology.md`](references/methodology.md) | The researcher asks why a rule exists, the audience or method is unusual (diary, mixed methods, a self-initiated pitch), or an insight or recommendation is hard to word; it also lists the sources |
+| [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md) | Step 8 (deck build, verification, fallbacks) |
+| [`../../references/output-status-and-labeling-conventions.md`](../../references/output-status-and-labeling-conventions.md) | Any mock, demo or test run |
 
 ## System instructions
 
@@ -129,9 +141,13 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Before asking anything, check what's already been given.** If the requester's initial message already answers a question (study name, audience, method, findings, quotes, draft recs), don't re-ask it — only batch questions for what's genuinely missing. A dense one-message brain-dump is the common case; walking through every question anyway wastes the requester's time.
 
+**Connection check, first message.** If the run will read Google Docs or company search, or create a Google Slides copy or Doc, check those connections before asking anything and flag any that need sign-in in your first message, so the researcher can sign in while answering. The default Claude Slides deck needs no Google connection.
+
+**Source authorization, before opening any non-public material.** Connector access is not authorization. Before reading a linked doc, analysis, transcript or clip, confirm that the researcher may use it for AI-assisted drafting, that participant data is de-identified, and who the report's audience is. Quotes, links and clips in the report must not reach a wider audience than their source allows. Prefer the approved `/analysis` output over raw transcripts. If raw, identifiable data is pasted, don't repeat it; ask for a de-identified version.
+
 **Authorship check:** If the person driving this conversation is not the researcher who ran the study (a PM or designer relaying someone else's finished analysis is a normal, supported case), confirm the named researcher for the "Responsible" field rather than defaulting to whoever is typing. Note in the delivery message (Step 8) that the named researcher should review and sign off before this ships as final — "Responsible" should never imply a review that didn't happen.
 
-**People-search verification for RACI / stakeholder names:** Before carrying any name into the Responsible / Consulted / Informed block, verify it is current using the directory / people-search tool. Stored context and project files go stale (a named team member may have left or changed roles). If there is any doubt about who belongs in a role, ask the researcher directly: *"I see [Name] listed as [Role] — is that still accurate?"* Never trust a name from memory or a stale file without a live check. *(Current-session caveat: the people / Glean MCPs may require auth and may be unavailable in this session — if so, say the live check could not run and confirm each name with the researcher instead of assuming.)*
+**People-search verification for RACI / stakeholder names:** Before carrying any name into the Responsible / Consulted / Informed block, verify it is current using the directory / people-search tool. Stored context and project files go stale (a named team member may have left or changed roles). If there is any doubt about who belongs in a role, ask the researcher directly: *"I see [Name] listed as [Role] — is that still accurate?"* Never trust a name from memory or a stale file without a live check. If the directory tool is missing or needs sign-in, say the live check could not run and confirm each name with the researcher instead of assuming.
 
 **Batch 1 — Study basics:**
 
@@ -142,16 +158,17 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 - **Product / PM** (Recommended for most studies) — 8-15 pages, full methodology, prioritized rec table
 - **Engineering** — behavior-first, failure modes, edge cases, priority matrix
 - **Research team / mixed internal** — methodology-heavy, reproducibility, caveats
-- **Other** — researcher specifies
 
 *Mixed audience (e.g., a joint PM + Eng planning review deciding between concepts):* choose Product/PM as the base variant and fold in the Engineering variant's "Edge Cases Observed" subsection before Recommendations — don't force a pick between the two.
 
 **Q3 — Study method & sample size** (e.g., "8 moderated usability sessions, Instacart weekly shoppers")
 
-**Q4 — Source material**
-- Let the researcher paste raw analysis notes, affinity clusters, themes, quotes, or link a Google Doc
-- If Google Doc URL: read via Glean (`mcp__glean__read_document`) or the `google-docs:fetch-google-doc` skill
-- If both read paths fail or aren't available in this session, don't block — ask the researcher to paste the relevant content directly instead
+**Q4 — Source material and the research plan**
+- Best input: the approved `/analysis` output (its coded Sheet and findings Doc, with confidence ratings), when one exists
+- Otherwise let the researcher paste raw analysis notes, affinity clusters, themes, quotes, or link a Google Doc
+- If Google Doc URL: read it with whichever Google Docs or company-search reader is connected (for example a Google Docs connector or Glean), after the source-authorization check above
+- If no reader works in this session, don't block — ask the researcher to paste the relevant content directly instead
+- Ask once whether a research plan exists; many reports have none, and the skill works standalone. When one exists, its research questions, hypotheses and decision terms (for example go / narrow / no-go) are what the report must answer, in the plan's exact words (*What We Set Out to Answer*, rule 27)
 
 **Batch 2 — Content (after Batch 1):**
 
@@ -161,17 +178,17 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Q7 — Draft recommendations** (if the researcher has any) — these will be prioritized and owned in Step 4
 
-**Q8, Open questions / follow-ups** (what the study did not answer)
+**Q8 — Open questions / follow-ups** (what the study did not answer)
 
-**Batch 3, Deck details (optional, one batch):** these fill the cover, context and closing slides. Anything left blank is removed from the deck, never invented.
+**Batch 3 — Deck details (optional, one batch):** these fill the cover, context and closing slides. Anything left blank is removed from the deck, never invented.
 
-**Q9, Pillar** (for the footer breadcrumb, e.g., "Meals")
+**Q9 — Pillar** (for the footer breadcrumb, e.g., "Meals")
 
-**Q10, Context:** business context (what prompted the study) and what we already knew (prior research or data, with sources)
+**Q10 — Context:** business context (what prompted the study) and what we already knew (prior research or data, with sources)
 
-**Q11, Links:** research plan, discussion guide, coded data
+**Q11 — Links:** research plan, discussion guide, coded data
 
-**Q12, Contact:** the team Slack channel for questions
+**Q12 — Contact:** the team Slack channel for questions
 
 **Don't fabricate what wasn't asked for.** The templates in Step 4 have fields these questions don't explicitly prompt for — a named owner per recommendation, the OKR/PRD name for Business Framing, fielded start/end dates, links for Discussion Guide/Coded Data. If the researcher's answers don't cover one, either ask a brief follow-up or mark it explicitly as unresolved (e.g., "[Owner not provided — flag for researcher]") rather than inventing a plausible-sounding value.
 
@@ -201,66 +218,16 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 ### Step 2: Section 1 — Setup & Framing: Propose Report Structure
 
-Based on the audience from Q2, propose the structure and confirm it before drafting any content. Branch by audience:
+Based on the audience from Q2, propose the structure and confirm it before drafting any content. Load [`references/output-templates.md`](references/output-templates.md) and use the section list for the chosen variant:
 
-#### Executive variant (1-2 pages)
-```
-1. Header + RACI
-2. BLUF (3 sentences)
-3. Top 3-5 findings with priority emojis (no methodology here)
-4. The single ask (decision needed)
-5. Methodology (one paragraph, at the bottom)
-```
+| Variant | Ceiling (doc / deck) | Leads with |
+|---|---|---|
+| **Executive** | 1-2 pages / 5-6 slides | BLUF, top 3-5 findings, the single ask; method at the bottom |
+| **Product / PM** (default) | 8-15 pages / ~13-16 slides | Executive summary, method, findings, insights, owned recommendations |
+| **Engineering** | 6-10 pages / ~9-12 slides | BLUF, failure modes, behavior findings, edge cases |
+| **Research team** | 15-25 pages / ~14-17 slides | Full methodology, all findings, learnings for the next study |
 
-**Format-conversion note (AIxUXR Playbook — Presentation ↔ Reference Guide):**
-
-Executive and Product-PM readouts often start life as slide decks or end up needing to be converted into one. Use this guidance when the audience shifts:
-
-| Scenario | Convert to | Why |
-|----------|-----------|-----|
-| Default: any readout | **Instacart slide deck** (this skill's default, Step 8) | Stakeholders scan visuals, not paragraphs. Executive summary first, one finding per slide, recommendations as a table. |
-| Researcher has the deck, audience now wants a durable doc | **Reference Guide format** (a Google Doc, on request) | A reference guide becomes a source of truth for future PMs, ENG, and onboarding new researchers. Distill, don't recap slide-by-slide. |
-| Mixed audience (live exec review + durable doc for PM team) | **Generate both** | Keep the full evidence trail (every quote, denominator, limitation) in the deck's appendix and speaker notes so nothing is lost; the doc distills from the same approved content. |
-
-When converting slide content → reference doc, apply the Playbook rules: (1) distill, don't summarize slide-by-slide; (2) extract frameworks prominently; (3) clarify Finding vs. Insight; (4) standardize messy workshop examples into clean "Example A / B" format; (5) authoritative tone, no conversational filler.
-
-#### Product / PM variant (8-15 pages) — Default
-```
-1. Header + RACI
-2. Executive Summary (BLUF + 3-5 key findings with priority)
-3. Methodology (compact: who/what/when/how/sample/limitations)
-4. Findings (ordered by priority or narrative arc; each with evidence)
-5. Insights (the "so what" — interpretation)
-6. Recommendations (prioritized 2-col table with owner and effort/impact)
-7. Next Steps / Open Questions
-8. Appendix (participant demographics, discussion guide, additional quotes)
-```
-
-#### Engineering variant (6-10 pages)
-```
-1. Header + RACI
-2. BLUF
-3. Methodology (compact)
-4. Failure modes summary (priority matrix)
-5. Behavior findings (task-level, with device/OS/error-state detail)
-6. Edge cases observed (numbered; single sightings are leads for QA, not patterns)
-7. Insights (short; recommendations cite them)
-8. Recommendations (bug-like: repro steps, priority, owner)
-9. Appendix (full error catalog, session recordings index)
-```
-
-#### Research team variant (15-25 pages)
-```
-1. Header + RACI
-2. Executive Summary
-3. Methodology (full — design rationale, what worked/didn't)
-4. Findings (all, with full evidence trail)
-5. Insights
-6. Recommendations
-7. Methodological learnings for next study
-8. Open Questions
-9. Appendix (discussion guide, coded data, affinity diagrams, analyst notes)
-```
+**Length is a ceiling, not a target** (rule 25): never pad to reach a page or slide count. A deck may run past its range only when a slide is split to keep its evidence on screen (`references/instacart-slides-deck.md`). When a research plan exists, every variant except Executive adds *What We Set Out to Answer* right after the executive summary; the Executive variant folds the plan's decision readout into the Bottom Line. The same file holds the format-conversion note (deck to Reference Guide doc) for mixed audiences.
 
 Present the structure in a short table. Ask: "Does this structure look right? Anything to add, remove, or reorder?"
 
@@ -291,7 +258,7 @@ Options:
 
 **If the researcher shares a reference doc:**
 
-1. Read it (Glean `mcp__glean__read_document`, `google-docs:fetch-google-doc`, or Read tool for pasted text; if both doc-reader paths fail, ask the researcher to paste the style reference text directly)
+1. Read it with the connected Google Docs or company-search reader, or the Read tool for pasted text; if no reader works, ask the researcher to paste the style reference text directly
 2. Extract style patterns: header hierarchy, table use, bullet style, evidence formatting (inline quotes vs. callouts), tone (formal/conversational), level of detail
 3. Confirm read-back:
    > "Here's the style I picked up:
@@ -302,7 +269,7 @@ Options:
    > Does this match? Anything to adjust?"
 4. Match their structure, findings format and tone; the deck keeps the Instacart look unless the researcher explicitly asks for their reference's visual style instead
 
-**If default Instacart slide template:** draft and approve content in chat with the OUTPUT TEMPLATES below (markdown is the working copy); Step 8 lays the approved content onto the bundled deck per `references/instacart-slides-deck.md`.
+**If default Instacart slide template:** draft and approve content in chat with the OUTPUT TEMPLATES in `references/output-templates.md` (markdown is the working copy); Step 8 lays the approved content onto the bundled deck per `references/instacart-slides-deck.md`.
 
 **If clean outline:** Use simple markdown, H2 headers, bullet findings, inline evidence, numbered recs. No deck is built.
 
@@ -322,7 +289,7 @@ From here on, maintain a **visible approved / pending checklist**: as each item 
 
 ### Step 4: Approve the Report Content, Section by Section
 
-Draft the report content one item at a time, walking the researcher through **draft → approve → lock** for each finding, insight, and recommendation. Use the OUTPUT TEMPLATES, CONTENT GENERATION RULES, and COMMON REPORT FAILURES below as the drafting reference for each item. Default to the Instacart design system unless the researcher chose otherwise in Step 3.5.
+Draft the report content one item at a time, walking the researcher through **draft → approve → lock** for each finding and insight, then for each set in Section 4 (recommendations, business framing, next steps). Use the OUTPUT TEMPLATES (`references/output-templates.md`), the CONTENT GENERATION RULES below, and the common report failures (`references/report-critic.md`) as the drafting reference for each item. Default to the Instacart design system unless the researcher chose otherwise in Step 3.5.
 
 For every item: show the draft first, then let the researcher accept it, pick what to keep, or brainstorm to refine it; re-show the revised draft after brainstorming and obtain approval before advancing. Every pop-up is labeled with its section and step, `multiSelect` follows the interaction contract, and the last option is always **"Brainstorm with me."** Announce each transition in chat after an item is locked, and keep the approved / pending checklist visible.
 
@@ -334,13 +301,16 @@ Draft and approve **one finding at a time**. For each finding:
 
 - Write it past-tense and descriptive (the observed pattern), per the Finding → Insight → Recommendation ladder.
 - Attach its primary evidence: P-coded verbatim quotes (never cleaned up), denominators for small n ("7 of 10," not "70%" when n < 20), and clip/screenshot references. Apply the evidence gate — every finding carries ≥1 verbatim quote or a quantitative observation with denominator.
-- Curate to the strongest hero quotes (Portigal's three-quote rule for strong patterns); the rest go to the Appendix.
+- Curate to the strongest hero quotes (up to three for a strong pattern); the rest go to the Appendix.
+- Headline it as a claim, not a topic (rule 19), and word it at the strength its confidence allows (rule 26).
+- Say whether any participant contradicted it and how (rule 21).
+- Order the findings by decision impact, not by guide or session order (rule 20); propose that order before drafting Finding 1.
 - Pop-up label: **"Section 2 > Step N of M: Finding N — [headline]"** where M is the total number of findings. `multiSelect: true` — the researcher can select which quotes/evidence to keep for that finding. Last option always **"Brainstorm with me"**.
 - After each lock: *"Finding N locked. Moving on to Finding N+1."* (After the last: *"All findings locked. Moving on to Section 3 — Insights."*)
 
 #### Section 3 — Insights *(announce: "Findings are locked. Now for Section 3 — Insights — the 'so what.'")*
 
-Draft and approve the insights, each present-tense and interpretive, each **citing the parent finding numbers** it flows from ("Supported by Findings 1, 3"). Use Nikki Anderson's insight template where it fits. Approve one insight at a time.
+Draft and approve the insights, each present-tense and interpretive, each **citing the parent finding numbers** it flows from ("Supported by Findings 1, 3"). Use Nikki Anderson's insight template where it fits. Approve one insight at a time. In an evaluative study, skip an insight the finding already answers (rule 24) and say so, rather than padding the section.
 
 - Pop-up label: **"Section 3 > Step N of M: Insight N"**. `multiSelect: true` — multiple insights and multiple supporting findings can apply. Last option always **"Brainstorm with me"**.
 - After each lock: *"Insight N locked. Moving on to Insight N+1."* (After the last: *"All insights locked. Moving on to Section 4 — Recommendations & Business Case."*)
@@ -351,7 +321,7 @@ Draft and approve the insights, each present-tense and interpretive, each **citi
 
 Approve in this order:
 
-1. **Recommendations** — each imperative, each with a priority emoji (🔴 P0 / 🟡 P1 / 🟢 P2), a named human owner, an effort/impact estimate, and a citation to its parent insight. Keep rec-count ≤ insight-count (speculation check). For the **Engineering variant**, use the bug-like repro format (repro steps, priority, owner) instead. Pop-up label: **"Section 4 > Step 1 of 3: Recommendations"**. `multiSelect: true` — several recommendations apply. Last option always **"Brainstorm with me"**. After lock: *"Recommendations locked. Moving on to the business case."*
+1. **Recommendations** — each imperative, each with a priority emoji (🔴 P0 / 🟡 P1 / 🟢 P2), a named human owner, an effort/impact estimate, and a citation to its parent insight (or its finding, in an evaluative study). Keep rec-count ≤ insight-count (speculation check). "Don't act" or "monitor" is a valid recommendation when the evidence supports it (rule 22), and usability severity stays separate from priority (rule 23). For the **Engineering variant**, use the bug-like repro format (repro steps, priority, owner) instead. Pop-up label: **"Section 4 > Step 1 of 3: Recommendations"**. `multiSelect: true` — several recommendations apply. Last option always **"Brainstorm with me"**. After lock: *"Recommendations locked. Moving on to the business case."*
 2. **Business Framing** — for each P0/P1 rec, the one-line unlock / cost-of-delay / OKR-alignment framing per the Business Framing rules below (never fabricate a dollar figure or invent an OKR). Pop-up label: **"Section 4 > Step 2 of 3: Business Framing"**. `multiSelect: true`. Last option always **"Brainstorm with me"**. After lock: *"Business framing locked. Moving on to Next Steps & Open Questions."*
 3. **Next Steps & Open Questions** — decisions needed, open questions the study did not answer, and proposed follow-ons. Pop-up label: **"Section 4 > Step 3 of 3: Next Steps & Open Questions"**. `multiSelect: true`. Last option always **"Brainstorm with me"**.
 
@@ -371,216 +341,7 @@ After Section 4 is locked, tell the researcher exactly what happens next so they
 
 ## OUTPUT TEMPLATES
 
-### Product / PM variant (default)
-
-```
-*UX Research | Research Report | [Quarter Year]*
-
-# [Study Title — Answer-Led, Not Method-Led]
-
-Last updated: [Month Year]
-
-- **Responsible:** [Researcher name] (UX Researcher)
-- **Consulted:** [Name] (Role), [Name] (Role)
-- **Informed:** [Name] (Role), [Name] (Role)
-
-| Parameter | Detail |
-|-----------|--------|
-| **Study Type** | [Usability / Interview / Concept Test / Diary / etc.] |
-| **Method** | [Moderated Remote / Unmoderated / In-Person] |
-| **Sample** | [N participants, profile] |
-| **Fielded** | [Start – End dates] |
-| **Research Goal** | [1-2 sentence goal] |
-
----
-
-## Executive Summary
-
-| Label | Detail |
-|-------|--------|
-| **Bottom Line** | **[3 sentences max. Sentence 1: what we learned. Sentence 2: what it means for the business. Sentence 3: the single most important ask.]** |
-| **Top Findings** | 🔴 **P0 — [Finding 1 in one line]**<br><br>🔴 **P0 — [Finding 2 in one line]**<br><br>🟡 **P1 — [Finding 3 in one line]**<br><br>🟡 **P1 — [Finding 4 in one line]**<br><br>🟢 **P2 — [Finding 5 in one line]** |
-| **Decision Needed** | [Single clear ask — "Approve X" / "Fund Y" / "Accept Z risk"] |
-
-## Methodology
-
-| Label | Detail |
-|-------|--------|
-| **Objective** | [1-2 sentence research objective tied to PRD or OKR] |
-| **Method** | [e.g., 8 moderated remote usability sessions, 60 min each, think-aloud protocol] |
-| **Participants** | [Profile + count. e.g., "8 Instacart weekly shoppers, mix of iOS/Android, ages 25-55, 3 Express members"] |
-| **Tasks / Topics** | 1. [Task or topic]<br><br>2. [Task or topic]<br><br>3. [Task or topic] |
-| **Analysis** | [e.g., Thematic analysis in Dovetail, 3-round affinity clustering, severity rating by researcher + 1 peer reviewer] |
-| **Limitations** | [e.g., "n=8 qualitative — patterns indicative, not statistically generalizable. No new-user segment."] |
-
-## Findings
-
-[For each finding, generate a 2-col table subsection. Order by priority (P0 → P2) unless a narrative arc serves better. Every finding needs ≥1 piece of primary evidence (quote, clip, or screenshot reference).]
-
-### Finding 1 — 🔴 P0 [Finding headline in plain English, past tense]
-
-| Label | Detail |
-|-------|--------|
-| **What we saw** | [The observed pattern — past tense, specific numbers with denominator: "7 of 10 participants…"] |
-| **Evidence** | > "[Verbatim quote — do NOT clean up grammar]"<br>— P04, 34F, weekly shopper<br><br>> "[Second quote from a different participant]"<br>— P07, 28M, occasional shopper<br><br>[Optional: link to video clip or screenshot reference] |
-| **Who said this** | [N of N total participants — e.g., "7 of 10" — or by segment if relevant] |
-
-### Finding 2 — 🔴 P0 [headline]
-[Repeat 2-col table structure]
-
-### Finding 3 — 🟡 P1 [headline]
-[Repeat]
-
-[...continue for all findings]
-
-## Insights
-
-[Interpretation of findings in context. Each insight explains "so what?" Present tense. Use Nikki Anderson's template where relevant.]
-
-| # | Insight |
-|---|---------|
-| **1** | **[Insight headline — interpretive, present tense]**<br><br>[2-4 sentence explanation that ties the findings together with business context, prior research, or user need. Cite the findings that support it: "Supported by Findings 1, 3."]<br><br>*User voice:* "I am a [persona] trying to [goal] but [barrier] because [root cause], which makes me feel [emotion]." |
-| **2** | **[Insight 2 headline]**<br><br>[explanation]<br><br>*User voice:* "[...]" |
-| **3** | **[Insight 3 headline]**<br><br>[explanation] |
-
-## Recommendations
-
-[Every recommendation is a row. Every row has an owner. Every row cites the insight it flows from. Keep the count ≤ the number of insights — if you have more recs than insights, you are speculating.]
-
-| Priority | Recommendation | Owner | From Insight | Effort | Impact |
-|----------|---------------|-------|--------------|--------|--------|
-| 🔴 **P0** | [Imperative verb — "Move," "Add," "Remove," "Rewrite"]. [Brief spec of what changes] | [Named human] ([Team]) | #1 | S | H |
-| 🔴 **P0** | [Rec 2] | [Named human] ([Team]) | #1 | M | H |
-| 🟡 **P1** | [Rec 3] | [Named human] ([Team]) | #2 | M | M |
-| 🟢 **P2** | [Rec 4] | [Named human] ([Team]) | #3 | L | M |
-
-**Priority key:** 🔴 P0 ship this quarter · 🟡 P1 next quarter · 🟢 P2 backlog
-**Effort:** S = <1 sprint · M = 1-2 sprints · L = >2 sprints
-**Impact:** H / M / L on the metric tied to the study's research goal
-
-### Business Framing (AIxUXR Playbook — Biz Justification)
-
-For each P0 or P1 recommendation, generate a one-line business-impact framing. Pull from the stakeholder's revenue, retention, CX, or ops-efficiency language — not research jargon. This converts the rec from a "nice-to-have" into a "mandatory, risk-mitigating investment" (Loosbrock, 2025).
-
-**Which format to use:** the 2-column Label/Detail block below is for a single P0 rec you're spotlighting (or as a fallback when you only have one). The moment there are 2+ P0/P1 recs — the normal case for a Product/PM report — use the 4-column "Example table pattern" instead, one row per rec, so business framing doesn't get lost after the first recommendation.
-
-| Label | Detail |
-|-------|--------|
-| **What unlocks** | [If we ship this, we unlock: quantified impact — e.g., "+X% basket completion," "−Y% cart-abandon," "$Z annualized retention impact," "N fewer CS tickets/week"] |
-| **Cost of delay** | [What happens if we don't ship this next quarter — competitor catches up, metric degrades, rework gets more expensive] |
-| **Strategic alignment** | [Which company OKR / team goal this ladders to — cite by name, not just theme] |
-
-**Table pattern for 2+ P0/P1 recs (drop in after the Recommendations table):**
-
-| Recommendation | Business Unlock | Cost of Delay | OKR Alignment |
-|----------------|-----------------|---------------|---------------|
-| 🔴 Move brand badge above title | +2pp private-label repeat purchase (est. $X/yr) | Competitor launched same pattern Q2; window closing | H2 OKR: "Grow private-label penetration by 15%" |
-
-**Rules:**
-- Never fabricate a dollar figure. If you don't have one, say "estimated impact TBD — pairs with DS for sizing."
-- Frame as **investment vs. cost of inaction**, not just "we should do X."
-- Cite the OKR or PRD by name. Vague alignment ("supports retention") is weaker than specific alignment ("supports the Q3 'new-user activation +15%' OKR"). **If there genuinely isn't a standing OKR or PRD yet** (self-initiated or exploratory research is the common case), don't invent one — say so directly: "No standing OKR currently covers this — this report's ask is to open that conversation for planning," mirroring the dollar-figure fallback above.
-
-## Next Steps & Open Questions
-
-| Label | Detail |
-|-------|--------|
-| **Decisions Needed** | - [Decision 1 — who needs to decide, by when]<br><br>- [Decision 2] |
-| **Open Questions** | - [Question the study did NOT answer — candidate for follow-on research]<br><br>- [Question 2] |
-| **Proposed Follow-Ons** | - [Suggested next study — e.g., "Quant validation with n=500 survey"]<br><br>- [Follow-on 2] |
-
-## Appendix
-
-| Label | Detail |
-|-------|--------|
-| **Participant Demographics** | [Table: P01, P02, … with age, segment, device, tenure] |
-| **Discussion Guide** | [Link to Google Doc] |
-| **Coded Data** | [Link to Dovetail / Miro / Sheet] |
-| **Additional Quotes** | [3-8 quotes that didn't fit above, grouped by finding] |
-```
-
-### Executive variant (1-2 pages — aggressive cuts)
-
-```
-*UX Research | Exec Brief | [Quarter Year]*
-
-# [Answer-led title]
-
-Last updated: [Month Year]
-
-- **Responsible:** [Researcher]
-- **Informed:** [Exec name(s)]
-
-## Bottom Line
-
-**[3 sentences. What we learned. What it means for the business (metric impact). What to do.]**
-
-## What We Found
-
-| Priority | Finding | Business Impact |
-|----------|---------|-----------------|
-| 🔴 P0 | [Finding 1] | [Est. $ / metric impact] |
-| 🔴 P0 | [Finding 2] | [Impact] |
-| 🟡 P1 | [Finding 3] | [Impact] |
-
-## The Ask
-
-**[Single clear decision needed. Bold. One line.]**
-
-*Decision owner: [Name, Role] · Why now: [one-line business unlock or cost of delay — this is the Exec variant's Business Framing, condensed to one line instead of a table]*
-
-## Evidence (one hero each)
-
-> "[The single strongest verbatim quote]"
-> — P04, weekly shopper
-
-[One hero metric or chart reference]
-
-## Methodology (compact)
-
-[One paragraph: method, sample, fielded dates, limitations. That's it.]
-```
-
-### Engineering variant (diagnostic, behavior-first)
-
-```
-*UX Research | Eng Report | [Quarter Year]*
-
-# [Failure mode or behavior-led title]
-
-[RACI block — Responsible + Consulted + Informed, same 3-row shape as the Product/PM variant above, not the 2-row Exec version]
-
-## Bottom Line
-
-**[BLUF focused on failure rate, affected cohorts, and the technical surface area.]**
-
-## Failure Modes Summary
-
-| Priority | Failure | Repro Rate | Surface | Owner |
-|----------|---------|-----------|---------|-------|
-| 🔴 P0 | [Specific failure — e.g., "Cart fails to sync on slow network"] | 6 of 10 | PDP → Cart | [Team] |
-| 🔴 P0 | [Failure 2] | [rate] | [surface] | [team] |
-| 🟡 P1 | [Failure 3] | [rate] | [surface] | [team] |
-
-## Methodology (compact)
-[1 paragraph]
-
-## Behavior Findings
-
-[Per-task sections with device/OS/error-state detail. Screenshots of failure states.]
-
-## Edge Cases Observed
-[Bullet list]
-
-## Recommendations (bug-like)
-
-| # | Priority | Recommendation | Repro Steps | Owner | From Insight | Effort | Impact |
-|---|----------|---------------|-------------|-------|--------------|--------|--------|
-| 1 | 🔴 P0 | [Find and fix X; name what to confirm first if the root cause is unknown] | 1. …<br>2. …<br>3. … | [owner] | #N | S | H |
-
-## Appendix
-[Full error catalog, session recording index, device matrix]
-```
+The report templates for every variant (Product / PM, Executive, Engineering) are in [`references/output-templates.md`](references/output-templates.md). Load it before drafting in Step 4 and use the template for the chosen variant. Example rows there are marked to be replaced, never copied.
 
 ---
 
@@ -588,10 +349,10 @@ Last updated: [Month Year]
 
 1. **BLUF discipline** — The first 3 sentences answer: what / so what / now what. No methodology in the BLUF.
 2. **Finding → Insight → Recommendation separation** — Never merge rungs. If the researcher's raw input mixes them, split them before writing.
-3. **Evidence gate** — Every finding needs ≥1 verbatim quote OR a specific quantitative observation with denominator. Three-quote rule for strong patterns (Portigal).
+3. **Evidence gate** — Every finding needs ≥1 verbatim quote OR a specific quantitative observation with denominator. Strong patterns get up to three hero quotes from different participants.
 4. **Participant coding** — Use P01, P02. Never names. Add one demographic tag ("P04, 34F, weekly shopper").
-5. **Never clean up quotes** — Preserve "um," hedges, grammar. Cleaned quotes read as fabricated (Portigal).
-6. **Numbers with denominator for small n** — "7 of 10," not "70%" when n < 20. NNG rule.
+5. **Never clean up quotes** — Preserve "um," hedges, grammar. Cleaned quotes read as fabricated.
+6. **Numbers with denominator for small n** — "7 of 10," not "70%", when n < 20. The n < 20 cut-off is a common working threshold, not a published standard.
 7. **Tense discipline** — Findings: past. Insights: present. Recommendations: imperative.
 8. **Priority emojis lead** — 🔴 P0 / 🟡 P1 / 🟢 P2. Consistent across all tables and the exec summary.
 9. **Owned recommendations** — Every rec has a named human owner. "Someone should…" is not a recommendation; it's an open question. Move it.
@@ -600,33 +361,25 @@ Last updated: [Month Year]
 12. **Cut methodology from exec variant** — One paragraph at the bottom. Execs do not need to know about the think-aloud protocol.
 13. **Imperative recommendations** — "Move the badge," not "consider moving the badge."
 14. **Curate evidence** — Strongest 3 quotes per finding in body. Rest to appendix.
-15. **Traceability**, Every rec cites an insight #. Every insight cites finding #s. Every finding cites evidence. NNG: the chain must be visible.
-16. **Keep hedges and denominators everywhere**, In titles, captions, pills and speaker notes too, not only in the body. Shortening for a slide never drops "7 of 8", "said" or "in our test".
-17. **People vs events, measured vs claimed**, See the Report Critic rows of the same name. Write only what the data counted and measured.
-18. **Partners, not gates**, Frame ML, DS and other teams as partners ("pairs with ML on sizing"), never as blockers ("needs ML input first").
-
----
-
-## COMMON REPORT FAILURES (Sharon + NNG catalog)
-
-| Failure | Symptom | Fix |
-|---------|---------|-----|
-| Methodology-led intro | Page 1 describes sample, not findings | Lead with BLUF. Move method to §3 (or bottom for exec). |
-| Finding mislabeled as insight | "Users want X" with no interpretation | Interpret in context or demote to finding. |
-| Unowned recommendation | "We should consider…" | Assign named owner or move to Open Questions. |
-| Evidence-less claim | Finding with no quote/clip | Add evidence or soften language ("some participants"). |
-| Audience mismatch | Exec reading a 15-page doc | Re-scope to variant. Exec gets 1-2 pages. |
-| Over-hedging | Every finding caveated individually | Caveat once in Methodology. |
-| Clip overload | 12 quotes per finding | Curate to 3 hero quotes. Rest in appendix. |
-| No open questions | Report reads as final word | Every study has follow-ons. List them. |
-| Rec-to-insight inflation | 12 recs from 6 insights | Cut to ≤1:1 ratio. |
-| Sanitized quotes | Every quote perfect grammar | Restore verbatim. Authenticity matters. |
+15. **Traceability** — Every rec cites an insight #. Every insight cites finding #s. Every finding cites evidence. NNG: the chain must be visible.
+16. **Keep hedges and denominators everywhere** — In titles, captions, pills and speaker notes too, not only in the body. Shortening for a slide never drops "7 of 8", "said" or "in our test".
+17. **People vs events, measured vs claimed, causal words** — See the Report Critic rows of the same name. Write only what the data counted and measured. Treat evaluative and causal words ("significant", "most", "only", "improves", "drives", "fails", "because", "leads to") as claims that need evidence: don't join two co-occurring observations with "because" unless the data establishes the link, and "significant" means statistically significant or is cut.
+18. **Partners, not gates** — Frame ML, DS and other teams as partners ("pairs with ML on sizing"), never as blockers ("needs ML input first").
+19. **Headings are claims** — Every finding and insight heading is a statement a reader could agree or disagree with ("Riders missed the pickup code"), not a topic label ("Pickup"). If anyone could have written it before the study, it's a truism: sharpen it to the specific moment and cause, or cut it.
+20. **Order by decision impact** — Order findings by how much each should change the reader's next action, not by the order of the guide or the sessions. Synthesize across participants; never structure the body by session.
+21. **Surface dissent** — For each finding, say whether any participant contradicted it and how ("2 of 8 found it right away, both Express members"). Contradictions often reveal a segment; they belong in the body, not the appendix.
+22. **"Don't act" is a valid recommendation** — When a pattern affects too few people, reflects a segment misfit, or would displace a higher priority, recommend not acting (or monitoring) and say why.
+23. **Severity isn't priority** — Usability severity (when the analysis rated it) says how bad a problem is; P0/P1/P2 is the business call on when to fix it, weighing reach, cost and strategy. Show both when both exist.
+24. **Evaluative studies may stop at findings** — When a finding already answers an evaluative question, don't manufacture an insight. Every recommendation still traces to a finding or an insight.
+25. **A length limit is a ceiling, not a target** — Don't pad to a page or slide count or add empty boilerplate sections. Splitting a slide to keep its evidence is not padding.
+26. **Confidence sets the wording** — Carry each claim's confidence from the analysis when it has one (`/analysis` rates High / Medium / Low). High: state it directly. Medium: attribute or bound it ("among the 5 weekly shoppers…"). Low: only as a limitation or an open question. Unverified: leave it out, and name the missing evidence if the gap matters.
+27. **Answer the plan in its own words** — When a research plan exists, answer each of its research questions, give each hypothesis a verdict, and use its decision terms (go / narrow / no-go, or the study's own) unchanged. No synonyms.
 
 ---
 
 ## Step 5: Assemble the Approved Content
 
-Assemble every approved item — the locked BLUF, findings with their evidence, insights, recommendations, business framing, and next steps / open questions — into the full report draft, using the OUTPUT TEMPLATES for the chosen audience variant and the approved style. This is the intermediate draft: it feeds the two quality checks (Steps 6 and 7) and is only finalized in Step 8.
+Assemble every approved item — the locked BLUF, findings with their evidence, insights, recommendations, business framing, and next steps / open questions — into the full report draft, using the OUTPUT TEMPLATES (`references/output-templates.md`) for the chosen audience variant and the approved style. This is the intermediate draft: it feeds the two quality checks (Steps 6 and 7) and is only finalized in Step 8.
 
 - Preserve the approved meaning of every item; do not silently re-word locked content.
 - Verify nothing dropped: every approved finding, insight, and recommendation is present, and every source link and quote is carried through intact.
@@ -634,44 +387,9 @@ Assemble every approved item — the locked BLUF, findings with their evidence, 
 
 ## Step 6: Report Critic Self-Critique (the critique half of the quality gate)
 
-This is the critique pass announced at the end of Section 4. Run the assembled draft (Step 5) through the Report Critic framework from the AIxUXR Playbook (Loosbrock & Venkatraman, 2025) — before the two-reviewer check and before the final deliverable is produced. This is a structured self-review, the AI's equivalent of a peer review pass. Do this *silently* and surface only the items that fail or need researcher attention.
+This is the critique pass announced at the end of Section 4. Run the assembled draft (Step 5) through the Report Critic framework from the AIxUXR Playbook (Instacart Research, 2025, internal) — before the two-reviewer check and before the final deliverable is produced. This is a structured self-review, the AI's equivalent of a peer review pass. Do this *silently* and surface only the items that fail or need researcher attention.
 
-Adopt three personas in sequence (Staff/Sr Sparring Partner → Product Manager → Senior Leadership) and check the report against each dimension.
-
-### Report Critic — Checklist
-
-| Dimension | Pass criteria |
-|-----------|---------------|
-| **BLUF presence** | First 3 sentences answer what / so what / now what. No methodology leads. A reader who stops after paragraph 1 can still decide. |
-| **Finding → Insight → Recommendation ladder** | Each rung is distinct. No finding labeled as an insight. No recommendation without a traceable insight parent — in the Exec variant, which has no standalone Insights section, the insight can be folded into the Bottom Line or Finding language instead, but the "so what" still has to be present somewhere, not skipped. Tense discipline intact (past / present / imperative). |
-| **Evidence depth** | Every finding carries ≥1 verbatim quote OR a quantitative observation with denominator. Strong patterns have 3 quotes (Portigal's rule). No sanitized grammar. |
-| **Participant attribution** | P-coding (P01, P02…) used throughout. One demographic tag per quote. No names. No PII. |
-| **Actionability of recommendations** | Every rec has a named human owner, priority emoji, effort estimate, impact estimate, and cites its parent insight. "We should consider…" does not appear. |
-| **Audience-fit** | The variant matches the primary audience from Q2. Exec variant ≤ 2 pages. Engineering variant leads with failure modes, not user quotes. Research-team variant carries full methodology. |
-| **Business framing (for Exec & Product-PM)** | P0/P1 recs have business framing — what it unlocks, cost of delay, OKR alignment. For Exec, this is the one-line "Why now" under The Ask; for Product-PM, it's the full Business Framing block/table. No fabricated dollar figures, and no invented OKR name when none exists yet. |
-| **Researcher authorship** | The named "Responsible" researcher has actually reviewed this, or — if someone else supplied the input on their behalf — the delivery message says so and flags it for that researcher's sign-off before it ships as final. |
-| **Visual hierarchy** | One idea per slide; the executive summary slide alone carries the argument. Priority pills (P0/P1/P2) lead findings and recommendation rows. No dense paragraphs (>3 lines → split the slide, or convert to a table or cards). In the markdown working copy, 2-column tables and emoji priorities as before. |
-| **Executive scannability** | A skimmer reading only headers, bolded phrases, and the first cell of each table gets the argument. Bolded keywords guide the scan. |
-| **Rec-to-insight ratio** | Recommendations ≤ insights. If recs outnumber insights, cut — that is speculation. |
-| **Hedging discipline** | Sample limitations caveated once in Methodology, not re-apologized for in every finding. |
-| **Data-centric grounding** | Every claim traces to provided data. No external facts, no invented quotes, no unsupported metric claims. If the researcher didn't give a number, the report doesn't manufacture one. |
-| **Transparency (H.E.A.R.T. "T")** | AI assist is attributable. The researcher is the accountable human author. The report does not pretend to be anything other than a researcher-validated deliverable. |
-| **Confidence calibration** | Where data is thin or ambiguous, the report says so. "Indicative, not statistically generalizable" beats false precision. |
-| **Measured vs claimed** | No outcome, cause, speed, trust or rate is stated that the study didn't measure ("slower than a list" needs a timing task; "lost trust" needs a trust measure). A number sitting nearby doesn't make a claim supported. |
-| **People vs events** | Counts of people are never written as counts of events: "9 of 12 people missed at least one request" ≠ "most requests were missed". |
-| **Self-report vs observed** | Recalled or stated behavior keeps its hedge ("said", "recalled", "would"); only observed behavior is written as fact. Stated intent ("would abandon") is not an abandonment rate. |
-| **Fix fits the evidence** | A recommendation doesn't prescribe a specific fix or root cause the study couldn't confirm; it names what to find out first. |
-| **Open questions surfaced** | Every study has follow-ons. If the Open Questions section is empty, the report is over-claiming. |
-
-### Critic personas to apply
-
-Borrowed from the AIxUXR Playbook's Prompts 1b, 2, and 3 (Loosbrock, 2025). Run each pass silently:
-
-| Persona | What they check | What they'd ask |
-|---------|----------------|------------------|
-| **Staff/Senior Sparring Partner** | Strategic integrity, method→goal alignment, decision framework | "What pre-defined decision thresholds does this report enable?" |
-| **Product Manager (skeptical)** | Actionability, connection to roadmap, KPI relevance | "What in this report will change what my team ships next sprint?" |
-| **Senior Leadership / Director** | Strategic alignment, resource justification, opportunity cost | "Which OKR does this ladder to? What's the cost of *not* acting?" |
+Load [`references/report-critic.md`](references/report-critic.md). Adopt its three personas in sequence (Staff/Sr Sparring Partner → Product Manager → Senior Leadership) and check the report against every row of its checklist, including the claim-scope rows (measured vs claimed, people vs events, self-report vs observed, fix fits the evidence) and the decision test.
 
 Fold clear fixes into the assembled draft; present genuine judgment calls to the researcher (Accept / Consider / Reject) and, if any checklist item fails or any persona question can't be answered from the report as written, flag it. For a single failure: *"Before you ship this, note: [failing item]. Want me to strengthen it?"* When 2+ items fail at once (routine when working from thin or incomplete inputs), don't compress them into one line — list each as its own bullet so the researcher sees the real scope of what's unresolved: *"Before you ship this, a few things to know: (1) [failing item], (2) [failing item], (3) [failing item]. Want me to strengthen these?"*
 
@@ -684,11 +402,22 @@ Do not append this internal critique to the stakeholder report. Once fixes are f
 Run the two-reviewer check on the fixed report content — before the final deliverable is produced. This is automatic; do not ask permission. The researcher was already told this is coming (the end-of-Section-4 announcement).
 
 - Say in chat: *"Running the two-reviewer check now — two researchers read the report in parallel: an Evidence checker against the data, and a Stakeholder reader reading it as [audience]."*
-- Check the live skill list, then invoke `/two-reviewer-agent-check` when it is installed. Pass it the fixed report, the source data, and the audience; called from here, it doesn't ask the researcher anything.
-- If `two-reviewer-agent-check` is not installed, disclose that the parallel review cannot run in this environment and proceed on the critique-only pass.
+- Check the live skill list, then invoke `/two-reviewer-agent-check` when it is installed. Pass it the fixed report, the evidence excerpts it cites, and the audience; called from here, it doesn't ask the researcher anything.
+- Send the reviewers only the minimum, de-identified material: the fixed report, the evidence excerpts it cites, and the audience. Never full source files or identifiable participant data, unless the Step 1 source authorization covers it.
+- If the independent check cannot run, stop at a **review copy**. Label it “Independent review pending — not final”; do not upload or hand it off as stakeholder-ready. A private demo copy still needs an explicit request and an authorized destination. A review copy is the polished Markdown with "Independent review pending — not final" as its first line (or, if the researcher asks for a deck anyway, that line in the cover pill and every slide footer), returned with that status.
 - Fold any confirmed fixes into the assembled draft before producing the deliverable.
 
-The expected sequence is **approved content → assemble → critique → two-reviewer check → fixes → produce the deliverable → share**. Never describe the report as stakeholder-final before both checks have run.
+For each reviewer, keep a private, local JSON receipt tied to the **same final Markdown bytes**. Use the actual review-tool identity or distinct reviewer job ID (not two labels for a single reviewer), the file’s SHA-256, and the timestamp from that review. Bind the approved source set to the review request. Each reviewer records `role` (`evidence` or `stakeholder`), `reviewer`, `reviewed_at` (ISO time with offset), `draft_sha256`, `checked` (specific observation), `verdict` (`ready` or `fix_first`), `open_must_fixes` and `unverified_claims` (lists). Write each receipt from that reviewer's own returned result, in a private scratch folder outside the skills repo and the researcher's project folders, and save the final Markdown there as `report.md`. `--author` is the drafting session's own label, which must differ from both reviewer IDs. Do not synthesize a pass, treat an evidence gap as verified, or put private receipts in the report.
+
+Immediately before final delivery, run from this skill’s directory:
+
+```bash
+python3 scripts/review_gate.py report.md --author "$DRAFT_AUTHOR_ID" --review evidence.json --review stakeholder.json
+```
+
+Missing reviewers, an unverified factual claim or a stale receipt blocks final delivery. Reopen both reviews on the final revision after edits, or keep a clearly labeled private review copy. A passing receipt is neither human signoff nor permission to share.
+
+The expected sequence is **approved content → assemble → critique → two independent reviews → fixes and revision recheck → produce the requested deliverable**. Never describe the report as stakeholder-final before both checks have run.
 
 ---
 
@@ -709,44 +438,45 @@ This is the last step. The deck is produced only after the critique (Step 6) and
 
 ### 8.2 Verify
 
-Run the four checks in the reference (build step 9): placeholder check (nothing left but `[FLAG: …]`), **source-to-slide fidelity** (every number, quote and claim maps to approved content; no dropped hedge or denominator; nothing unmeasured), coverage (every approved item present; the Decision box points at a real rec number), and fit (headless preview per the Slides type's `viewer.md`; split rather than shrink). Fix in one pass.
+Run the four checks in the reference (build step 9): placeholder check (nothing left but `[FLAG: …]`), **source-to-slide fidelity** (every number, quote and claim maps to approved content; no dropped hedge or denominator; nothing unmeasured), coverage (every approved item present; the Decision box points at a real rec number), and fit (headless preview per the Slides type's `viewer.md`; split rather than shrink). Fix in one pass. If the headless preview can't run here, say so in the hand-over as a verification limitation; never report the fit check as passed.
 
 ### 8.3 Fallbacks
 
-- **No Claude Slides tools:** confirm a Drive folder, copy the brand team's 2026 Instacart Deck Template in Google Slides there, and fill it with the connected Google Slides tools using the same slide map. Never write to a hardcoded folder.
+- **No Claude Slides tools:** confirm a Drive folder, copy the brand team's 2026 Instacart Deck Template in Google Slides there, and fill it with the connected Google Slides tools using the same slide map. Never write to a hardcoded folder. The copy starts private; read back its sharing.
 - **Clean-outline style, or no slide tools at all:** hand back the polished markdown as the deliverable and say why there is no deck.
-- **Researcher also wants a Google Doc:** confirm the Drive folder, then build it in the Reference Guide format with native Docs styles.
+- **Researcher also wants a Google Doc:** confirm the Drive folder, then build it in the Reference Guide format with native Docs styles. Create it private and read back its sharing (Portable deliverable contract).
 
 ### 8.4 Return
 
-Return the deck link with status: "content complete, slides checked, links checked," any verification limitation, how to present or download it (PowerPoint or PDF; PowerPoint opens in Google Slides), and, per the authorship check, the note that the named Responsible researcher should review and sign off before this ships as final when someone else supplied the inputs.
+Return the deck link with status: "content complete, slides checked, links checked," the Step 7 review status (both reviews ready and the gate passed, or review copy), any verification limitation, how to present or download it (PowerPoint or PDF; PowerPoint opens in Google Slides), and, per the authorship check, the note that the named Responsible researcher should review and sign off before this ships as final when someone else supplied the inputs.
+
+### 8.5 Close the loop (offer, don't do unasked)
+
+A report that changes nothing has failed, however good it is. After handing it over, offer these follow-ups in one short message:
+
+- **Fill the plan's TL;DR row.** When a research plan exists, offer the BLUF as the text for its findings summary (TL;DR) row, so the plan records what was learned.
+- **Ticket-ready recommendations.** Offer each P0/P1 recommendation as one line ready to paste into a ticket: action, owner, linked finding or insight.
+- **A decision check.** Suggest a check in about three months: can the team name the decision this report informed? Offer a reminder only if the researcher asks.
+- **Open questions into the next study.** Offer `/research-plan` for the top open question.
+
+Don't update plans, trackers or tickets, and don't schedule anything, unless the researcher asks.
 
 ---
 
 ## Tool usage
 
 - **AskUserQuestion** — gather inputs and drive every draft → approve → lock pop-up (Steps 1–4), per the interaction contract. If unavailable in this session, use the inline fallback noted in the interaction contract and at the top of Step 1.
-- **Directory / people-search** — verify current stakeholder identities before carrying any name into the RACI block (Steps 1 and 3.6). The people / Glean MCPs may require auth and may be unavailable in this session; if so, confirm names with the researcher instead.
-- **`mcp__glean__read_document` (Glean)** — read any Google Doc the researcher references (PRD, prior reports, analysis docs)
-- **google-docs:fetch-google-doc** — alternative Google Doc reader, if that skill is installed in this session (not guaranteed everywhere); if neither this nor Glean is available, fall back to asking the researcher to paste the content directly
+- **Directory / people-search** — verify current stakeholder identities before carrying any name into the RACI block (Steps 1 and 3.6). A directory tool may be missing or need sign-in; if so, confirm names with the researcher instead.
+- **A Google Docs or company-search reader** (whichever is connected, for example a Google Docs connector or Glean) — read any Google Doc the researcher references (PRD, research plan, prior reports, analysis docs), after the source-authorization check. If none is connected or signed in, ask the researcher to paste the content.
 - **Read** — read pasted content or local files
-- **`/two-reviewer-agent-check`** — the automatic two-reviewer check (Step 7); check the live skill list and invoke when installed, disclose and continue on critique-only if not.
+- **`/two-reviewer-agent-check`** — the automatic two-reviewer check (Step 7); check the live skill list and invoke when installed, stop at a labeled review copy if unavailable.
+- **Python 3.9+** — runs `scripts/review_gate.py` before final delivery (Step 7).
 - **Claude Slides via the artifacts tools (default deliverable path)**, `guide` (intent `slides`), `create_from_type`, `list_artifacts` (type "Design System"), `copy_file`, `publish_files`; template in `assets/instacart-deck/`, rules in `references/instacart-slides-deck.md` (Step 8.1).
 - **Google Slides / Drive tools (fallback)**, copy and fill the 2026 Instacart Deck Template in a confirmed folder when Claude Slides is unavailable (Step 8.3).
 - The polished markdown is the working copy during approval and the fallback deliverable; keep it polished enough to ship as-is.
 
 ---
 
-## Citations & canonical sources
+## Sources
 
-| Source | Contribution to this skill |
-|--------|----------------------------|
-| **Nielsen Norman Group** (Gibbons, Moran, Budiu) | Finding vs. insight distinction; evidence-chain traceability; small-n reporting (denominator rule) |
-| **Tomer Sharon**, *Validating Product Ideas* | "If it won't have significant future impact, it's a finding"; rec-to-insight ratio discipline |
-| **Steve Portigal**, *Doorbells, Danger, and Dead Batteries* | Verbatim-quote preservation; three-quote rule for strong patterns |
-| **Erika Hall**, *Just Enough Research* | Right-sizing scope; BLUF-first report structure |
-| **Nikki Anderson** | Insight template: "I am [persona] trying to [goal] but [barrier]…" |
-| **dscout People Nerds** | Participant coding and evidence-curation conventions |
-| **AIxUXR Playbook** (Loosbrock & Venkatraman, 2025, Instacart-internal) | H.E.A.R.T. philosophy; Report Critic framework; three-persona critique (Staff/PM/Leadership); Business Justification framing; Presentation ↔ Reference Guide conversion |
-| **AIxUXR System Prompt** (Loosbrock, 2025, Instacart-internal) | Data-centric grounding rule; objectivity/neutrality defaults; prompt-level-override model |
-| **AIxUXR Biz Justification Playbook** (Loosbrock, 2025, Instacart-internal) | "Business Framing" sub-section: unlock / cost of delay / OKR alignment pattern |
+The methodology canon and the internal playbooks behind this skill, with what each contributes, are listed in [`references/methodology.md`](references/methodology.md) (Sources).

@@ -16,7 +16,7 @@ The content rules in `SKILL.md` do not change: BLUF first, Finding → Insight �
 
 | Variant | Slide order | Size |
 |---|---|---|
-| **Product / PM** (default) | `cover`, `exec-summary`, `context`, `method`, `findings-divider`, `finding-1` … `finding-N`, `insights`, `recommendations`, `business-case`, `next-steps`, `appendix`, `closing` | ~13–16 |
+| **Product / PM** (default) | `cover`, `exec-summary`, `questions` (only when a research plan exists), `context`, `method`, `findings-divider`, `finding-1` … `finding-N`, `insights`, `recommendations`, `business-case`, `next-steps`, `appendix`, `closing` | ~13–16 |
 | **Executive** | `cover`, `exec-summary`, `finding-1` (the hero finding), `exec-ask`, `closing`. Optional: one more finding slide | 5–6 |
 | **Engineering** | `cover`, `exec-summary`, `method`, `failure-summary`, `finding-1` … `finding-N` (pills read “FAILURE MODE N”), `edge-cases`, `insights`, `recommendations` (with a Repro steps column; split into two slides if it overflows), `next-steps`, `appendix`, `closing` | ~9–12 |
 | **Research team** | Product / PM order, plus a `method-learnings` slide (copy `context`, three cards: what worked, what didn’t, what to change) before `next-steps` | ~14–17 |
@@ -31,6 +31,7 @@ Slide counts are guides: splitting a slide to fit (see build step 5) can push a 
 |---|---|---|
 | `cover` | Answer-led title, research goal, Consulted / Informed line, Responsible researcher, month, research plan link, Proprietary & Confidential pill | Header + RACI |
 | `exec-summary` | BLUF sentence 1 as the title; sentences 2–3 as the lead; **up to 3 top findings, each with its count** (4 only if all are one line); Decision box pointing at a rec row (“Approve Rec 1”); sample line (n, who, observed vs self-reported, dates) | Executive Summary + Methodology |
+| `questions` | What We Set Out to Answer: copy `context` and use up to 3 cards, one per research question (the question verbatim, its status, the one-line answer, the findings it cites); hypothesis verdicts and the decision readout go in the lead line. Leave it out when there is no plan | What We Set Out to Answer |
 | `context` | Business context · Research objectives · What we already knew. Delete any card with no input; drop the slide if two are empty | Step 1, Batch 3 |
 | `method` | Method, participants, tasks, analysis, limitations | Methodology |
 | `finding-N` | Priority pill, past-tense headline, big `n of N` stat with the source’s hedge, optional meta line (segment / surface / device), **2 verbatim P-coded quotes** (a third goes to the appendix) | Each approved finding |
@@ -72,16 +73,16 @@ Engineering extras: `failure-summary` replaces the divider (Priority · Failure 
    - **Placeholder check:** no `[` left in the published slides except `[FLAG: …]`.
    - **Source-to-slide fidelity check:** every number, quote and claim on a slide maps to a line in the approved content; no denominator or hedge was dropped; no outcome, cause or rate appears that the study didn’t measure; people-vs-events wording matches the source.
    - **Coverage:** every approved finding, insight and recommendation has its slide or row (Executive: findings beyond three may sit in the exec summary’s notes); the Decision box points at a real rec number.
-   - **Fit:** preview the deck as the Slides type’s `viewer.md` describes (a headless Playwright render, no browser approval needed). Fix overflow by splitting slides, not by shrinking text.
+   - **Fit:** preview the deck as the Slides type’s `viewer.md` describes (a headless Playwright render, no browser approval needed). Fix overflow by splitting slides, not by shrinking text. If that render can't run in this environment (its Playwright path may not exist on every machine), say so in the hand-over as a verification limitation instead of reporting the fit check as passed.
 10. **Hand over** the deck link. Tell the researcher they can present it in Claude, download it as PowerPoint or PDF, or open the PowerPoint in Google Slides (File › Import slides) to keep editing alongside the team’s 2026 Instacart Deck Template.
 
 ## Fallbacks
 
 | Situation | What to do |
 |---|---|
-| No Claude Slides / artifacts tools in the session | Make a copy of the brand team’s **2026 Instacart Deck Template** in Google Slides (search Drive for “MAKE A COPY_2026 Instacart Deck Template”) in a folder the researcher confirms, and fill it with the connected Google Slides tools using the same slide order. |
+| No Claude Slides / artifacts tools in the session | Make a copy of the brand team’s **2026 Instacart Deck Template** in Google Slides (search Drive for “MAKE A COPY_2026 Instacart Deck Template”) in a folder the researcher confirms, and fill it with the connected Google Slides tools using the same slide order. The copy starts private: read back its sharing and never share it without the researcher's approval. |
 | No slide tools at all | Hand back the polished markdown (Step 5 draft) and say the deck could not be built in this environment. |
-| Researcher asks for a Google Doc instead | Use the Reference Guide format (SKILL.md format-conversion note) and native Docs styles in DM Sans, Kale headings, Cashew table headers. |
+| Researcher asks for a Google Doc instead | Use the Reference Guide format (format-conversion note in `output-templates.md`) and native Docs styles in DM Sans, Kale headings, Cashew table headers. Create it private and read back its sharing. |
 
 ## Look rules (already in `deck.css`)
 
