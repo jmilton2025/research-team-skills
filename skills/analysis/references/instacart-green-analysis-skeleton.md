@@ -145,7 +145,7 @@ Research  |  [Study name] · Analysis synthesis  |  [Quarter Year]
 
 [Two lines: what was analyzed and the headline cross-participant read.]
 
-[Lens lead, required when lenses.md defines one: task outcome table, what happened over time, needs and tensions (interview), or one line per group's why (cohort studies).]
+[Lens lead, required when lenses.md defines one: task outcome table, what happened over time, needs and tensions (interview), or one line per group's why (cohort studies). Self-guided tests: a tester "skipped" a question, never "not asked".]
 
 Priority at a glance
 

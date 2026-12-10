@@ -536,12 +536,10 @@ def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> Non
     claim_text = _claim_text(packet) + "\n" + _authored_text(packet)
     _validate_pilot_language(claim_text, "pilot_signals", errors)
     if declared_set:
-        # A leading study tag in a test artifact's document title is metadata,
-        # not speech about another participant. Scan the rest of the title and
-        # all narrative as before (including bare IDs and explicit attributions).
-        scan = dict(packet)
-        if packet.get("test_artifact") is True and isinstance(scan.get("title"), str):
-            scan["title"] = re.sub(r"^\[TEST\] P\d{2,} (?=[A-Z] · )", "[TEST] ", scan["title"])
+        # The document title is metadata: a study or project tag such as "P17" is not speech about
+        # another participant. Scan every finding, claim and all other narrative (bare IDs and explicit
+        # attributions included), but not the packet's own title.
+        scan = {key: value for key, value in packet.items() if key != "title"}
         named = {m.group(0) for m in PARTICIPANT_ID.finditer(_claim_text(packet) + "\n" + _authored_text(scan))}
         unknown = sorted(named - declared_set)
         if unknown:

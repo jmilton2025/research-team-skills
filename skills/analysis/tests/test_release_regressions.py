@@ -1,15 +1,23 @@
 """Release regressions found in the P17 QA: Doc table parsing, Appendix link position, unfilled
 skeleton links and short Sheet IDs in printed output. Expected values are written out by hand,
 never derived from the code under test."""
+import copy
 import io
 import json
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-import test_google_builders as helpers
+TESTS = Path(__file__).resolve().parent
+sys.path.insert(0, str(TESTS.parent / 'scripts'))
+
+import analysis_contract as ac  # noqa: E402
+import deidentify_source as deid  # noqa: E402
+import test_findings_native_layout as native  # noqa: E402
+import test_google_builders as helpers  # noqa: E402
 
 renderer = helpers.renderer
 builder = helpers.builder
@@ -146,6 +154,81 @@ class ShortSheetIdTests(unittest.TestCase):
     def test_the_default_my_drive_word_is_not_an_id(self):
         builder.remember_id('root')
         self.assertEqual(builder.sanitize('default folder root'), 'default folder root')
+
+
+class DocFontTests(unittest.TestCase):
+    """AN-10: Google's HTML import drops the font, so set it after import and check it on read-back."""
+
+    def test_body_font_request_touches_only_the_font_field(self):
+        doc = native.native_fixture()
+        font = [r['updateTextStyle'] for r in renderer.band_requests(doc)
+                if 'updateTextStyle' in r and r['updateTextStyle']['fields'] == 'weightedFontFamily']
+        self.assertEqual(len(font), 1)
+        end = doc['body']['content'][-1]['endIndex']
+        self.assertEqual(font[0]['range'], {'startIndex': 1, 'endIndex': end - 1})
+        self.assertEqual(font[0]['textStyle'], {'weightedFontFamily': {'fontFamily': 'DM Sans'}})
+
+    def test_readback_fails_when_the_import_dropped_the_font(self):
+        doc = native.native_fixture()
+        self.assertEqual(renderer.native_layout_check(doc, native.MARKDOWN, native.SHEET)['font_runs_off'], 0)
+        run = doc['body']['content'][2]['paragraph']['elements'][0]['textRun']  # the 'Support' paragraph
+        del run['textStyle']['weightedFontFamily']
+        check = renderer.native_layout_check(doc, native.MARKDOWN, native.SHEET)
+        self.assertFalse(check['ok'])
+        self.assertEqual(check['font_runs_off'], 1)
+        self.assertIn('not in DM Sans', ' '.join(check['errors']))
+
+
+class ProjectTagInTitleTests(unittest.TestCase):
+    """AN-22: 'P17' (a project tag) in the packet title is not an undeclared participant."""
+
+    def packet(self):
+        return json.loads((TESTS / 'fixtures' / 'findings_pilot_mock.json').read_text(encoding='utf-8'))
+
+    def test_project_tag_in_the_title_passes(self):
+        packet = self.packet()
+        packet['title'] = '[TEST] Smart Swaps usability findings, P17 pilot'
+        self.assertEqual([e for e in ac.validate_packet(packet).errors if 'not in method.participant_ids' in e], [])
+
+    def test_an_undeclared_participant_in_a_finding_still_fails(self):
+        packet = copy.deepcopy(self.packet())
+        packet['findings'][0]['analysis'] += ' Participant S-P09 said the same.'
+        errors = ac.validate_packet(packet).errors
+        self.assertTrue(any('not in method.participant_ids' in e and 'S-P09' in e for e in errors))
+
+
+class FreeTextNameAndContextTests(unittest.TestCase):
+    """AN-08 / AN-09: unknown names in free text and contextual columns are flagged, never printed."""
+
+    ROWS = [
+        ['Tester name', 'Store city', 'Children ages', 'Recipe name', 'Q1 Comments'],
+        ['Ana Lopez', 'Fresno', '4 and 7', 'Tacos', 'My name is Marguerite and I liked it. Thanks Dilnoza for the help.'],
+        ['Ben Okafor', 'Reno', '', 'Pasta', 'This is Walmart week. It was fine, hi Instacart.'],
+    ]
+
+    def result(self):
+        return deid.deidentify([list(r) for r in self.ROWS])
+
+    def test_names_after_introductions_are_flagged_by_location_only(self):
+        summary = self.result()['summary']
+        flagged = [c for c in summary['check_by_hand'] if 'introduction, greeting or title' in c['reason']]
+        self.assertEqual([(c['case'], c['source_row'], c['column']) for c in flagged], [('P01', 1, 'Q1 Comments')])
+        self.assertNotIn('Marguerite', json.dumps(summary))
+        self.assertNotIn('Dilnoza', json.dumps(summary))
+
+    def test_brands_and_days_are_not_flagged(self):
+        summary = self.result()['summary']
+        self.assertFalse([c for c in summary['check_by_hand'] if c['case'] == 'P02'])
+
+    def test_contextual_columns_are_listed_for_review_by_header_only(self):
+        summary = self.result()['summary']
+        self.assertEqual(summary['review_columns'], ['Store city', 'Children ages'])
+        self.assertNotIn('Fresno', json.dumps(summary))
+
+    def test_a_listed_column_can_be_dropped(self):
+        summary = deid.deidentify([list(r) for r in self.ROWS], drop_columns=['Store city', 'Children ages'])['summary']
+        self.assertEqual(summary['review_columns'], [])
+        self.assertEqual(summary['kept_columns'], ['Recipe name', 'Q1 Comments'])
 
 
 if __name__ == '__main__':

@@ -82,6 +82,24 @@ ANSWER_ID = re.compile(r"\b[A-Z]{1,5}-([A-Z]{2,4})\d?-[A-Z]?\d")
 LEAD_IN = re.compile(
     r"\b(?i:my|our|their|his|her)\s+(?i:manager|boss|coworker|co-worker|colleague|teammate|wife|husband|partner|"
     r"friend|son|daughter|kid|mom|dad|mother|father|sister|brother|roommate)\s+([A-Z][a-z]+)")
+# A capitalized word right after an introduction, greeting or title may be a name the person columns never listed.
+# The word is never printed: the check lists only where it is.
+INTRO_CUE = re.compile(
+    r"(?:\b(?i:my name is|my name's|name is|call me|this is|i'm|i am)\s+|"
+    r"\b(?i:hi|hey|hello|dear|thanks|thank you),?\s+|"
+    r"\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.?\s+)([A-Z][a-z]{2,})")
+NOT_NAMES = {
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March",
+    "April", "June", "July", "August", "September", "October", "November", "December", "Instacart", "Walmart",
+    "Costco", "Kroger", "Target", "Aldi", "Safeway", "Amazon", "Google", "Alexa", "Siri", "Meals", "Fine", "Good",
+    "Great", "Happy", "Glad", "Sorry", "Sure", "Not", "Just", "Very", "Here", "There", "Yes", "Okay", "Please",
+    "The", "That", "This", "What", "When", "Where", "Which", "Who", "How", "Why",
+}
+# Kept columns that may hold context the research question does not need (where, how old, employer ...).
+CONTEXT_HEADER = re.compile(
+    r"\b(store|retailer|city|town|state|region|neighbou?rhood|county|country|employer|company|workplace|"
+    r"occupation|job|age|ages|birth|child|children|kid|kids|household|school|income|salary|ethnicity|race|"
+    r"religion|health|medical|diagnos\w*|allerg\w*)\b", re.I)
 COMMON_WORDS = {
     "will", "may", "mark", "bill", "grace", "hope", "joy", "june", "april", "rose", "faith", "sky",
     "summer", "art", "ray", "dawn", "chase", "guy", "pat", "sue", "rich", "frank", "max", "page",
@@ -280,6 +298,11 @@ def deidentify(rows: list[list[str]], first: int | None = None, person_column: s
                 if m.group(1) not in {"P", "Meals", "Instacart"}:
                     check.append({"case": case, "source_row": number, "column": header[i],
                                   "reason": "a capitalized word after a relationship word may be a name"})
+            for m in INTRO_CUE.finditer(text):
+                entry = {"case": case, "source_row": number, "column": header[i],
+                         "reason": "a capitalized word after an introduction, greeting or title may be a name"}
+                if m.group(1) not in NOT_NAMES and entry not in check:
+                    check.append(entry)
             cells.append(text)
         out_rows.append([case, str(number)] + cells)
     return {
@@ -300,9 +323,11 @@ def deidentify(rows: list[list[str]], first: int | None = None, person_column: s
             "confirm_before_reading": ("Before opening the stripped copy, confirm that person_column is the column "
                                        "that names the participant and that dropped_columns holds every name, "
                                        "email, phone, handle, ID and address column. If not, re-run with "
-                                       "--person-column HEADER and --drop-column HEADER."),
+                                       "--person-column HEADER and --drop-column HEADER. Then look at "
+                                       "review_columns: drop any the research question does not need."),
             "dropped_columns": [header[i] for i in sorted(drop)],
             "kept_columns": [header[i] for i in kept_cols],
+            "review_columns": [header[i] for i in kept_cols if CONTEXT_HEADER.search(header[i])],
             "replaced": counts,
             "check_by_hand": check,
         },

@@ -43,7 +43,8 @@ def native_fixture():
         elements = []
         for text, style in runs:
             end = pos + len(text.encode('utf-16-le')) // 2
-            elements.append({'startIndex': pos, 'endIndex': end, 'textRun': {'content': text, 'textStyle': style}})
+            elements.append({'startIndex': pos, 'endIndex': end, 'textRun': {
+                'content': text, 'textStyle': {'weightedFontFamily': {'fontFamily': 'DM Sans'}, **style}}})
             pos = end
         style = {'namedStyleType': name}
         if name.startswith('HEADING_'):

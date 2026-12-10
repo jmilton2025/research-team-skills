@@ -72,6 +72,8 @@ Checks for this lens: pilot, unfinished, off-task or low-effort records get a QA
 
 Findings Doc leads with: one block per group, first line = the top reason behind the group's defining behavior (with base), or `Not established`.
 
+**Internal or self-guided tests where nobody was recruited by past behavior** (Cohort why off): lead with a tester-by-task outcome table instead, one row per tester case key, one column per task, the outcome in each cell, and write no recruiting-behavior line. In the Doc, a tester who skipped a question or task *skipped* it (`[No response]` on the Sheet); "not asked" is only for a moderator who never put the question.
+
 ## Concept test (`concept_test`)
 
 | Sheet part | Meaning |

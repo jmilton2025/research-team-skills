@@ -296,6 +296,14 @@ def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
             "paragraphStyle": {"lineSpacing": 100},
             "fields": "lineSpacing",
         }
+    }, {
+        # Google's HTML import drops the font: set the family over the whole body, touching only that field
+        # (bold, italic, size and color stay as imported). Bands and other overrides follow.
+        "updateTextStyle": {
+            "range": {"startIndex": 1, "endIndex": end - 1},
+            "textStyle": {"weightedFontFamily": {"fontFamily": style.SANS}},
+            "fields": "weightedFontFamily",
+        }
     }]
     for element in body:
         if "table" in element:
@@ -435,6 +443,21 @@ def _heading_has_follower(body: list[dict], i: int, kind: str) -> bool:
     return False  # A spacer is not evidence, even if the heading sticks to it.
 
 
+def _runs_outside_font(elements: list[dict[str, Any]]) -> int:
+    """How many visible text runs (tables included) are not in the analysis font."""
+    off = 0
+    for element in elements:
+        for run in element.get("paragraph", {}).get("elements", []):
+            text_run = run.get("textRun")
+            if text_run and text_run.get("content", "").strip():
+                if text_run.get("textStyle", {}).get("weightedFontFamily", {}).get("fontFamily") != style.SANS:
+                    off += 1
+        for row in element.get("table", {}).get("tableRows", []):
+            for cell in row.get("tableCells", []):
+                off += _runs_outside_font(cell.get("content", []))
+    return off
+
+
 def native_layout_check(document: dict, markdown: str, sheet_url: str | None) -> dict:
     """Check stored layout properties, not rendered page numbers (not in documents.get)."""
     body = document.get("body", {}).get("content", [])
@@ -474,8 +497,11 @@ def native_layout_check(document: dict, markdown: str, sheet_url: str | None) ->
                 errors.append(f"table {len(tables)} row {r + 1} column {c + 1}: expected priority color {color}")
     if headings != wanted:
         errors.append("heading levels or text do not match the approved Markdown")
+    off_font = _runs_outside_font(body)
+    if off_font:
+        errors.append(f"{off_font} text runs are not in {style.SANS}")
     return {"ok": not errors, "headings": len(headings), "target_column_widths_pt": tables,
-            "priority_labels": labels, "errors": errors}
+            "priority_labels": labels, "font_runs_off": off_font, "errors": errors}
 
 
 def printed_heading_check(markdown: str, print_text: str) -> dict:
