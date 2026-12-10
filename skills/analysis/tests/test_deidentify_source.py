@@ -134,6 +134,129 @@ class DeidentifyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             deid.deidentify([["Q1", "Q2"], ["a", "b"]])
 
+    # Regression tests for the Dec 9, 2026 audit: the person column was the first header that said "name".
+
+    def test_a_recipe_name_column_left_of_the_tester_is_not_taken_for_the_person(self) -> None:
+        rows = [["Recipe name", "User feedback", "Tester name", "Q1 What did you think?"],
+                ["Chicken tacos", "liked the swap", "Ana Lopez", "Ana liked it. Ben Okafor helped."],
+                ["Chicken tacos", "slow", "Ben Okafor", "Fine, said ben."]]
+        result = deid.deidentify(rows)
+        s = result["summary"]
+        self.assertEqual(s["person_column"], "Tester name")
+        self.assertEqual(s["dropped_columns"], ["Tester name"])
+        self.assertEqual(s["kept_columns"], ["Recipe name", "User feedback", "Q1 What did you think?"])
+        self.assertEqual(result["rows"], [["P01", "1", "Chicken tacos", "liked the swap", "P01 liked it. P02 helped."],
+                                          ["P02", "2", "Chicken tacos", "slow", "Fine, said P02."]])
+
+    def test_more_than_one_column_that_could_name_the_person_stops_and_lists_the_headers(self) -> None:
+        rows = [["Participant", "Manager name", "Q1 What did you think?"],
+                ["Ana Lopez", "Carla Diaz", "Ana liked it."]]
+        with self.assertRaises(ValueError) as caught:
+            deid.deidentify(rows)
+        message = str(caught.exception)
+        self.assertIn("'Participant'", message)
+        self.assertIn("'Manager name'", message)
+        self.assertIn("--person-column", message)
+        for raw in ("Ana", "Lopez", "Carla", "Diaz"):
+            self.assertNotIn(raw, message)
+        result = deid.deidentify(rows, person_column="Participant")
+        self.assertEqual(result["summary"]["person_column_source"], "--person-column")
+        self.assertEqual(set(result["summary"]["dropped_columns"]), {"Participant", "Manager name"})
+        self.assertNotIn("Lopez", json.dumps(result["rows"]))
+
+    def test_the_cli_stops_on_an_ambiguous_person_column_without_printing_cells_or_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "export.csv"
+            with src.open("w", encoding="utf-8", newline="") as handle:
+                csv.writer(handle).writerows([["Tester name", "Respondent ID", "Q1"], ["Ana Lopez", "R-7731", "ok"]])
+            out = Path(tmp) / "study-stripped.csv"
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = deid.main(["--csv", str(src), "--out", str(out)])
+            self.assertEqual(code, 2)
+            report = json.loads(printed.getvalue())
+            self.assertFalse(report["ok"])
+            self.assertIn("--person-column", report["errors"][0])
+            for raw in ("Ana", "Lopez", "R-7731"):
+                self.assertNotIn(raw, printed.getvalue())
+            self.assertFalse(out.exists())
+
+    def test_the_chosen_person_column_is_reported_for_confirmation(self) -> None:
+        s = run()["summary"]
+        self.assertEqual(s["person_column_source"], "auto")
+        self.assertIn("person_column", s["confirm_before_reading"])
+        self.assertIn("--person-column", s["confirm_before_reading"])
+
+    def test_more_identifier_headers_are_dropped(self) -> None:
+        rows = [["Tester name", "Address", "Respondent ID", "Worker ID", "Participant #", "Interviewee",
+                 "Store address", "Q1 What did you think?"],
+                ["Ana Lopez", "12 Elm Street", "R-7731", "W-55", "7", "Ana L.", "Market St", "Ana liked it."]]
+        s = deid.deidentify(rows, person_column="Tester name")["summary"]
+        self.assertEqual(set(s["dropped_columns"]), {"Tester name", "Address", "Respondent ID", "Worker ID",
+                                                     "Participant #", "Interviewee"})
+        self.assertEqual(s["kept_columns"], ["Store address", "Q1 What did you think?"])
+
+    def test_a_form_question_that_asks_for_a_name_or_address_is_dropped(self) -> None:
+        rows = [["Timestamp", "Email Address", "What is your name?", "What is your home address?",
+                 "Did the app work on your phone?"],
+                ["2026-10-14", "ana.l@example.com", "Ana Lopez", "12 Elm Street", "Yes, Ana Lopez here, it worked."]]
+        result = deid.deidentify(rows)
+        s = result["summary"]
+        self.assertEqual(s["person_column"], "Email Address")
+        self.assertEqual(s["kept_columns"], ["Timestamp", "Did the app work on your phone?"])
+        self.assertEqual(result["rows"][0][3], "Yes, P01 here, it worked.")
+
+    def test_a_single_name_is_replaced_in_any_case(self) -> None:
+        rows = [["Tester name", "Q1 What did you think?"], ["Ana Lopez", "ANA said lopez was right; ana agreed."]]
+        self.assertEqual(deid.deidentify(rows)["rows"][0][2], "P01 said P01 was right; P01 agreed.")
+
+    def test_a_name_that_is_an_everyday_word_is_replaced_only_when_capitalized(self) -> None:
+        rows = [["Tester name", "Q1 What did you think?"], ["Drew Hall", "Drew said she drew a map of the hall."]]
+        self.assertEqual(deid.deidentify(rows)["rows"][0][2], "P01 said she drew a map of the hall.")
+
+    def test_address_words_stay_case_sensitive(self) -> None:
+        rows = [["Tester name", "Home address", "Q1 What did you think?"],
+                ["Ana Lopez", "4 Main Street", "The main screen was clear. I live on Main Street."]]
+        out = deid.deidentify(rows)["rows"][0][2]
+        self.assertTrue(out.startswith("The main screen was clear. I live on P01"), out)
+        self.assertNotIn("Main", out)
+        self.assertNotIn("Street", out)
+
+    def test_drop_column_removes_a_column_the_headers_did_not_reveal(self) -> None:
+        s = run(drop_columns=["Session start"])["summary"]
+        self.assertIn("Session start", s["dropped_columns"])
+        self.assertNotIn("Session start", s["kept_columns"])
+        with self.assertRaises(ValueError):
+            run(drop_columns=["No such column"])
+
+    def test_out_inside_the_skills_repo_is_refused(self) -> None:
+        if deid.git_root(TEST_DIR) is None:
+            self.skipTest("the skill is not inside a git work tree here")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "export.csv"
+            with src.open("w", encoding="utf-8", newline="") as handle:
+                csv.writer(handle).writerows(ROWS)
+            out = TEST_DIR / "guard-test-stripped.csv"
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = deid.main(["--csv", str(src), "--out", str(out)])
+            self.assertEqual(code, 2)
+            self.assertIn("outside", json.loads(printed.getvalue())["errors"][0])
+            self.assertFalse(out.exists())
+            self.assertFalse((TEST_DIR / "guard-test-stripped.csv.key.json").exists())
+
+    def test_out_folder_is_created_owner_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "export.csv"
+            with src.open("w", encoding="utf-8", newline="") as handle:
+                csv.writer(handle).writerows(ROWS)
+            out = Path(tmp) / "analysis" / "study-stripped.csv"
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = deid.main(["--csv", str(src), "--out", str(out)])
+            self.assertEqual(code, 0)
+            self.assertEqual(stat.S_IMODE(os.stat(out.parent).st_mode), 0o700)
+            self.assertTrue(out.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

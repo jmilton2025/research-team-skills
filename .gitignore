@@ -4,3 +4,8 @@
 .env.local
 __pycache__/
 *.py[cod]
+
+# deidentify_source.py output holds study data: the private key file (real names) and stripped copies
+*.key.json
+*stripped*.csv
+*stripped*.tsv
