@@ -35,10 +35,29 @@ def read_pages(pdf):
         if int(p.attrib['number']) != n:
             raise ValueError('Incomplete page evidence')
         fonts.update((f.attrib['id'], f.attrib['family'].split('+')[-1]) for f in p.findall('fontspec'))
-        pages.append([(''.join(s.itertext()), fonts.get(s.get('font'), '')) for s in p.findall('text')])
+        spans = [(int(s.get('top', 0)), int(s.get('left', 0)), ''.join(s.itertext()), fonts.get(s.get('font'), ''))
+                 for s in p.findall('text')]
+        pages.append([(text, font) for _, _, text, font in line_order(spans)])
     if not pages:
         raise ValueError('No pages in the native PDF export')
     return pages
+
+
+def line_order(spans, tolerance=2):
+    """Put fragments that share one printed line in left-to-right order.
+
+    Poppler can emit a fragment out of stream order on the same line (a Google
+    people chip prints after the rest of its line). Only consecutive fragments on
+    the same baseline are reordered, so table cells and columns are never mixed.
+    """
+    ordered, run = [], []
+    for span in spans:
+        if run and abs(span[0] - run[0][0]) > tolerance:
+            ordered.extend(sorted(run, key=lambda s: s[1]))
+            run = []
+        run.append(span)
+    ordered.extend(sorted(run, key=lambda s: s[1]))
+    return ordered
 
 
 class PageEvidence:

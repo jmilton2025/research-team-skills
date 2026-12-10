@@ -80,5 +80,31 @@ class NativePages(unittest.TestCase):
             validate_guide(spec)
 
 
+class LineOrder(unittest.TestCase):
+    """P17 live run 2026-12-10: a RACI people chip printed after the rest of its line."""
+
+    def test_chip_fragment_on_the_same_line_is_read_in_place(self):
+        from page_evidence import line_order, PageEvidence
+        spans = [(313, 170, "Responsible:", "DM Sans"), (313, 261, " ", ""),
+                 (313, 368, " (UX Research) (DRI) ", ""), (313, 271, "Jedida Milton", "")]
+        page = [(text, font) for _, _, text, font in line_order(spans)]
+        evidence = PageEvidence([page])
+        self.assertTrue(evidence.locate("Responsible: Jedida Milton (UX Research) (DRI)", "raci"))
+        self.assertEqual(evidence.problems, [])
+
+    def test_table_columns_on_different_lines_are_not_mixed(self):
+        from page_evidence import line_order
+        # label cell wraps to two lines, then the value cell starts back on the first line
+        spans = [(100, 50, "Introduction & think-aloud", ""), (119, 50, "(2 min)", ""),
+                 (100, 300, "Read aloud", ""), (119, 300, "Thanks for joining", "")]
+        self.assertEqual([s[2] for s in line_order(spans)], [s[2] for s in spans])
+
+    def test_missing_text_still_fails(self):
+        from page_evidence import PageEvidence
+        evidence = PageEvidence([[("Responsible:", ""), ("(UX Research)", "")]])
+        self.assertIsNone(evidence.locate("Responsible: Jedida Milton (UX Research)", "raci"))
+        self.assertTrue(evidence.problems)
+
+
 if __name__ == "__main__":
     unittest.main()
