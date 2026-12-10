@@ -1,12 +1,12 @@
 # Script Doc design (every unmoderated test script)
 
-This is the team template for every Google Doc the research skills deliver: every unmoderated test script here, and every moderation guide in `/mod-guide` (see its `references/guide-doc-design.md`; the builder and style file are identical copies, checked by a test). Every unmoderated test script this skill delivers as a Google Doc uses this one design, for every researcher and every study (set 2026-12-07 from the research lead's redesigned reference Doc). Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and checks them. Do not restyle by hand and do not layer another template (Jedi's Template, Option 4) on top.
+This is the team template for every Google Doc the research skills deliver: every unmoderated test script here, and every moderation guide in `/mod-guide` (see its `references/guide-doc-design.md`; the builder and style file are identical copies, checked by a test). Every unmoderated test script this skill delivers as a Google Doc uses this one design, for every researcher and every study. Exact values live in `script-doc-style.json`; `scripts/script_doc_layout.py` builds and checks them. Do not restyle by hand and do not layer another template on top.
 
 ## What the Doc looks like, top to bottom
 
 | Part | Look |
 |---|---|
-| Study topic | DM Serif Display 16 bold, gray, e.g. "Meals Remix Pill Design" |
+| Study topic | DM Serif Display 16 bold, gray, e.g. "Example Study: Pantry List Filter Chips" |
 | Title | DM Serif Display 26 bold, dark green #003D29: "Unmoderated Usability Test Script" |
 | Context line | DM Sans 10: quarter · platform ("UserTesting or Maze", never one platform alone) · device · length |
 | Test banner | Only for a demo or mock run: yellow strip, bold brown "⚠️ TEST ARTIFACT …" |
@@ -30,7 +30,7 @@ Body text is DM Sans 10 at 115% line spacing. Page is landscape 792 × 612 pt wi
 
 ```json
 {
-  "topic": "Meals Remix Pill Design",
+  "topic": "Example Study: Pantry List Filter Chips",
   "title": "Unmoderated Usability Test Script",
   "context": ["Q4 2026", "UserTesting or Maze", "Smartphone", "20 minutes"],
   "test_artifact": false,
@@ -54,14 +54,16 @@ Rules the script enforces: RACI in R-A-C-I order; questions numbered 1…N in or
 
 ## How to build it
 
-With `gws` signed in (run outside the sandbox):
+**First, create the empty destination Doc.** In Google Docs (or with your Docs connector's create-document tool), make a blank Doc titled `[TEST] <study name>` for a test run or `<study name>` for a real one, in the Drive folder the researcher named. Copy its ID from the URL (the long string between `/d/` and `/edit`); that is `NEW_EMPTY_DOC_ID` below. Check it is empty before building, and never reuse a Doc that was already delivered.
+
+**Main route: any Docs connector.** The shared builder works in 6 phases, each write bound to the Doc revision it was planned on. Run `plan --phase N --doc <fetched Doc JSON> --spec spec.json` for N = 1…6, apply each request list with the connector's batchUpdate, and fetch the Doc again before the next phase. Finish with `python3 scripts/release_script.py --doc reader.json --spec spec.json --program programming.md --expected N` using fresh native JSON (all tabs) and the independently approved count. Layout and prompt checks must both pass.
+
+**Shortcut, only if `gws` is already installed and signed in** (run it outside the sandbox). The builder then runs all 6 phases itself, reads the Doc back and prints PASS or the list of design checks that failed:
 
 ```
 python3 scripts/script_doc_layout.py validate --spec spec.json
 python3 scripts/script_doc_layout.py build --doc-id "$NEW_EMPTY_DOC_ID" --spec spec.json &&
   python3 scripts/release_script.py --doc-id "$NEW_EMPTY_DOC_ID" --spec spec.json --program programming.md --expected "$N"
 ```
-
-The shared builder runs 6 phases, each write bound to the Doc revision it was planned on, then reads the Doc back and prints PASS or the list of design checks that failed. With another Docs connector, run `plan --phase N --doc <fetched Doc JSON> --spec spec.json` for N = 1…6, apply each request list with the connector's batchUpdate, and fetch the Doc again before the next phase; finish with `python3 scripts/release_script.py --doc reader.json --spec spec.json --program programming.md --expected N` using fresh native JSON (all tabs) and the independently approved count. Layout and prompt checks must both pass.
 
 For separately numbered groups in different tabs, supply the whole native readback and run the release gate for **each** group’s spec, programmer copy, `--tab-id`, `--expected` (group budget) and `--total-expected` (combined approved budget). This checks all tabs for uninspected or compound prompts and the selected group against its own layout. Do not deliver until every group passes.

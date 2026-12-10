@@ -1,4 +1,4 @@
-"""Regression tests for scripts/check_one_question.py (2026-12-04 Remix multi-agent check)."""
+"""Regression tests for scripts/check_one_question.py (2026-12-04 multi-agent check)."""
 import pathlib
 import subprocess
 import sys
