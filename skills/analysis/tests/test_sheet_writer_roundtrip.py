@@ -110,14 +110,15 @@ class SheetWriterRoundTripTests(unittest.TestCase):
 
     def test_partial_batch_retry_delivers_exact_sheet_then_only_reads(self):
         packet = moderate_packet()
-        check = sc.validate_sheet(packet)
+        check = sc.lint_sheet(packet)
         self.assertTrue(check.ok, check.errors)
         self.assertEqual(check.counts['cases_coded'], 102)
         whole = {'requests': builder.build_requests(packet, [{'sheetId': 0, 'title': 'Sheet1'}])}
         self.assertGreater(len(builder.encode_body(whole).encode('utf-8')), 1024**2)
 
         transport = SheetTransport()
-        with tempfile.TemporaryDirectory() as tmp, patch.object(builder, 'gws', transport), \
+        with tempfile.TemporaryDirectory() as tmp, patch('source_contract.source_errors', return_value=[]), \
+             patch.object(builder, 'gws', transport), \
              patch.object(builder, 'lock_dir', return_value=Path(tmp) / 'locks'), \
              patch.object(builder, '_KNOWN_IDS', set()):
             source, links, exported = (Path(tmp) / name for name in ('input.json', 'links.json', 'export.json'))

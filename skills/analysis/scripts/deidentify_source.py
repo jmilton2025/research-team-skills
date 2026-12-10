@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import os
@@ -361,6 +362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps({"ok": False, "errors": [sanitize(f"{type(exc).__name__}: {exc}")]}))
         return 2
     summary = result["summary"] | {"ok": True, "wrote": Path(args.out).name, "key_file": key_file,
+                                   "stripped_sha256": hashlib.sha256(Path(args.out).read_bytes()).hexdigest(),
                                    "key_file_note": "for the researcher only; the analysis never opens it"}
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0

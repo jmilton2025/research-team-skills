@@ -49,7 +49,7 @@ For a structured render or a skill regression test, serialize the approved conte
 
 ```bash
 python3 skills/analysis/tests/test_analysis_contract.py
-python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json
+python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --structure-only
 python3 skills/analysis/scripts/analysis_contract.py manifest PACKET.json --backend custom_mcp --tab-id t.0
 ```
 
@@ -68,7 +68,7 @@ Findings packet values the validator expects, beyond the fixture:
 | evidence on a counts-only Sheet | no Evidence IDs: `participant_id` is the case key, `source_locator` names a block of the finding's code, `evidence_text` is text from that cell |
 | `priority_actions[].rests_on` | the groups an action's support comes from; each must have 5+ usable cases |
 
-Check the coded Sheet the same way before it is created, and again after reading it back:
+Set the external intake lock and pin as described in [source-integrity.md](source-integrity.md). The preceding content-only checks are not authorization to publish. Run the source-bound checks before creation and again against native read-back:
 
 ```bash
 python3 -m unittest discover -s skills/analysis/tests -p 'test_*.py'
@@ -76,10 +76,10 @@ python3 skills/analysis/scripts/sheet_contract.py fill-support SHEET.json --out 
 python3 skills/analysis/scripts/sheet_contract.py validate SHEET.json
 python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --sheet SHEET.json
 python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --links-out links.json
-python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --links-out links.json --sheet-url SHEET_URL
+python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --links-out links.json --sheet-url SHEET_URL --sheet-packet SHEET.json --findings-packet PACKET.json
 ```
 
-Final QA runs on the packets before anything is created. Creation and read-back are delivery steps. Use a native Sheets or Docs connector instead if `gws` is unavailable.
+Final QA runs on the packets before anything is created. Creation and read-back are delivery steps. A native connector is an alternate transport, not an alternate source gate: validate the exact packet against the original intake before writing; re-export and validate the linked native Sheet before any Doc write.
 
 - **Sheet:** The writer validates the packet and the size of each request before creating a file. It writes plain-text cells, frozen rows, header styling and QA colors in size-bounded batches. Large jobs can leave a partially filled **unverified** file on interruption. Retry with the same title, folder and `--links-out` path; do not share it. A link is delivered only after every cell and the title have been read back and the Sheet passes validation. If even one cell is too large for the CLI, use a native Sheets connector for that packet. `export` and `verify` return a nonzero exit code when validation fails.
 - **Findings packet:** until the Sheet exists, its link is `{"label": "Coded Sheet", "url": "[Coded Sheet]"}`; after `build_coded_sheet.py create` reads the Sheet back, put the verified URL there and re-run `validate --sheet`.

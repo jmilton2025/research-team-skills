@@ -17,7 +17,7 @@ Use this skill to turn study data, deidentified as P01, P02, P03 ... before it i
 6. **Code before you write.** Every finding in the Doc traces to a code, a count and an evidence row in the coded Sheet. No Sheet row, no finding.
 7. **Counts come from the Sheet.** Support cells are computed from Case Coding with `fill-support`, never typed by hand.
 8. **Run evidence QA before writing the Doc.** The researcher reviews finished files; do not leave them to find preventable evidence errors.
-9. **Run mode-aware final QA before delivery.** A limitation must stay visible; nothing converts weak evidence into strong evidence.
+9. **Run mode-aware final QA before delivery.** For a native findings Doc, complete the actual Google print-export heading check in [the visual QA instructions](references/instacart-green-analysis-style.md) before calling pagination verified; a successful API write alone is not a layout pass. A limitation must stay visible; nothing converts weak evidence into strong evidence.
 
 ## H.E.A.R.T. operating principles
 
@@ -87,6 +87,8 @@ After deidentification, inspect the stripped copy and record:
 Define scope with stable locators: task or section IDs, question IDs, response IDs, timestamps, page or paragraph IDs, row IDs or line ranges. If the source has none, assign stable IDs before analysis. Record exclusions explicitly. Do not draw evidence from material outside the approved scope, even when it is in the same file.
 
 Minor transcription uncertainty may remain if it is flagged at the affected evidence item. Material ambiguity, uncertain speaker attribution or residual identifiers block analysis of that passage.
+
+**Pin the source before coding.** Follow [Source-bound preflight](references/source-integrity.md): retain the privacy-checked deidentified input and its intake digest, freeze the authorized case/block map, and keep the independent pin in the writer environment. Validate against these bytes, including empty cells and evidence locators, not a reconstruction from the Sheet. Without the pinned source, work is a draft: no readiness, connector write or delivery.
 
 ## 3. Pick the lens, then route by sample size
 
@@ -206,7 +208,7 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
 - Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
-- Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a complete matched pair that passes `validate --sheet`.
+- Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a simulated pair for `validate --structure-only --sheet` draft lint; it does not supply an authorized source.
 
 ## 10. Final QA and delivery
 
@@ -223,7 +225,7 @@ A run is complete only when:
 1. the source was deidentified (P01, P02, P03 ...) before it was read, and the key file was never opened;
 2. source quality, provenance, exact scope and guide coverage were recorded;
 3. the lens, framing, method, scope and Sheet plan were decided and recorded on the Sheet;
-4. the coded Sheet passed `sheet_contract.py validate`, with counts computed by `fill-support`;
+4. the coded Sheet passed source-bound `sheet_contract.py validate` against the immutable intake, with counts computed by `fill-support`;
 5. every retained claim traces to Sheet codes, counts and Evidence rows (or, on a counts-only Sheet, to a case and block holding that case's answer);
 6. early evidence QA ran before the Doc was written;
 7. final mode-aware QA ran, material fixes were re-checked, and no applicable check failed;

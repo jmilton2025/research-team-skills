@@ -529,7 +529,13 @@ def _validate_pilot_signals(packet: Mapping[str, Any], errors: list[str]) -> Non
     claim_text = _claim_text(packet) + "\n" + _authored_text(packet)
     _validate_pilot_language(claim_text, "pilot_signals", errors)
     if declared_set:
-        named = {match.group(0) for match in PARTICIPANT_ID.finditer(claim_text)}
+        # A leading study tag in a test artifact's document title is metadata,
+        # not speech about another participant. Scan the rest of the title and
+        # all narrative as before (including bare IDs and explicit attributions).
+        scan = dict(packet)
+        if packet.get("test_artifact") is True and isinstance(scan.get("title"), str):
+            scan["title"] = re.sub(r"^\[TEST\] P\d{2,} (?=[A-Z] · )", "[TEST] ", scan["title"])
+        named = {m.group(0) for m in PARTICIPANT_ID.finditer(_claim_text(packet) + "\n" + _authored_text(scan))}
         unknown = sorted(named - declared_set)
         if unknown:
             errors.append("pilot_signals content names participants not in method.participant_ids: " + ", ".join(unknown))
@@ -751,7 +757,13 @@ def _expected_mode(usable: int) -> str:
     return "single_session" if usable == 1 else "pilot_signals" if usable <= 4 else "multi_session"
 
 
-def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, validate: bool = True) -> list[str]:
+def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any]) -> list[str]:
+    """Findings readiness: the Sheet must match both the findings and the actual intake."""
+    from source_contract import source_errors
+    return lint_sheet_crosscheck(packet, sheet) or source_errors(sheet)
+
+
+def lint_sheet_crosscheck(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, validate: bool = True) -> list[str]:
     """Check that the findings rest on the coded Sheet.
 
     With validate=True (the CLI default) the Sheet itself must pass the sheet check, and the
@@ -763,9 +775,11 @@ def crosscheck_sheet(packet: Mapping[str, Any], sheet: Mapping[str, Any], *, val
     """
     import sheet_contract as sc
 
+    if not isinstance(packet, Mapping) or not isinstance(sheet, Mapping):
+        return ["both findings and Sheet packets must be JSON objects"]
     errors: list[str] = []
     if validate:
-        errors.extend(f"sheet: {e}" for e in sc.validate_sheet(sheet).errors)
+        errors.extend(f"sheet: {e}" for e in sc.lint_sheet(sheet).errors)
     facts = sc.sheet_facts(sheet)
     codebook_groups: list[str] = []
     codebook_codes: set[str] = set()
@@ -1031,6 +1045,7 @@ def _parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     validate = subparsers.add_parser("validate", help="validate content only")
     validate.add_argument("packet", help="path to an analysis JSON packet")
+    validate.add_argument("--structure-only", action="store_true", help="offline draft lint only; never source-verified")
     validate.add_argument("--sheet", help="also check findings against this coded-sheet packet")
     manifest = subparsers.add_parser("manifest", help="validate and emit a render manifest")
     manifest.add_argument("packet", help="path to an analysis JSON packet")
@@ -1041,6 +1056,7 @@ def _parser() -> argparse.ArgumentParser:
     sheet = subparsers.add_parser(
         "sheet", help="validate a coded-sheet packet (same as sheet_contract.py validate)"
     )
+    sheet.add_argument("--structure-only", action="store_true")
     sheet.add_argument("packet", help="path to a coded-sheet JSON packet")
     return parser
 
@@ -1050,7 +1066,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "sheet":
         import sheet_contract
 
-        return sheet_contract.main(["validate", args.packet])
+        return sheet_contract.main(["validate", args.packet] + (["--structure-only"] if args.structure_only else []))
     try:
         packet = _load_packet(args.packet)
     except (OSError, json.JSONDecodeError) as exc:
@@ -1060,11 +1076,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate":
         report = result.to_dict()
         ok = result.ok
-        if getattr(args, "sheet", None):
-            sheet = _load_packet(args.sheet)
-            report["sheet_crosscheck"] = crosscheck_sheet(packet, sheet)
+        report["source_verified"] = False
+        if args.sheet:
+            try:
+                sheet = _load_packet(args.sheet)
+            except (OSError, ValueError):
+                report["sheet_crosscheck"] = ["cannot read the specified coded-sheet packet"]
+            else:
+                check = lint_sheet_crosscheck if args.structure_only else crosscheck_sheet
+                report["sheet_crosscheck"] = check(packet, sheet)
+                report["source_verified"] = not args.structure_only and not report["sheet_crosscheck"]
             ok = ok and not report["sheet_crosscheck"]
-            report["ok"] = ok
+        elif not args.structure_only:
+            report["errors"].append("readiness requires --sheet and the pinned deidentified intake; use --structure-only for draft lint")
+            ok = False
+        report["ok"] = ok
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if ok else 1
     if not result.ok:

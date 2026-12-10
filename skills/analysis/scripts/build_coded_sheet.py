@@ -475,9 +475,13 @@ def lookup(file_id: str) -> dict[str, Any]:
         "fileId": file_id, "supportsAllDrives": True, "fields": "id,name,mimeType,parents,trashed,appProperties"})
 
 
-def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: str, create_fn) -> tuple[str | None, str, dict[str, Any]]:
+def claim_or_create(kind: str, title: str, folder: str, mime: str, links_out: str, create_fn, *, preflight=None) -> tuple[str | None, str, dict[str, Any]]:
     """Return (file_id, state, refusal); state is 'created', 'resumed' or 'delivered'.
     Never returns a file this run did not create. Call it under creation_lock."""
+    if preflight is not None:
+        errors = preflight()
+        if errors:
+            return None, "", {"ok": False, "stage": "source_preflight", "title": title, "errors": errors}
     # Confirm that local recovery storage exists and is writable *before* creating a
     # remote file. If its path is invalid, fail locally rather than orphaning a file.
     links = Path(links_out)

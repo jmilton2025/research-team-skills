@@ -22,7 +22,7 @@ Do not use letter grades. Do not convert a failure into a pass because the resea
 
 ## Gate 1: Early Evidence QA
 
-Run this gate on every proposed claim before the Doc is written.
+Run this gate on every proposed claim before the Doc is written. Start with `sheet_contract.py validate` against the [independently pinned source](source-integrity.md); no source, changed bytes, coverage mismatch or unresolved Evidence locator is a **Fail**, not a limitation.
 
 | Check | Pass condition |
 |---|---|

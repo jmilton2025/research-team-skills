@@ -632,17 +632,17 @@ def _pair() -> tuple[dict, dict]:
 
 class SheetCrosscheckTests(unittest.TestCase):
     def assertCross(self, packet: dict, sheet: dict, fragment: str) -> None:
-        errors = analysis_contract.crosscheck_sheet(packet, sheet)
+        errors = analysis_contract.lint_sheet_crosscheck(packet, sheet)
         self.assertTrue(any(fragment in e for e in errors), f"expected {fragment!r} in {errors}")
 
     def test_matched_fixture_pair_passes(self) -> None:
         packet, sheet = _pair()
         self.assertEqual([], analysis_contract.validate_packet(packet).errors)
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def test_cli_runs_sheet_crosscheck(self) -> None:
         result = subprocess.run(
-            [sys.executable, str(SCRIPT_DIR / "analysis_contract.py"), "validate", str(PILOT_FIXTURE), "--sheet", str(SHEET_FIXTURE)],
+            [sys.executable, str(SCRIPT_DIR / "analysis_contract.py"), "validate", "--structure-only", str(PILOT_FIXTURE), "--sheet", str(SHEET_FIXTURE)],
             capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -723,7 +723,7 @@ class SheetCrosscheckTests(unittest.TestCase):
 
     def test_counts_only_route_accepts_a_real_selection(self) -> None:
         packet, sheet = self._counts_only_pair()
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def test_counts_only_route_rejects_invented_evidence(self) -> None:
         packet, sheet = self._counts_only_pair()
@@ -759,7 +759,7 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet["findings"][0]["evidence"] = [self._item(sheet, "E02")]
         self.assertCross(packet, sheet, "none of the cited evidence supports SWAP_FOUND_UNAIDED")
         packet["findings"][0]["evidence"] = [self._item(sheet, "E01"), self._item(sheet, "E02")]
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def test_choice_evidence_must_come_from_that_choice(self) -> None:
         packet, sheet = _pair()
@@ -770,7 +770,7 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet, sheet = _pair()
         packet["findings"][2]["choice"] = "Harder"
         packet["findings"][2]["support"] = "0 of 2 participants"
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def _validate_cli(self, packet: dict, sheet: dict) -> tuple[int, dict]:
         with tempfile.TemporaryDirectory() as directory:
@@ -778,7 +778,7 @@ class SheetCrosscheckTests(unittest.TestCase):
             fp.write_text(json.dumps(packet), encoding="utf-8")
             sp.write_text(json.dumps(sheet), encoding="utf-8")
             result = subprocess.run([sys.executable, str(SCRIPT_DIR / "analysis_contract.py"),
-                                     "validate", str(fp), "--sheet", str(sp)], capture_output=True, text=True)
+                                     "validate", "--structure-only", str(fp), "--sheet", str(sp)], capture_output=True, text=True)
         self.assertEqual("", result.stderr)
         return result.returncode, json.loads(result.stdout)
 
@@ -904,7 +904,7 @@ class SheetCrosscheckTests(unittest.TestCase):
             "In 1 of 2 sessions the control was found; 2 of 3 tasks and 3/4 diary entries were completed. "
             "This happened on task 2 of 3, on day 3 of 4. They reviewed 2 of 3 selected diary entries. "
             "2 of 3 selected tasks were complete.")
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def _mixed_group_pair(self) -> tuple[dict, dict]:
         packet, sheet = self._counts_only_pair()
@@ -935,7 +935,7 @@ class SheetCrosscheckTests(unittest.TestCase):
     def test_mixed_group_packet_accepts_pilot_signal_and_larger_group_language(self) -> None:
         packet, sheet = self._mixed_group_pair()
         self.assertEqual([], analysis_contract.validate_packet(packet).errors)
-        self.assertEqual([], analysis_contract.crosscheck_sheet(packet, sheet))
+        self.assertEqual([], analysis_contract.lint_sheet_crosscheck(packet, sheet))
 
     def test_large_group_does_not_gain_the_pilot_label(self) -> None:
         packet, sheet = self._mixed_group_pair()
@@ -985,7 +985,7 @@ class SheetCrosscheckTests(unittest.TestCase):
         packet = {"findings": [{"codes": ["SWAP_FOUND"], "support": "3 of 7 participants", "evidence": []}]}
         sheet = {"tabs": [{"role": "codebook", "header": ["Code", "G1 support and base", "G2 support and base"],
                            "rows": [["SWAP_FOUND", "1 of 4", "2 of 3"]]}]}
-        errors = analysis_contract.crosscheck_sheet(packet, sheet, validate=False)
+        errors = analysis_contract.lint_sheet_crosscheck(packet, sheet, validate=False)
         self.assertTrue(any("pooled counts are context" in e for e in errors), errors)
 
 
