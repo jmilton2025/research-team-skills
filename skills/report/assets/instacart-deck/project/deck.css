@@ -1,0 +1,118 @@
+/* Instacart research report deck: shared look for every slide.
+   Colors and type follow the org's Instacart Design System (Kale, Lime, Cashew, DM Sans).
+   Change a value here and every slide follows. */
+
+section {
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  font-family: 'DM Sans', Arial, sans-serif;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  counter-increment: page;
+}
+section.paper { background: #FFFFFF; }
+section.cashew { background: #FAF1E5; }
+section.kale { background: #003D29; color: #FAF1E5; }
+
+/* Type scale: 96 / 64 / 40 / 30 / 24 */
+h1 { font-size: 96px; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; margin: 0; }
+h2 { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: #003D29; margin: 0 0 48px; max-width: 1560px; }
+h3 { font-size: 30px; font-weight: 700; line-height: 1.25; color: #003D29; margin: 0 0 12px; }
+p { font-size: 30px; line-height: 1.4; margin: 0; }
+section.kale h1, section.kale h2 { color: #FAF1E5; }
+
+.lead { font-size: 40px; line-height: 1.3; font-weight: 500; color: #003D29; }
+.small { font-size: 24px; line-height: 1.4; }
+.muted { color: #6B6B6B; }
+
+/* Eyebrow pills (topic label above each title) */
+.eyebrow-row { display: flex; flex-direction: row; align-items: center; gap: 16px; margin: 0 0 32px; }
+.pill { align-self: flex-start; background: #DDF3DD; color: #003D29; font-size: 24px; font-weight: 700; letter-spacing: 0.08em; padding: 8px 24px; border-radius: 999px; margin: 0 0 32px; }
+.eyebrow-row .pill { margin: 0; }
+
+/* Priority pills: P0 Pomegranate, P1 Turmeric, P2 Lime tint (same key as the report's 🔴 🟡 🟢) */
+.prio { align-self: flex-start; font-size: 24px; font-weight: 700; letter-spacing: 0.04em; padding: 8px 20px; border-radius: 999px; white-space: nowrap; }
+.p0 { background: #BA0239; color: #FFFFFF; }
+.p1 { background: #ECAA01; color: #003D29; }
+.p2 { background: #DDF3DD; color: #003D29; }
+
+/* Footer band: carrot mark bottom-left, study breadcrumb, confidentiality, page number */
+.footer { position: absolute; left: 128px; bottom: 64px; width: 1664px; display: flex; flex-direction: row; align-items: center; gap: 20px; }
+.footer .mark { width: 25px; height: 32px; object-fit: contain; }
+.footer .crumb { flex: 1; font-size: 24px; color: #6B6B6B; }
+.footer .conf { font-size: 24px; color: #6B6B6B; }
+.footer .pnum { font-size: 24px; color: #003D29; font-weight: 700; min-width: 40px; text-align: right; }
+.footer .pnum::before { content: counter(page); }
+section.kale .footer .crumb, section.kale .footer .conf { color: #D7E4DE; }
+section.kale .footer .pnum { color: #FAF1E5; }
+
+/* Cover */
+.cover-title { max-width: 1480px; margin: 0 0 32px; }
+.cover-sub { font-size: 40px; line-height: 1.3; color: #D7E4DE; max-width: 1400px; }
+.spacer { flex: 1; }
+.cover-meta { display: flex; flex-direction: row; gap: 48px; }
+.cover-meta p { font-size: 30px; color: #FAF1E5; }
+.conf-pill { align-self: flex-start; font-size: 24px; font-weight: 700; color: #003D29; background: #FAF1E5; padding: 8px 24px; border-radius: 999px; margin: 32px 0 0; }
+
+/* Section divider */
+section.divider { justify-content: flex-end; }
+.divider-sub { font-size: 40px; line-height: 1.3; color: #D7E4DE; margin: 24px 0 0; max-width: 1400px; }
+
+/* Executive summary */
+.exec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.top-findings { display: flex; flex-direction: column; gap: 16px; }
+.finding-row { display: flex; flex-direction: row; align-items: flex-start; gap: 20px; }
+.finding-row .text { font-size: 30px; line-height: 1.4; flex: 1; }
+.decision { background: #ECAA01; border-radius: 24px; padding: 28px 40px; margin: 40px 0 0; }
+.decision .label { font-size: 24px; font-weight: 700; letter-spacing: 0.08em; color: #003D29; }
+.decision .ask { font-size: 30px; font-weight: 700; color: #003D29; }
+
+/* Cards (context, insights, next steps) */
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.cards.two { grid-template-columns: 1fr 1fr; }
+.card { background: #FAF1E5; border-radius: 24px; padding: 40px; display: flex; flex-direction: column; }
+section.cashew .card { background: #FFFFFF; }
+.card ul { font-size: 26px; line-height: 1.4; margin: 0; padding-left: 32px; color: #1A1A1A; }
+.card li { margin: 0 0 12px; }
+.num { align-self: flex-start; width: 56px; height: 56px; border-radius: 28px; background: #003D29; color: #FAF1E5; font-size: 30px; font-weight: 700; line-height: 56px; text-align: center; margin: 0 0 20px; }
+.card .support { font-size: 24px; color: #6B6B6B; margin: 16px 0 0; }
+
+/* Finding slides */
+.finding-grid { display: grid; grid-template-columns: 560px 1fr; gap: 64px; }
+.stat-card { background: #003D29; border-radius: 24px; padding: 48px; display: flex; flex-direction: column; }
+.stat { font-size: 96px; font-weight: 700; line-height: 1.05; color: #FAF1E5; letter-spacing: -0.02em; }
+.stat-label { font-size: 30px; line-height: 1.4; color: #D7E4DE; margin: 16px 0 0; }
+.quotes { display: flex; flex-direction: column; gap: 24px; }
+.quote { background: #FAF1E5; border-radius: 24px; padding: 32px 40px; }
+.quote-text { font-size: 30px; line-height: 1.4; font-style: italic; color: #1A1A1A; }
+.quote-by { font-size: 24px; font-weight: 500; color: #003D29; margin: 12px 0 0; }
+
+/* Tables */
+table { font-family: 'DM Sans', Arial, sans-serif; font-size: 26px; color: #1A1A1A; width: 100%; }
+thead, .head-row { background: #FAF1E5; }
+th { color: #003D29; font-weight: 700; text-align: left; }
+td { text-align: left; }
+.label-cell { color: #003D29; }
+.c-p0 { color: #BA0239; }
+.c-p1 { color: #8A6200; }
+.c-p2 { color: #087A08; }
+.key { font-size: 24px; color: #6B6B6B; margin: 20px 0 0; }
+
+/* Closing */
+.closing-sub { font-size: 40px; line-height: 1.3; color: #D7E4DE; margin: 32px 0 0; }
+
+/* Test label (mock runs and demos only): pale yellow, same as the team's TEST ARTIFACT convention */
+.test-pill { align-self: flex-start; background: #FFF2CC; color: #6F4A00; font-size: 24px; font-weight: 700; padding: 8px 24px; border-radius: 999px; margin: 0 0 32px; max-width: 1560px; }
+
+/* Cover RACI line */
+.cover-raci { font-size: 24px; line-height: 1.4; color: #D7E4DE; margin: 16px 0 0; max-width: 1560px; }
+
+/* Who / how much evidence: sample line on the executive summary */
+.sample-line { font-size: 24px; line-height: 1.4; color: #6B6B6B; margin: 24px 0 0; }
+
+/* Finding slides: optional where/who line inside the stat card (segment, surface, device) */
+.finding-meta { font-size: 24px; line-height: 1.4; color: #FAF1E5; margin: 20px 0 0; }
+
+/* Executive ask slide: one-line "why now" under the table */
+.why { font-size: 30px; line-height: 1.4; color: #003D29; font-weight: 500; margin: 24px 0 0; }
