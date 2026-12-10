@@ -24,23 +24,23 @@ Connection checks run at the start of Step 1, before this gate, so they must be 
 
 Create working files in a **private, non-repository working directory** with owner-only permissions. Do not use `/tmp` for files that later steps require. Before copying content, define a **retention and cleanup plan**: what is retained, why, where, until when, and who may access it.
 
-Keep only the approved plan and minimum necessary de-identified source extracts, manifests, raw document snapshots, request batches, and render needed for the run. At verified handoff or a blocked run, remove files no longer authorized or needed and record any approved retention exception.
+Keep only the approved plan and minimum necessary de-identified source extracts, raw document snapshots, request batches, and render needed for the run. At verified handoff or a blocked run, remove files no longer authorized or needed and record any approved retention exception.
 
 Never place credentials, source text, document bodies, or other **sensitive content in command-line arguments** that you type or paste into a shell. Apply each Google Docs request body through the first of these that the integration offers:
 
 1. a connector tool's request-body parameter, only when that tool takes the native Google Docs batch requests unchanged and sends `writeControl.requiredRevisionId` with them. A connector edit tool with its own simplified operation format, or with no revision binding, does not qualify;
 2. the CLI's own file or standard-input option;
-3. the bundled `send` helper (`python3 scripts/option4_layout.py send BATCH.json --document-id ID --response FILE`), for a CLI such as `gws` that takes the body only as an argument. The helper reads the batch from its protected file and starts `gws` directly, without a shell, so the body never appears in a typed command, the shell history, or the chat transcript, and it saves the reply with owner-only permissions. While that `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). Disclose that once at the §4 preflight and use the helper only when the researcher approves it for the run.
+3. the bundled builder's direct call, for a CLI such as `gws` that takes the body only as an argument: `scripts/team_layout.py publish` builds each batch itself and starts `gws` directly, without a shell (the legacy `send` helper, `python3 scripts/option4_layout.py send BATCH.json --document-id ID --response FILE`, does the same for older Option 4 Docs). The body never appears in a typed command, the shell history, or the chat transcript. While each `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). Disclose that once at the §4 preflight and use this route only when the researcher approves it for the run.
 
 If none of these is available or approved, block the write.
 
-A connector that cannot carry these batches can still create, read back, and trash the Doc. A connector Markdown importer that takes the file's contents as a tool parameter is a protected create route. Checked on 2026-10-05, Runlayer's Google Workspace connector worked this way: `import_to_google_doc` turned `---` into one native horizontal rule and kept native headings, tables, and bullets, and `update_drive_file` trashed the Doc, but its `batch_update_doc` uses a simplified format with no revision binding and no `pinTableHeaderRows`, which Option 4 needs. A connector's readback can feed `normalize` and `format` only when it returns the document's `revisionId` (Runlayer's `readDocument` did not); otherwise fetch those snapshots through the route that applies the batches.
+A connector that cannot carry these batches can still create, read back, and trash the Doc. A connector Markdown importer that takes the file's contents as a tool parameter is a protected create route. Checked on 2026-10-05, Runlayer's Google Workspace connector worked this way: `import_to_google_doc` turned `---` into one native horizontal rule and kept native headings, tables, and bullets, and `update_drive_file` trashed the Doc, but its `batch_update_doc` uses a simplified format with no revision binding, which the layout batches need. A connector's readback can stand in for `gws docs documents get` only when it returns the document's raw structure and `revisionId` (Runlayer's `readDocument` did not); otherwise fetch snapshots through the route that applies the batches.
 
 Run a separate critique agent or `two-reviewer-agent-check` only when both approved AI processing and reviewer access cover the packet and audience. Provide minimum necessary de-identified extracts, never a complete source file unless the recorded authorization explicitly covers sending that whole file to reviewers. Otherwise run the self-critique and disclose a critique-only result, using the exact review status from `SKILL.md` Step 5 (for example, `critique-only review — reviewer processing not authorized`).
 
 ## 3. Confirm the destination boundary
 
-The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own or is shared more broadly than the plan's audience.
+The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own, when there is no PRD folder (for example, the ask came as a Slack message), or when it is shared more broadly than the plan's audience.
 
 Confirm the **destination ACL** and **intended audience before any write or creation**, along with the exact folder. Perform a fresh permissions read that covers effective Drive permissions, inherited access, group access when visible, and link-sharing scope. The destination must be no broader than the permitted source and plan audience.
 
@@ -59,7 +59,7 @@ Before creating the study Doc, verify that the authenticated integration can:
 
 A listed tool or successful sign-in is not proof of these capabilities. Use documented capability metadata and non-content-bearing checks. If proof requires a disposable write that was not authorized, treat the capability as unverified and block before creating the study Doc.
 
-For capability 3, name the request-body route from §2 that the run will use. When it is the `send` helper, ask once per run, in a pop-up labeled **“Google Docs write route”** with no “Brainstorm with me” option. Say: *“Your Google Docs tool (`gws`) can't read edits from a file, so a bundled helper passes each batch of edits to it directly. While each batch is sent, other programs on this computer could briefly see it.”* Offer **“Use the helper (Recommended)”** and **“Don't create the Doc”**. If they decline and no other route exists, block before creating the study Doc.
+For capability 3, name the request-body route from §2 that the run will use. When it is `publish` (or the legacy `send` helper) calling `gws`, ask once per run, in a pop-up labeled **“Google Docs write route”** with no “Brainstorm with me” option. Say: *“Your Google Docs tool (`gws`) takes each batch of edits directly, so other programs on this computer could briefly see it.”* Offer **“Use gws (Recommended)”** and **“Don't create the Doc”**, and confirm the partial-Doc policy in the same pop-up (`SKILL.md` Step 6). If they decline and no other route exists, block before creating the study Doc.
 
 ## 5. Create idempotently
 
@@ -84,7 +84,7 @@ Immediately before every normalization or formatting write:
 
 On a revision mismatch, ambiguous response, or concurrent edit, never reuse or resend the old batch. Re-fetch the known Doc. If the expected post-state is verified, record success and do not resend. Otherwise regenerate against the new snapshot.
 
-A material content change requires researcher reapproval: show the other editor's change and ask whether to keep it (then update `APPROVED.md` and the manifest to match) or restore the approved text. Never keep or revert it silently. A formatting-only concurrent edit may be reconciled without reapproval only when approved meaning, evidence, and links remain unchanged. When a material change is kept, rerun the critique pass on that row; if it adds a claim the reviewers didn't see, say so when returning the Doc. Block when the state cannot be reconciled.
+A material content change requires researcher reapproval: show the other editor's change and ask whether to keep it (then update `APPROVED.md` to match) or restore the approved text. Never keep or revert it silently. A formatting-only concurrent edit may be reconciled without reapproval only when approved meaning, evidence, and links remain unchanged. When a material change is kept, rerun the critique pass on that row; if it adds a claim the reviewers didn't see, say so when returning the Doc. Block when the state cannot be reconciled.
 
 ## 7. Handle partial documents
 
@@ -93,4 +93,4 @@ A failed or incomplete Doc is not a deliverable. Apply the preflighted policy:
 - trash it when that action is authorized; or
 - restrict it and move or retitle it in the approved quarantine location.
 
-Record its ID, location, and status, then give the blocked result described under “Blocked result” in `SKILL.md`, unless the workflow allows a new attempt (one re-import after a malformed import, §5, or a new Doc after a mid-run skill update, `SKILL.md` Step 6.1). Never leave an unlabeled partial document in the stakeholder destination or return it as final.
+Record its ID, location, and status, then give the blocked result described under “Blocked result” in `SKILL.md`, unless the workflow allows a new attempt (one re-import after a malformed import, §5). Never leave an unlabeled partial document in the stakeholder destination or return it as final.
