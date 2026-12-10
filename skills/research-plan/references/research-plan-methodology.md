@@ -39,6 +39,8 @@ Anderson's Mad-Lib for pressure-testing a goal:
 
 If the Mad-Lib reads awkwardly, the goal is not tied to a decision and should be reworked or cut.
 
+Anderson's wording uses "understand". This skill uses the Mad-Lib only to test that a goal ties to a decision, then writes the plan's objective with an output verb (identify, evaluate, compare, describe, quantify, prioritize), following 18F's stricter rule (§11 and `content-rules.md` Objectives).
+
 ## 3. SMART Objectives — applying the classic framework to UX research
 
 SMART = Specific, Measurable, Achievable, Relevant, Time-bound.
@@ -132,6 +134,8 @@ When sample size is challenged, lead with the decision the research informs, not
 
 Breakdown per study: Plan approval (3 days) → Recruit (1–2 weeks) → Fieldwork → Synthesis (3–5 days) → Readout draft (2 days) → Readout meeting.
 
+For participant studies, put a pilot session before the main fieldwork and size synthesis to the sessions with one of the analysis-time ratios in §11, stated in the plan. Work back from the decision date so the readout lands before it.
+
 ## 9. Deliverables Menu
 
 Pick 2–4 per study. Over-promising deliverables is a common plan failure mode.
@@ -154,6 +158,46 @@ NNG, Portigal, and Hall all implicitly or explicitly call for surfacing risk. In
 - Names recruitment risks (specialized panels, low-incidence personas)
 - Flags timeline dependencies (content not yet built, prototype unstable)
 - Lists questions the team may ask at readout that the study is not designed to answer (managing stakeholder expectations pre-fieldwork)
+- Names the risks to a clear answer, each with a mitigation, and what the team will do if results are mixed
+- Routes parts of the ask that need analytics or are already product decisions, by name
+
+## 11. Practitioner patterns from public team handbooks
+
+These rules were drafted from a comparison with teams that publish their research practice (October 2026) and rewritten for the team template. A source is named only where it was re-checked against the public page (December 2026); the rest are this skill's own rules. Use them when a stakeholder asks why a plan has this many objectives, this much analysis time, or this many participants. `content-rules.md` holds the rule itself; this table holds the source.
+
+| Pattern | Rule in this skill | Source |
+|---|---|---|
+| Researchability split | Split the ask into study / analytics or data partner / already-made product decision; plan only the study part and name the rest. | This skill's rule |
+| Objective cap | At most 4 objectives; each turns into several guide questions or tasks, which is all a typical session can hold. | This skill's rule |
+| Output verbs | Use identify / evaluate / compare / describe / quantify / prioritize, not understand / explore. | 18F UX Guide, *Plan* |
+| Open research questions | Open words (what, how, where, when, why); no question that presumes the solution. | This skill's rule |
+| Facts, opinions, guesses | Sort team beliefs into the three before writing hypotheses. | Adapted from User Interviews, *A framework for decision-driven research* (its kickoff step) |
+| Predicted-outcome form | "We believe [change] for [these people] will achieve [outcome]." | A common hypothesis template |
+| Will / won't tell us | Every method states its main blind spot; passed-over alternatives are named at review. | This skill's rule |
+| Methods mapped to questions | Say which research question each method answers; don't triangulate by reflex. | NN/g, *Planning research with generative AI* |
+| No-show buffer | Recruit enough to cover a 20–30% no-show rate (for example, recruit 7 to seat 5); N stays the seated number. | This skill's rule of thumb |
+| Analysis time | About 2× session time (18F) or 1 hour per 2 hours of sessions (GOV.UK); state which the plan uses. | 18F UX Guide, *Plan*; GOV.UK Service Manual, *Plan a round of user research* |
+| Decision-date anchoring | Note when the team will decide and make the readout land before it. | 18F UX Guide, *Plan* |
+| Pilot | Run a pilot session (even a run-through with a teammate) before the main batch. | GOV.UK Service Manual, *Plan a round of user research* |
+| Conclusiveness risks | List what could leave the study inconclusive and what to do about each. | This skill's rule |
+
+Where sources disagree (analysis-time ratios, whether to triangulate by default), this skill picks the stricter, more testable rule and says so.
+
+## 12. Stimulus and task checks
+
+**Matched stimulus sets.** When sets of items (products, articles, listings) are balanced on obvious attributes and then compared on time-to-choice or preference, familiarity and image appeal still vary freely: a well-known item is picked faster than an unfamiliar one, and an appealing photo draws choices on its own. Control both before comparing:
+
+- **Pre-ratings:** a small separate group rates each item's familiarity and appeal, and the sets are matched on those scores; or
+- **Counterbalanced assignment:** rotate which items appear in which condition across participants, so no item's familiarity or appeal sits in one condition only.
+
+State the control in Stimuli & protocol. Without one, report time-to-choice differences as descriptive, not as an effect of the design.
+
+**Timed tasks (optional pilot check).** A time limit (for example, "pick a delivery window in under a minute") can mix up understanding with preference: participants may grab any answer to beat the clock, which hides a confusing screen. Pilot the timed task first and note, for each pilot participant, whether the pick was a real choice or a rush:
+
+- **Rushing:** picks the first option seen, picks before scanning the alternatives, or can't say why they picked it.
+- **A real choice:** compares at least two options and gives a reason tied to the task.
+
+If the pilot shows rushing, drop the limit and record time-to-choice as a measure instead, or ask the comprehension question before the timed choice.
 
 ## Sources Cited in Plan Output
 
@@ -166,3 +210,7 @@ NNG, Portigal, and Hall all implicitly or explicitly call for surfacing risk. In
 - Portigal, S. (2023). *Interviewing Users: How to Uncover Compelling Insights*, 2nd ed. Rosenfeld Media.
 - Guest, G., Bunce, A., & Johnson, L. (2006). How many interviews are enough? *Field Methods*, 18(1).
 - Sauro, J., & Lewis, J. R. (2012). *Quantifying the User Experience.*
+- 18F. *UX Guide: Plan.* https://guides.18f.org/ux-guide/research/plan/
+- GOV.UK Service Manual. *Plan a round of user research.* https://www.gov.uk/service-manual/user-research/plan-round-of-user-research
+- Nielsen Norman Group. *Planning Research with Generative AI.* https://www.nngroup.com/articles/plan-research-ai/
+- User Interviews. *A Framework for Decision-Driven Research.* https://www.userinterviews.com/blog/a-framework-for-decision-driven-research

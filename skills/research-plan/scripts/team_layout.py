@@ -6,17 +6,19 @@ title, RACI with people chips, Project Plan Overview with Key Information / Proj
 Appendix bands, a Phase x Week timeline table, and Appendix file chips). Everything it needs is
 bundled here: no personal template, reference Doc, or local script is required.
 
-  team_layout.py lint APPROVED.md                 # layout failures, content-rule flags, quotes to confirm
-  team_layout.py html APPROVED.md plan.html       # the import-ready HTML
-  team_layout.py publish plan.html --name "Title" --folder FOLDER_ID --people people.json [--gws PATH]
-  team_layout.py verify final-doc.json APPROVED.md --people people.json
+  team_layout.py lint APPROVED.md --run-type real # layout failures, content-rule flags, quotes to confirm
+  team_layout.py html APPROVED.md plan.html --run-type real # the import-ready HTML
+  team_layout.py publish plan.html --name "Title" --folder FOLDER_ID --people people.json --run-type real [--gws PATH]
+  team_layout.py verify final-doc.json APPROVED.md --people people.json --run-type real --pdf final.pdf
 
 `publish` imports the HTML into the confirmed Drive folder, sets landscape pages, fixed column
 widths and cell padding, clears stray highlight on divider lines, then replaces RACI names with
 people chips (needs each person's work email in people.json) and Google file links in the
-Appendix with file chips. It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
-the approved contents, role-specific identities, timeline bars and Appendix link types. Use the same
-people.json for publish and verify; an unresolved confirmed name is not a successful verification.
+Appendix with file chips. For a mock or test run it also writes the "do not cite" line into the
+Doc's page footer (every page). It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
+the approved contents, role-specific identities, timeline bars and Appendix link types, the decision
+rule under the title, and (mock/test) the page footer on every PDF page. Use the same people.json for
+publish and verify; an unresolved confirmed name is not a successful verification.
 """
 from __future__ import annotations
 
@@ -33,6 +35,9 @@ from html.parser import HTMLParser
 from itertools import groupby
 from pathlib import Path
 
+import page_evidence
+import plan_native
+
 OVERVIEW, TIMELINE = "# Project Plan Overview", "# Research Timeline"
 BANDS = {"KEY INFORMATION": "Key Information", "PROJECT DETAILS": "Project Details", "APPENDIX": "Appendix"}
 REQUIRED = ["Topic", "TL;DR Summary of findings", "Background", "Existing insights", "Objectives",
@@ -42,8 +47,88 @@ REQUIRED = ["Topic", "TL;DR Summary of findings", "Background", "Existing insigh
 APPENDIX_ROWS = ["Additional UXR docs", "Resources from XFN"]
 BANNERS = ("⚠️ TEST ARTIFACT — mock inputs, not a real study. Do not use as a deliverable.",
            "⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.")
+RUN_BANNERS = {"mock": BANNERS[0], "test": BANNERS[1], "real": None}
+# A one-line "do not cite" footer on every exported page of a mock or test plan (never a real one):
+# the last line of the Markdown, the last paragraph of the HTML (and each printed page), and the
+# Google Doc's page footer. It starts with neither the banner prefixes nor "TEST", on purpose.
+FOOTERS = ("Demo data — do not cite. Mock inputs, not a real study.",
+           "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable.")
+RUN_FOOTERS = {"mock": FOOTERS[0], "test": FOOTERS[1], "real": None}
+FOOTER_LIKE = re.compile(r"^(?:Demo data|Test run)\b.*\bdo not cite\b", re.I)
+DECISION_ROW = "What decisions will be made with this research?"
+DECISION_LABEL, FALLBACK_DECISION_LABEL = plan_native.DECISION_LABELS   # "Decision rule:", "Proposed decision rule:"
+# Plan-writing rules from content-rules.md (Objectives, Key research questions, Method & approach),
+# flagged as FIX OR ACCEPT: the researcher may keep a deliberate exception.
+MAX_OBJECTIVES = 4
+VAGUE_OBJECTIVE_VERBS = ("understand", "explore")
+CLOSED_QUESTION_WORDS = ("do", "does", "did", "will", "would", "can", "could", "should", "is", "are")
+WONT_TELL_US = re.compile(r"^won['’]t tell us:", re.I)
+
+
+def first_difference(found: str, expected: str) -> str:
+    """Name the first character where a pasted line differs, e.g. an em dash turned into a comma."""
+    i = next((k for k, (a, b) in enumerate(zip(found, expected)) if a != b), min(len(found), len(expected)))
+    def around(text):
+        return text[max(0, i - 12):i + 12]
+    note = ' — its em dash "—" (U+2014) is missing; an editor or hook may have swapped it' if "—" in expected and "—" not in found else ""
+    return f'character {i + 1}: found "{around(found)}", expected "{around(expected)}"{note}'
+
+
+def banner_rule(mode: str) -> str:
+    return (f'copy this banner exactly, right after the RACI (the dash is an em dash "—", U+2014): '
+            f'{RUN_BANNERS[mode]}')
+
+
+def footer_rule(mode: str) -> str:
+    return (f'copy this footer exactly as the last line of the plan, as a "> " line (the dash is an em dash "—", '
+            f'U+2014): {RUN_FOOTERS[mode]}')
+
+
+def check_footer(lines: list[str], mode: str) -> list[str]:
+    expected = RUN_FOOTERS[mode]
+    marks = [line for line in lines if line in FOOTERS or FOOTER_LIKE.match(line)]
+    if not expected:
+        return [f"A real run has no demo-data footer; remove: {marks[0]}"] if marks else []
+    body = [line for line in lines if line]
+    if marks == [expected] and body and body[-1] == expected:
+        return []
+    if not marks:
+        return [f"Missing footer for a {mode} run; {footer_rule(mode)}"]
+    if len(marks) > 1:
+        return [f"Duplicate footer for a {mode} run; keep one, {footer_rule(mode)}"]
+    if marks[0] != expected:
+        return [f"Wrong footer for a {mode} run ({first_difference(marks[0], expected)}); {footer_rule(mode)}"]
+    return [f"The footer must be the last line of the plan; {footer_rule(mode)}"]
+
+
+def check_banner(markdown, mode):
+    """Run-type checks on the Markdown: the exact test banner after the RACI, and the exact footer."""
+    expected = RUN_BANNERS[mode]
+    lines = [plain(line.strip().lstrip('> ').strip()) for line in markdown.splitlines()]
+    warnings = [line for line in lines if line.startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
+    problems = []
+    if warnings != ([expected] if expected else []):
+        if not expected:
+            problems.append(f"A real run has no test banner; remove: {warnings[0]}")
+        elif not warnings:
+            problems.append(f"Missing banner for a {mode} run; {banner_rule(mode)}")
+        elif len(warnings) > 1:
+            problems.append(f"Duplicate banner for a {mode} run; keep one, {banner_rule(mode)}")
+        else:
+            problems.append(f"Wrong banner for a {mode} run ({first_difference(warnings[0], expected)}); {banner_rule(mode)}")
+    elif expected:
+        informed = next((i for i,l in enumerate(lines) if l.startswith('- Informed:')), -1)
+        if not (informed >= 0 and OVERVIEW in lines and lines[informed+1:lines.index(OVERVIEW)] and
+                [l for l in lines[informed+1:lines.index(OVERVIEW)] if l] == [expected]):
+            problems.append(f"Test banner must immediately follow the RACI before Project Plan Overview; {banner_rule(mode)}")
+    return problems + check_footer(lines, mode)
+
+
 TIMING = re.compile(r"^(Weeks?|Days?|Months?) (\d+)(?:\s*[–-]\s*(\d+))?: (.+)$")
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
+# Participant-facing wording written right after a "Task:" or "Probe:" label (e.g. Probe: “What did
+# you expect?”) is the plan's own script text, not a source quote, so CONFIRM QUOTE skips it.
+SCRIPT_LABEL = re.compile(r"(?:^|[\s(\[>-])(?:Task|Probe)(?:\s+\d+)?:\s*$", re.I)
 GWS_FALLBACK = Path.home() / ".config" / "gohan" / "bin" / "gws"
 PAGE_W, PAGE_H, MARGIN = 792, 612, 54          # landscape letter, 0.75in margins
 OVERVIEW_COLS, TIMELINE_LABEL_COL = [150, 534], 160
@@ -57,6 +142,14 @@ FILE_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 
 class LayoutError(ValueError):
     pass
+
+
+def write_private(path, text: str) -> None:
+    """Write a working file readable and writable by its owner only (mode 0600), also over an existing file."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(text)
 
 
 def cells(line: str) -> list[str]:
@@ -108,8 +201,25 @@ def parse(markdown: str) -> dict:
             milestones.append({"label": pair[0], "text": pair[1] if len(pair) > 1 else ""})
         elif s.strip().startswith("*") and s.strip().endswith("*"):
             note = s.strip().strip("*").strip()
+    footer = next((plain(s.lstrip("> ").strip()) for s in reversed(lines) if plain(s.lstrip("> ").strip()) in FOOTERS), None)
+    decision, label = decision_item(rows)
     return {"crumb": crumb, "title": title, "updated": updated, "raci": raci, "banner": banner,
-            "rows": rows, "milestones": milestones, "note": note}
+            "rows": rows, "milestones": milestones, "note": note, "footer": footer, "decision": decision,
+            "decision_label": label,
+            "decision_text": f"{label} {norm(approved_text(decision))}" if decision else None}
+
+
+def decision_item(rows: list[dict]) -> tuple[str | None, str | None]:
+    """The line shown under the title, always approved wording from the decision row, never new text.
+
+    The row's 'Proposed definitions' bullet (advance / revise / retest, in the study's own terms) is
+    labeled "Decision rule:"; without one, the row's first bullet is labeled "Proposed decision rule:"."""
+    row = next((r for r in rows if r["label"] == DECISION_ROW), None)
+    lines = [LIST_PREFIX.sub("", line) for line in items(row)] if row else []
+    rule = next((line for line in lines if plain(line).lower().startswith("proposed definitions")), None)
+    if rule:
+        return rule, DECISION_LABEL
+    return (lines[0], FALLBACK_DECISION_LABEL) if lines else (None, None)
 
 
 def items(row: dict) -> list[str]:
@@ -120,9 +230,9 @@ def is_subhead(line: str) -> bool:
     return bool(re.fullmatch(r"(<u>)?\*\*[^*]+\*\*(</u>)?", line.strip()))
 
 
-def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
+def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[str], list[str]]:
     p = parse(markdown)
-    failures, flags, quotes = [], [], []
+    failures, flags, quotes = check_banner(markdown, run_type) if run_type else [], [], []
     labels = [r["label"] for r in p["rows"]]
     for label in REQUIRED:
         if label not in labels:
@@ -143,7 +253,8 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
         except LayoutError as exc:
             failures.append(str(exc))
     if p["banner"] and p["banner"] not in BANNERS:
-        failures.append("Unrecognized warning banner; use the TEST ARTIFACT or TEST RUN line exactly")
+        failures.append("Unrecognized warning banner; copy one of these exactly (the dash is an em dash \"—\", U+2014): "
+                        + " or ".join(BANNERS))
     if len(p["milestones"]) != 4:
         failures.append(f"Research Timeline needs 4 phases; found {len(p['milestones'])}")
     for m in p["milestones"]:
@@ -167,6 +278,30 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
             for h in hyps:
                 if "(Researcher hypothesis" not in h and "(Stakeholder assumption" not in h:
                     flags.append(f"Hypothesis has no origin label: {plain(h)[:90]!r}")
+    if "Objectives" in rows:
+        objectives = items(rows["Objectives"])
+        if len(objectives) > MAX_OBJECTIVES:
+            flags.append(f"Objectives has {len(objectives)} items; at most four fit one study. Split the study or defer the weakest objective.")
+        for o in objectives:
+            words = plain(LIST_PREFIX.sub("", o)).split()
+            lead = [w.strip(",:;.").lower() for w in words[:2]]
+            vague = lead[:1] if lead[:1] and lead[0] in VAGUE_OBJECTIVE_VERBS else (
+                lead if len(lead) == 2 and lead[0] == "to" and lead[1] in VAGUE_OBJECTIVE_VERBS else None)
+            if vague:
+                flags.append(f"Objective starts with {' '.join(words[:len(vague)])!r}; lead with an output verb (identify, evaluate, compare, "
+                             f"describe, quantify or prioritize) and the decision it serves: {plain(o)[:90]!r}")
+    if "Key research questions" in rows:
+        for q in items(rows["Key research questions"]):
+            words = plain(LIST_PREFIX.sub("", q)).split()
+            if words and words[0].strip(",:;.").lower() in CLOSED_QUESTION_WORDS:
+                flags.append(f"Key research question uses closed wording ({words[0]!r} invites a yes or no); reword it "
+                             f"with what, how, where, when or why: {plain(q)[:90]!r}")
+    if "Method & approach" in rows:
+        method = [plain(LIST_PREFIX.sub("", l)) for l in items(rows["Method & approach"])]
+        if not any(WONT_TELL_US.match(l) for l in method):
+            flags.append("Method & approach needs a closing bullet that starts '<u>Won't tell us:</u>' and names the method's main blind spot.")
+        elif not WONT_TELL_US.match(method[-1]):
+            flags.append("Method & approach: the '<u>Won't tell us:</u>' line must be the closing bullet, after every method bullet.")
     for label in ("Existing insights", "Objectives"):
         if label in rows and any("**" in l for l in items(rows[label])):
             flags.append(f"{label}: no bold inside this row (team template style); underline a lead-in instead.")
@@ -181,6 +316,8 @@ def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
         for l in r["lines"]:
             for mt in QUOTE.finditer(l):
                 q = mt.group(1) or mt.group(2)
+                if SCRIPT_LABEL.search(plain(l[:mt.start()]).rstrip("_")):
+                    continue                 # Task:/Probe: wording is the plan's own script, not a quote
                 if len(q.split()) >= 4:
                     quotes.append(f"{r['label']}: “{q}”")
     return failures, flags, quotes
@@ -276,7 +413,8 @@ table{{border-collapse:collapse}}td{{border:1px solid #000;vertical-align:top;pa
 .lab{{font-weight:bold}}.band{{background:{GREEN};color:#fff;font-family:'DM Serif Display';font-size:15pt}}
 .sub{{font-weight:bold}}.sub2{{font-weight:bold;margin-top:10pt}}.scope{{font-weight:bold;text-decoration:underline}}
 .note{{font-style:italic;font-size:9pt;margin-top:4pt}}ul,ol{{margin:0}}a.lk{{color:#000;text-decoration:none}}
-a.ext{{color:#1155CC;text-decoration:underline}}"""
+a.ext{{color:#1155CC;text-decoration:underline}}.decision{{font-size:10pt;margin-bottom:6pt}}
+.demo{{font-style:italic;font-size:8pt;color:#666666;margin-top:14pt}}"""
 
 
 def weeks(milestones: list[dict]) -> tuple[str, list[int], list[tuple[str, set[int], str]]]:
@@ -298,8 +436,10 @@ def to_html(markdown: str) -> str:
     p = parse(markdown)
     unit, cols, phases = weeks(p["milestones"])
     out = [f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>",
-           f'<p class="crumb">{H.escape(p["crumb"])}</p>', f'<p class="title">{H.escape(p["title"])}</p>',
-           f'<p class="updated">{H.escape(p["updated"])}</p>', '<ul class="raci">']
+           f'<p class="crumb">{H.escape(p["crumb"])}</p>', f'<p class="title">{H.escape(p["title"])}</p>']
+    if p["decision"]:
+        out.append(f'<p class="decision"><b>{p["decision_label"]}</b> {inline(p["decision"])}</p>')
+    out += [f'<p class="updated">{H.escape(p["updated"])}</p>', '<ul class="raci">']
     out += [f"<li>{raci_line(r)}</li>" for r in p["raci"]] + ["</ul>"]
     if p["banner"]:
         out.append(f'<p style="margin-top:10pt;margin-bottom:6pt"><span style="background-color:#FFF2CC;color:#7F6000;font-weight:bold">{H.escape(p["banner"])}</span></p>')
@@ -323,7 +463,14 @@ def to_html(markdown: str) -> str:
     out.append('<tr><td class="band" colspan="2">Appendix</td></tr>')
     for r in [r for r in p["rows"] if r["band"] == "APPENDIX"]:
         out.append(f'<tr><td class="lab">{H.escape(r["label"])}</td><td>{cell_html(r)}</td></tr>')
-    out.append("</table></body></html>")
+    out.append("</table>")
+    if p["footer"]:
+        # Last paragraph on screen; every printed page through the page margin box. publish moves it
+        # into the Google Doc's own page footer.
+        out[0] = out[0].replace("</style>", "@page{@bottom-center{content:" + json.dumps(p["footer"], ensure_ascii=False)
+                                + ";font-family:'DM Sans';font-style:italic;font-size:8pt;color:#666666}}</style>")
+        out.append(f'<p class="demo">{H.escape(p["footer"])}</p>')
+    out.append("</body></html>")
     return "\n".join(out)
 
 
@@ -357,6 +504,8 @@ def layout_requests(doc: dict) -> list[dict]:
     for t in [e for e in c if "table" in e]:
         n, rows = t["table"]["columns"], t["table"]["rows"]
         widths = OVERVIEW_COLS if n == 2 else [TIMELINE_LABEL_COL] + [(usable - TIMELINE_LABEL_COL) / (n - 1)] * (n - 1)
+        reqs.append({"updateTableRowStyle": {"tableStartLocation": {"index": t["startIndex"]},
+                     "tableRowStyle": {"preventOverflow": True}, "fields": "preventOverflow"}})
         for i, w in enumerate(widths):
             reqs.append({"updateTableColumnProperties": {"tableStartLocation": {"index": t["startIndex"]}, "columnIndices": [i],
                          "tableColumnProperties": {"widthType": "FIXED_WIDTH", "width": pt(w)}, "fields": "widthType,width"}})
@@ -369,6 +518,7 @@ def layout_requests(doc: dict) -> list[dict]:
         if para and any("horizontalRule" in x for x in para["elements"]):
             reqs.append({"updateTextStyle": {"range": {"startIndex": e["startIndex"], "endIndex": e["endIndex"]},
                          "textStyle": {}, "fields": "backgroundColor"}})
+    reqs.extend(plan_native.style_requests(doc))
     return reqs
 
 
@@ -472,11 +622,79 @@ class RaciPreflight(HTMLParser):
             self.in_list = False
 
 
-def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None) -> dict:
+def check_html_banner(markup, mode):
+    # Validate visible paragraph text, not stylesheet/comments or a warning elsewhere in the file.
+    class Paragraphs(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.parts = None; self.lines = []
+        def handle_starttag(self, tag, attrs):
+            if tag in ("li", "p", "h2"): self.parts = []
+        def handle_data(self, data):
+            if self.parts is not None: self.parts.append(data)
+        def handle_endtag(self, tag):
+            if tag in ("li", "p", "h2") and self.parts is not None:
+                self.lines.append("".join(self.parts).strip()); self.parts = None
+    reader = Paragraphs(); reader.feed(markup); reader.close()
+    expected, footer = RUN_BANNERS[mode], RUN_FOOTERS[mode]
+    warnings = [t for t in reader.lines if t.startswith(("⚠", "TEST ARTIFACT", "TEST RUN"))]
+    idx = next((i for i,t in enumerate(reader.lines) if t.startswith("Informed:")), -1)
+    if warnings != ([expected] if expected else []) or (expected and (idx < 0 or reader.lines[idx+1:idx+2] != [expected] or "Project Plan Overview" not in reader.lines[idx+2:])):
+        rule = banner_rule(mode) if expected else "a real run has no test banner"
+        raise LayoutError(f"Missing, wrong or misplaced HTML test banner ({rule}); nothing was created")
+    marks = [t for t in reader.lines if t in FOOTERS or FOOTER_LIKE.match(t)]
+    if marks != ([footer] if footer else []) or (footer and reader.lines[-1:] != [footer]):
+        rule = f"the last paragraph must read exactly: {footer}" if footer else "a real run has no demo-data footer"
+        raise LayoutError(f"Missing, wrong or misplaced HTML footer ({rule}); nothing was created")
+
+
+def footer_setup_requests(doc: dict, footer: str | None) -> list[dict]:
+    """Batch 1 (with the layout): one page footer on every page, and drop the HTML's body copy."""
+    if not footer:
+        return []
+    reqs = [{"updateDocumentStyle": {"documentStyle": {"useFirstPageHeaderFooter": False, "useEvenPageHeaderFooter": False},
+             "fields": "useFirstPageHeaderFooter,useEvenPageHeaderFooter"}}]
+    if not doc.get("documentStyle", {}).get("defaultFooterId"):
+        reqs.append({"createFooter": {"type": "DEFAULT"}})
+    content = doc.get("body", {}).get("content", [])
+    last = next((e for e in reversed(content) if "paragraph" in e and norm(native_text(e["paragraph"]["elements"]))), None)
+    if last and norm(native_text(last["paragraph"]["elements"])) == norm(footer):
+        # Keep the paragraph mark; delete only its text. It is the last body content, so no other
+        # request in this batch moves.
+        reqs.append({"deleteContentRange": {"range": {"startIndex": last["startIndex"], "endIndex": last["endIndex"] - 1}}})
+    return reqs
+
+
+def footer_text_requests(doc: dict, footer: str | None) -> list[dict]:
+    """Batch 3: write the exact footer line into the Doc's default page footer."""
+    if not footer:
+        return []
+    fid = doc.get("documentStyle", {}).get("defaultFooterId")
+    part = doc.get("footers", {}).get(fid) if fid else None
+    if part is None:
+        raise LayoutError("The Doc was created but its page footer is missing; treat it as a partial document")
+    content = part.get("content", [])
+    if norm(" ".join(native_text(e["paragraph"]["elements"]) for e in content if "paragraph" in e)) == norm(footer):
+        return []
+    start = content[0].get("startIndex", 0) if content else 0
+    end = content[-1].get("endIndex", 1) if content else 1
+    reqs = []
+    if end - 1 > start:
+        reqs.append({"deleteContentRange": {"range": {"segmentId": fid, "startIndex": start, "endIndex": end - 1}}})
+    reqs.append({"insertText": {"location": {"segmentId": fid, "index": start}, "text": footer}})
+    reqs.append({"updateTextStyle": {"range": {"segmentId": fid, "startIndex": start, "endIndex": start + utf16_len(footer)},
+                 "textStyle": {"weightedFontFamily": {"fontFamily": "DM Sans"}, "italic": True, "fontSize": pt(8),
+                               "foregroundColor": {"color": {"rgbColor": {"red": 0.4, "green": 0.4, "blue": 0.4}}}},
+                 "fields": "weightedFontFamily,italic,fontSize,foregroundColor"}})
+    return reqs
+
+
+def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None, *, run_type: str) -> dict:
     people = json.loads(Path(people_path).read_text()) if people_path else {}
     source = Path(html_path).expanduser().resolve()
     if not source.is_file():
         raise LayoutError(f"HTML file not found: {source}; nothing was created")
+    page_evidence.preflight()
+    check_html_banner(source.read_text(encoding="utf-8"), run_type)
     binary = resolve_gws(binary)  # resolve against the caller's cwd, before changing directories
     if not isinstance(people, dict) or any(not valid_email(v) for v in people.values()):
         raise LayoutError("--people must map confirmed names to work emails")
@@ -497,8 +715,11 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
         if reqs:
             gws(binary, "docs", "documents", "batchUpdate", "--params", json.dumps({"documentId": doc_id}),
                 body={"requests": reqs, "writeControl": {"requiredRevisionId": rev}})
-    d = fetch(); batch(layout_requests(d), d["revisionId"])
+    footer = RUN_FOOTERS[run_type]
+    d = fetch(); batch(layout_requests(d) + footer_setup_requests(d, footer), d["revisionId"])
     d = fetch(); reqs, missing = chip_requests(d, people); batch(reqs, d["revisionId"])
+    if footer:
+        d = fetch(); batch(footer_text_requests(d, footer), d["revisionId"])
     return {"id": doc_id, "url": created.get("webViewLink"), "chips": len(reqs) // 2, "names_without_email": missing}
 
 
@@ -672,7 +893,7 @@ def verify_appendix(table, plan, problems):
                 problems.append(f"Appendix {label}: item is not clickable as the approved link/chip, or its TBD text differs")
 
 
-def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
+def verify_content(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
     """Compare the native document with the approved content and identities, not just its labels."""
     plan = parse(markdown); problems = []
     if people is not None and not isinstance(people, dict):
@@ -693,6 +914,15 @@ def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> li
     return problems
 
 
+def verify(doc, markdown, people, *, run_type, pdf):
+    """Final verification requires rendered evidence; verify_content alone is not delivery."""
+    if not doc.get("revisionId"):
+        raise LayoutError("Missing native revision")
+    return (check_banner(markdown, run_type) + verify_content(doc, markdown, people)
+            + plan_native.check(doc, parse(markdown), RUN_BANNERS[run_type], page_evidence.read_pages(pdf),
+                                footer=RUN_FOOTERS[run_type]))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -701,27 +931,36 @@ def main() -> int:
     s = sub.add_parser("publish"); s.add_argument("html"); s.add_argument("--name", required=True)
     s.add_argument("--folder", required=True); s.add_argument("--people"); s.add_argument("--gws")
     s = sub.add_parser("verify"); s.add_argument("doc_json"); s.add_argument("plan"); s.add_argument("--people")
+    s.add_argument("--pdf", required=True, help="Fresh native PDF export of this exact revision")
+    for cmd in ("lint", "html", "publish", "verify"):
+        sub.choices[cmd].add_argument("--run-type", choices=RUN_BANNERS, required=True)
+    sub.add_parser("preflight", help="Check local export inspection tools before Doc creation")
     a = ap.parse_args()
     try:
+        if a.cmd == "preflight":
+            page_evidence.preflight(); print("Local page tools available (not authorization or Drive preflight)"); return 0
         if a.cmd == "lint":
-            failures, flags, quotes = lint(Path(a.plan).read_text())
+            failures, flags, quotes = lint(Path(a.plan).read_text(), a.run_type)
             for f in failures: print("FAIL:", f)
             for f in flags: print("FIX OR ACCEPT:", f)
             for q in quotes: print("CONFIRM QUOTE:", q, "— keep the quote marks only if this is word for word in the cited source")
             print(f"lint: {len(failures)} layout failure(s), {len(flags)} to fix or accept, {len(quotes)} quote(s) to confirm" if failures or flags or quotes else "PASS")
             return 1 if failures else 0
         if a.cmd == "html":
-            Path(a.out).write_text(to_html(Path(a.plan).read_text()), encoding="utf-8")
+            errors = check_banner(Path(a.plan).read_text(), a.run_type)
+            if errors: raise LayoutError("; ".join(errors))
+            write_private(a.out, to_html(Path(a.plan).read_text()))
             print(f"PASS: team-template HTML written -> {a.out}"); return 0
         if a.cmd == "publish":
-            result = publish(a.html, a.name, a.folder, a.people, a.gws)
+            result = publish(a.html, a.name, a.folder, a.people, a.gws, run_type=a.run_type)
             print(json.dumps(result)); return 0
         people = json.loads(Path(a.people).read_text()) if a.people else None
-        problems = verify(json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text(), people)
+        doc, md = json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text()
+        problems = verify(doc, md, people, run_type=a.run_type, pdf=a.pdf)
         for pr in problems: print("FAIL:", pr)
-        print("PASS: team template layout, chips, timeline, and clickable Appendix" if not problems else f"verify: {len(problems)} problem(s)")
+        print("PASS: native content, semantic styles and PDF page checks; inspect every page before handoff" if not problems else f"verify: {len(problems)} problem(s)")
         return 1 if problems else 0
-    except (LayoutError, OSError, KeyError, subprocess.TimeoutExpired) as e:
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as e:
         print(f"FAIL: {e}", file=sys.stderr); return 1
 
 
