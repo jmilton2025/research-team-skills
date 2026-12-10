@@ -138,7 +138,7 @@ Use parallel sub-agents (one per layer comparison) for independent verification.
 - **Frame ambiguous structural decisions BEFORE pushing.** Surface 2–3 options and wait for confirmation, even if the "right" answer seems obvious. Structural ambiguity compounds quietly (wrong task count → wrong randomization → wrong session length).
 - **Visual consistency over methodological purity — document the tradeoff.** When a design choice that improves visual consistency competes with a methodology constraint, favor consistency BUT document the methodology that was traded away AND flag the affected metric for special handling at analysis. Participants notice visual inconsistency before they engage with content; an odd-one-out task contaminates more data than the methodology compromise does.
 - **Flag every mismatch explicitly, never silently skip.** When something can't be added or doesn't match the spec, flag it with reason + suggested action + decision request.
-- **Auto-open created deliverables in browser.** After generating any plan doc, open it. If the output stayed inline (chat text, no doc was created — e.g. a scoping conversation that hasn't been asked to produce a doc yet), there's nothing to open; don't treat that as a missed step.
+- **Hand back the verified native Doc link; do not launch the researcher’s browser.**
 
 ## Output structure
 
@@ -162,7 +162,7 @@ The plan deliverable contains these eight components, in order:
 5. Draft the task list with per-task stimulus type.
 6. Draft the synthesis tail using the format that matches the measurement goal.
 7. Run the add-on absorption pass — write "None this round" in the register if nothing has surfaced yet.
-8. Output the plan in the 8-component structure above. Auto-open if it was written to a doc; if the output is inline chat text, skip the auto-open step rather than treating it as an error.
+8. In the header, add a one-column **phone handoff** before the wide matrix: decision; session target; approved total numbered slots **per group** (exclude display cards); first task and state; assigned device/order; direct labeled links, or “not yet drafted”; unresolved blocker. Keep each on its own short line. If mobile comparisons stack rather than appear simultaneously, record the exposure order and its measurement consequence. At 393 px, can a teammate find the first task and links without horizontal panning? If the Doc export pans, supply those same lines in the handoff message. Say whether you tested the export or native mobile Docs; untested is not a pass. Deliver the eight-component plan with its verified Doc link, without opening it.
 
 ## Bundled resources
 

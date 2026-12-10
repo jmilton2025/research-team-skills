@@ -75,13 +75,13 @@ Invoke [[usertesting-html]]. Pass forward from plan + script:
 - Button text per task (so prompts and buttons stay in lockstep)
 - Image-number labels needed (so side-by-side question wording maps correctly)
 
-Produce the HTML (header overview table + design tokens + per-task layouts + image labels + verified subtotals + image-quality QA).
+Produce the participant HTML (design tokens, per-task layouts, neutral image labels, verified subtotals and image QA) and keep the overview table in separate researcher notes.
 
 ### Step 4 — 3-layer triangulation
-Run the cross-artifact audit (see next section).
+Run the cross-artifact audit (see next section) and the required readback commands in `references/release-checks.md`: both script copies against the plan count, all stimulus orders, each changed control against its references, and named HTML/component links against verified targets. Rerun the gates after every revision; unavailable evidence is a blocker, not a previous PASS.
 
-### Step 5 — Open and review
-Open all three artifacts: Plan and Script open as their Google Doc if one was uploaded; HTML opens as the local file in a browser — these are two different mechanisms, not one "auto-open" action. If Doc upload isn't available in this environment, say so and hand back the local file/markdown path instead of failing silently — don't skip opening the artifacts that did work because one didn't. Surface any open decisions or blockers to the user (Output structure item 6 below).
+### Step 5 — Hand back the review links
+Give the researcher a compact one-column handoff with labeled links to the verified plan, reader Doc, programmer copy and each participant file/order. Never open the researcher's Docs automatically. Distinguish participant HTML usability from horizontal panning in a researcher Doc export. If a native deliverable or its readback is unavailable, identify the missing authorization or check rather than presenting a local draft as delivered.
 
 ## 3-layer triangulation audit
 
@@ -131,10 +131,10 @@ When artifacts have drifted (often after multiple revisions), run this checklist
 - **Show 2–3 approaches before significant structural decisions.** Especially when artifacts conflict — surface the options.
 - **Pending vs. live state labeled clearly.** Track `v2-queued (not pushed)` vs. `v1-live` per artifact. Don't cite pending edits as canonical.
 - **Frame ambiguous decisions BEFORE pushing.** Structural ambiguity (e.g., 6 vs. 7 tasks, recipe-context block vs. Task 1) compounds quietly — surface and confirm before propagating downstream.
-- **Open every artifact that was created, by its own mechanism.** Plan doc + script doc open as Google Docs (if uploaded); HTML opens as a local file. Don't treat this as one uniform "auto-open" action — see Step 5.
+- **Link each artifact separately.** Use Step 5’s phone-readable handoff; never substitute a folder link for a verified component.
 - **Flag every mismatch explicitly.** During reconciliation, surface each drift with reason + suggested action + decision request.
 - **Visual consistency over methodological purity — document the tradeoff.** When a layout change in HTML affects what the script can measure, document the change in BOTH artifacts (the methodology compromise in plan, the prompt rewrite in script, the visual choice in HTML) and flag the affected metric for analysis.
-- **Label test/demo runs.** When any part of this pipeline is generated for a mock-run, stress test, or demo rather than a real fielding, follow the same convention as `research-plan` / `mod-guide` / `report`: add `⚠️ TEST ARTIFACT — generated for a mock-run / demo, not a real deliverable. Do not file or share as real research.` directly under the header of the plan, script, and HTML (see `../../references/output-status-and-labeling-conventions.md`). This skill can produce a full plan+script+HTML bundle in one pass — the highest fabrication risk in the repo — so don't skip the label because the content looks obviously fake to you; it may not to someone who finds the file later without this context.
+- **Label test/demo runs.** When any part of this pipeline is generated for a mock-run, stress test, or demo rather than a real fielding, follow the same convention as `research-plan` / `mod-guide` / `report`: add `⚠️ TEST ARTIFACT — generated for a mock-run / demo, not a real deliverable. Do not file or share as real research.` directly under the header of the plan, script, and researcher-facing HTML review copy (mark the participant export as a test in its file metadata and handoff, not as an answer cue) (see `../../references/output-status-and-labeling-conventions.md`). This skill can produce a full plan+script+HTML bundle in one pass — the highest fabrication risk in the repo — so don't skip the label because the content looks obviously fake to you; it may not to someone who finds the file later without this context.
 - **One severity vocabulary, not two.** The 3-layer triangulation's per-sub-agent findings (Sub-agent A/B/C) and the drifted-study workflow's Blocker/Mismatch/Polish triage are the same kind of finding from two different entry points (new build vs. repair). Tag every sub-agent finding with Blocker/Mismatch/Polish too, so a triangulation report from a fresh build and a repair pass on a drifted one are directly comparable.
 
 ## Output structure
@@ -160,7 +160,7 @@ If the user reports that "the script and HTML are out of sync" (or similar):
    - **Polish** — cosmetic, low-impact
 4. Show the list to the user. Ask which to fix in this pass.
 5. Route fixes to the relevant artifact skill ([[usertesting-script]] for prompt edits, [[usertesting-html]] for visual edits, [[usertesting-plan]] for structural changes).
-6. Re-run triangulation after the fixes.
+6. Re-run triangulation **and** `references/release-checks.md` on the changed files and their actual linked readbacks, including both orders. Report what failed before the repair and what passed on the repeat.
 
 ## Bundled resources
 

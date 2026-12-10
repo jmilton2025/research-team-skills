@@ -44,16 +44,16 @@ This skill is commonly invoked standalone, before any plan or script document ex
 
 - **LEFT phone** = source/recipe view (title, steps, ingredient list, primary CTA button)
 - **RIGHT phone** = result view (cart, deliverable, output state)
-- Both visible at once on one screen
+- Both visible at once on desktop; see Rule 17 before assigning a phone.
 - For asked-vs-delivered framing, the source phone is always LEFT (no L/R randomization)
 
 ### 3. Two-cart side-by-side pattern (A/B preference)
 
 - Two cart phones side by side on one screen
 - **Randomize which appears L vs R** — position bias is real
-- Use neutral "Cart A / Cart B" position chips ONLY if the question references them; otherwise no caption
+- Use neutral "Cart A / Cart B" position chips ONLY if the question references them; otherwise use image numbers alone
 
-**Implementing the randomization in a static file:** a single HTML file can't randomize per participant on its own. Pick one and note the choice in the header overview table or build notes:
+**Implementing the randomization in a static file:** a single HTML file can't randomize per participant on its own. Pick one and note the choice in the private overview table or build notes:
 - Produce two mirrored files (e.g., `-la.html` / `-lb.html` with positions swapped) and tell the UserTesting programmer to alternate which one loads, or
 - Ship one file and add an explicit note for the programmer to randomize L/R at the platform level.
 
@@ -84,7 +84,7 @@ If the source phone shows "Classic Buttermilk Pancakes," the deliverable phone h
 
 ### 6. Image-number labels under EVERY phone in multi-image stimuli
 
-When a stimulus shows 2+ phones, label each phone with both an image number AND a content descriptor on two stacked lines:
+When a stimulus shows 2+ phones, use neutral position labels (Image 1 / Image 2), fixed across both orders. For unlike objects, an approved factual noun on the next line can distinguish them:
 
 ```html
 <div class="phone-label">Image 1<br>Recipe</div>
@@ -95,7 +95,8 @@ CSS:
 ```css
 .phone-label {
   text-align: center;
-  font-size: 11.5px;
+  font-size: 14px;
+  color: var(--meta-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -164,16 +165,13 @@ If the recipe phone's button says "Add all 6 ingredients to cart," the question 
 
 Each section banner in the HTML matches the script's task number — e.g., `Task 4 · Tomato Basil Soup · 80% (Basil garnish missing)`. This is deliberately the same kind of information Rule 12 bans from participant-facing captions — that's intentional, because **the section banner is internal chrome for the researcher and programmer, not part of the stimulus.** It exists so the two of you can say "Task 4" and mean the same screen; a participant must never see it.
 
-**Build it as internal-only, not as an assumption to remember:**
-- Give it a distinct class, e.g. `.internal-ref-banner`, styled visibly different from any participant-facing text (a bold, obviously-a-label treatment) so it can't be mistaken for stimulus copy.
-- Whoever screenshots or exports the file for UserTesting must crop it out / it must be hidden before a participant sees the screen. Don't rely on someone remembering this by convention alone — say so explicitly in the file's build notes, and treat "internal banners still visible" as a leak on the same footing as a leaky caption under Rule 12.
-- If the file will be screenshotted as-is (not manually cropped), consider a print/export CSS rule that hides `.internal-ref-banner` and toggle it back on for internal review — whichever mechanism you use, note it in the header overview table so the next person doesn't re-discover the gap.
+**Default closed:** put researcher notes, task maps and answer keys in separate build notes. The starter's `.internal-ref-banner` is hidden by default. Only a private researcher preview opts in with `.researcher-review`; never ship that class, an internal overview table, or answers in alt text or the tab title. Check the exported participant file, not a cropped researcher screenshot.
 
 **Why:** prevents off-by-one errors when researcher and programmer cross-reference, without leaking the failure mode to participants — which is why it must stay separated from anything Rule 12 governs.
 
-### 15. Header overview table at top of file
+### 15. Overview table in researcher notes
 
-The HTML stimuli file includes a top-of-file overview table summarizing every task and what variation it tests. Gives the researcher a quick visual map; speeds debugging.
+The private researcher build notes include an overview table summarizing every task and what variation it tests. Gives the researcher a quick visual map; speeds debugging.
 
 ### 16. Default phone mockup specs
 
@@ -184,7 +182,7 @@ The HTML stimuli file includes a top-of-file overview table summarizing every ta
 
 ### 17. Side-by-side phones share scaled width
 
-When two phones appear side by side, scale each proportionally so both fit on a standard desktop screen without horizontal scroll.
+When two phones appear side by side, keep both readable without horizontal scroll on desktop. Stack them in numbered order on narrow screens rather than shrinking the text. If simultaneous comparison is required, stacking changes the task: agree on a different design or device before fielding.
 
 ### 18. `.phone--compact` variant for dense content
 
@@ -206,7 +204,7 @@ When the task is "would the user actually [take action] on X?" (where X is a spe
 
 **This rule only applies to the rare, explicitly-approved exception to [[usertesting-plan]]'s default "no conditional logic" rule** (no branching, no skip logic, every participant sees every question). Most studies never trigger this rule at all — if the plan hasn't documented and approved a specific conditional follow-up in its Discipline notes, don't add branching to the HTML on your own judgment; build flat, per the default. When a study genuinely has an approved conditional question, mark it so the deviation is visible everywhere it matters, not just in the HTML.
 
-Conditional questions (those that only fire for a subset of participants) get a yellow callout banner directly above the question card.
+In the **researcher/programmer preview only**, an approved conditional question gets a yellow callout above its card. Omit the banner from the participant export.
 
 CSS:
 ```css
@@ -231,7 +229,7 @@ Every HTML stimulus uses the established design-token set so visuals stay consis
 | `--label-ink` | `#2D4A3E` | Section banners, headers, primary text |
 | `--ic-bg` | `#FFFFFF` | Phone body background |
 | `--row-divider` | `#E8E8E8` | Cart row dividers |
-| `--meta-muted` | `#6B7280` | Meta labels, secondary text |
+| `--meta-muted` | `#535C68` | Meta labels, secondary text |
 | `--asked-bg` | `#F3F4F6` | Single-row card asked-pane background (Rule 4) |
 | `--added-bg` | `#E6F4EA` | Single-row card added-pane background (Rule 4) |
 | `--star-color` | `#F5A623` | Hero-block star rating (Rule 8) |
@@ -272,15 +270,16 @@ Run a dedicated image-accuracy pass before sharing or fielding. Audit every prod
 1. Confirm the task list (task count, stimulus type per task) and the per-task inputs this skill needs (button text, image labels). Get these from an existing plan/script if one exists — invoking [[usertesting-plan]] and [[usertesting-script]] (via the Skill tool, if installed) is the fastest way to produce those artifacts properly. But when the ask is for fast pixels with no plan or script yet (a normal, common trigger for this skill — see "When to use this skill"), don't block on producing those first: confirm the handful of missing inputs directly with the requester in one message (task count, what each task is testing, and — per usertesting-plan's baseline-first rule — whether a 100%-success baseline task and a wrong-item/unprompted-detection capstone are both in scope), then proceed. HTML built this way is the authoritative source for button text and image labels until a script exists to reconcile against (Rule 13, Rule 6).
    - **1a. Show 2–3 layout approaches before building the full file**, per Standing preferences — even a quick verbal description of each option is enough for a fast-turnaround ask. Wait for a pick before building every task. Skip only if the requester has already specified the exact layout or explicitly asks to skip this step.
 2. Set up the design-token block at the top of the HTML `<style>` — use the full Rule 21 set, not just the tokens the first task needs.
-3. Build the header overview table.
+3. Build the overview in the separate researcher notes.
 4. For each task, build the section banner + stimulus layout (dual-phone / two-cart / single-row / single-cart-annotated).
 5. Apply image-number labels under every phone in multi-image stimuli.
 6. Verify recipe name continuity across phones.
 7. Verify all CTA button text matches the corresponding script prompts verbatim (or vice versa — whichever artifact came first, per Rule 13).
-8. Strip any leaky pre-reveal captions and any pre-revealing mismatch pills. Confirm every internal reference banner (Rule 14) is marked `.internal-ref-banner` and will be cropped/hidden before fielding — this is a leak check, not a nice-to-have.
+8. Strip any leaky pre-reveal captions and any pre-revealing mismatch pills. Confirm every internal reference banner (Rule 14) is marked `.internal-ref-banner` and is hidden in the default participant render — this is a leak check, not a nice-to-have.
 9. Recalculate every subtotal: `sum(line_item_prices) === subtotal` per cart.
 10. Run the image-quality QA pass on every product image and emoji (Rule 22) — including the placeholder-imagery flag if no real photography exists yet.
-11. Auto-open the HTML in browser (see Standing preferences for the no-browser fallback).
+11. **Release gate:** follow `references/participant-release.md`. Run `scripts/check_stimulus.cjs` on the delivered HTML at phone and desktop sizes, with `--mirrored` for paired orders. Require measured label contrast ≥4.5:1; verify neutral labels and the actual order mapping. Run `scripts/check_links.cjs` before notes conversion is shared and on fresh native notes after any authorized write. Missing inputs/tools are unverified, not a pass.
+12. Auto-open the HTML in browser (see Standing preferences for the no-browser fallback).
 
 ## Bundled resources
 

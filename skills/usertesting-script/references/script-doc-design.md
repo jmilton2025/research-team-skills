@@ -58,7 +58,10 @@ With `gws` signed in (run outside the sandbox):
 
 ```
 python3 scripts/script_doc_layout.py validate --spec spec.json
-python3 scripts/script_doc_layout.py build --doc-id <new empty Doc id> --spec spec.json
+python3 scripts/script_doc_layout.py build --doc-id "$NEW_EMPTY_DOC_ID" --spec spec.json &&
+  python3 scripts/release_script.py --doc-id "$NEW_EMPTY_DOC_ID" --spec spec.json --program programming.md --expected "$N"
 ```
 
-`build` runs 5 phases, each write bound to the Doc revision it was planned on, then reads the Doc back and prints PASS or the list of design checks that failed. With another Docs connector, run `plan --phase N --doc <fetched Doc JSON> --spec spec.json` for N = 1…5, apply each request list with the connector's batchUpdate, and fetch the Doc again before the next phase; finish with `verify --doc <fetched Doc JSON> --spec spec.json`. Only a PASS counts as the design being applied.
+The shared builder runs 6 phases, each write bound to the Doc revision it was planned on, then reads the Doc back and prints PASS or the list of design checks that failed. With another Docs connector, run `plan --phase N --doc <fetched Doc JSON> --spec spec.json` for N = 1…6, apply each request list with the connector's batchUpdate, and fetch the Doc again before the next phase; finish with `python3 scripts/release_script.py --doc reader.json --spec spec.json --program programming.md --expected N` using fresh native JSON (all tabs) and the independently approved count. Layout and prompt checks must both pass.
+
+For separately numbered groups in different tabs, supply the whole native readback and run the release gate for **each** group’s spec, programmer copy, `--tab-id`, `--expected` (group budget) and `--total-expected` (combined approved budget). This checks all tabs for uninspected or compound prompts and the selected group against its own layout. Do not deliver until every group passes.

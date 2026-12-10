@@ -1,0 +1,8 @@
+{
+  "body": {"content": [{"table": {"tableRows": [{"tableCells": [
+    {"content": [{"paragraph": {"elements": [{"textRun": {"content": "Q1  What changed?\n"}}]}}]},
+    {"content": [{"table": {"tableRows": [{"tableCells": [
+      {"content": [{"paragraph": {"elements": [{"textRun": {"content": "Explain your choice.\n"}}]}}]}
+    ]}]}}]}
+  ]}]}}]}
+}

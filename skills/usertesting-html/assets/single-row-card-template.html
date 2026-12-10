@@ -20,14 +20,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>UT Stimuli — Single-Row Card</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipe items</title>
 <style>
   :root {
     --ic-green: #0AAD0A;
     --label-ink: #2D4A3E;
     --ic-bg: #FFFFFF;
     --row-divider: #E8E8E8;
-    --meta-muted: #6B7280;
+    --meta-muted: #535C68;
     --asked-bg: #F3F4F6;
     --added-bg: #E6F4EA;
     --star-color: #F5A623;
@@ -40,9 +41,9 @@
   .internal-ref-banner {
     background: #111827; color: #FBBF24; font-family: "SF Mono", Menlo, monospace;
     font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
-    padding: 6px 14px; border-radius: 4px 4px 0 0; display: inline-block;
+    padding: 6px 14px; border-radius: 4px 4px 0 0; display: none;
   }
-  .fielding-mode .internal-ref-banner { display: none; }
+  .researcher-review .internal-ref-banner { display: inline-block; }
 
   .stimulus-section { margin-bottom: 48px; max-width: 520px; }
 
@@ -93,6 +94,10 @@
     border-radius: 3px;
     margin-right: 10px;
     vertical-align: middle;
+  }
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    .asked-pane, .added-pane { padding: 10px; overflow-wrap: anywhere; }
   }
 </style>
 </head>

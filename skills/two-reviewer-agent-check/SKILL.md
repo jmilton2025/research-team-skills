@@ -85,6 +85,8 @@ If the Agent tool isn't available, say so and run the two briefs yourself, one a
 - Order: must-fix first, then should-fix.
 - Verdict: **READY ✅** when there are no must-fixes; **FIX FIRST — N must-fixes** otherwise.
 
+**Do not confuse draft quality with check quality.** `FIX FIRST` evaluates the input draft. If this check is itself under test, correctly detecting a seeded error is a passing checker run. Compare the actual verdict and detected problems with the expected ones, in a separate field; a correct stop is not a skill failure. When `/report` calls this skill, return the two actual review records for its revision check.
+
 ### 5. Show the result
 
 ```
