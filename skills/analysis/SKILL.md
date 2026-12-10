@@ -5,19 +5,19 @@ description: Use when analyzing qualitative UX research data (moderated usabilit
 
 # UX Research Analysis
 
-Use this skill to turn authorized, deidentified qualitative data into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and final approval; AI extracts, codes, counts, challenges and documents evidence.
+Use this skill to turn study data, deidentified as P01, P02, P03 ... before it is read, into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and says when the delivered Sheet and Doc are final; AI extracts, codes, counts, challenges and documents evidence.
 
 ## Non-negotiable contract
 
-1. **Do not open or process a source until the pre-ingestion authorization and privacy gate passes.**
-2. **Analyze only the exact approved scope.** A request for "five" items is not enough; identify the five tasks, sections, responses, files or line ranges.
+1. **Deidentify before you read.** Participants become P01, P02, P03 ... before any source content enters the conversation (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
+2. **Analyze only the exact requested scope.** Name the units: "the first five users" means the first five distinct participants in source order, with all of their rows (`--first 5`). List them by case key and row type before coding, and flag a pilot, empty or reply-only row instead of silently swapping it.
 3. **Trace every evidence item to an exact source locator and preserve how it was elicited.**
 4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes.
 5. **Match claim strength to the sample and method.** One session cannot establish a theme, pattern, prevalence, saturation or transferable product recommendation.
 6. **Code before you write.** Every finding in the Doc traces to a code, a count and an evidence row in the coded Sheet. No Sheet row, no finding.
 7. **Counts come from the Sheet.** Support cells are computed from Case Coding with `fill-support`, never typed by hand.
-8. **Run evidence QA before asking the researcher to approve findings.** Do not use researcher approval to discover preventable evidence errors.
-9. **Run mode-aware final QA before delivery.** A limitation must stay visible; approval does not convert weak evidence into strong evidence.
+8. **Run evidence QA before writing the Doc.** The researcher reviews finished files; do not leave them to find preventable evidence errors.
+9. **Run mode-aware final QA before delivery.** A limitation must stay visible; nothing converts weak evidence into strong evidence.
 
 ## H.E.A.R.T. operating principles
 
@@ -33,58 +33,52 @@ Use this skill to turn authorized, deidentified qualitative data into **a coded 
 
 | Stage | Work | Gate |
 |---|---|---|
-| 0 | Run `scripts/check_connections.py`; show its banner first | Both lines ✅, or the researcher has the Fix line |
-| 1 | Intake metadata without opening sources | Authorization, reuse and deidentification confirmed |
-| 2 | Open the approved source; audit quality and scope | No unexpected identifiers; provenance and scope recorded |
+| 0 | Run `scripts/check_connections.py`; show its banner, then the "Got your … starting now" line | Both lines ✅, or the researcher has the Fix line |
+| 1 | Intake metadata; deidentify the source (P01, P02 ...) | Stripped copy written and checked |
+| 2 | Open the stripped copy; audit quality and scope | No leftover identifiers; provenance and scope recorded |
 | 3 | Pick the **lens** (study type), then route by sample size | Lens and mode named |
-| 4 | Propose framing, scope, method and the **Sheet plan** | Researcher approves |
+| 4 | Decide framing, scope, method and the **Sheet plan** (no approval stop) | Recorded on Start here and Decision audit |
 | 5 | Build the **coded Sheet** packet | `sheet_contract.py validate` passes |
 | 6 | Early evidence QA on the Sheet | Failures fixed or removed |
-| 7 | Researcher reviews the Sheet and draft findings | Approval, read back |
+| 7 | Go straight on to the Doc (no approval stop) | Evidence QA passed |
 | 8 | Write the **findings Doc** from the Sheet; final QA | No applicable check fails |
-| 9 | Create the Sheet and the Doc in the confirmed folder; read both back | Both verified |
+| 9 | Create the Sheet and the Doc in the researcher's own Drive (private); read both back; give the links | Both verified |
 
 ## 0. Connection check, first, before any questions
 
 Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no research data.
 
 - **✅ both lines:** continue.
-- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. Re-run the check before using the bundled Google writers. If the researcher already has an approved Sheets/Docs connector instead, confirm its access to the named project folder; do not require a second integration.
+- **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. Re-run the check before using the bundled Google writers. If the researcher already has a Sheets/Docs connector instead, use it; do not require a second integration.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
+
+**Then tell the researcher you've started**, in one line right under the banner, before any other work, so they know the source arrived and the analysis is running: `📥 Got your <file or Sheet name> (<tab or file>, <scope, e.g. first 5 users>). Starting the analysis now: I'll deidentify it as P01, P02 ... first, then give you the coded Sheet and the report.` Name the source the way the researcher would recognize it; never print an ID or link.
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after "signed in as" wherever the deliverables name the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: "What name should I put as the researcher?"
 
-## 1. Pre-ingestion authorization and privacy gate
+## 1. Intake, then deidentify before reading (P01, P02, P03 ...)
 
-Before reading a pasted transcript, opening an attachment, following a document link, transcribing media or sending content to another tool, gather only metadata:
+**Do not ask for approvals the researcher has already given by running the skill.** Researchers run this skill on their own study data, collected for research; do not ask whether it is approved for AI-assisted analysis, and do not ask where the files should go. Record the basis as `researcher-run study analysis`. Stop only if the researcher says the data is not approved, or the source plainly is not study data (an HR, payroll or customer-account export).
 
-- data type and volume;
-- source location and access method;
-- research question and intended audience;
-- exact requested scope;
-- whether the researcher is authorized to use the data for AI-assisted analysis;
-- whether participant consent, company policy and the original collection purpose permit this use;
-- whether the source was deidentified **before** being supplied.
+Before reading anything, gather only metadata: data type and volume, source location (a Google Sheet's title, tab names and sizes are fine; cell contents are not), research question and audience, and the exact requested scope.
 
-Ask for a direct confirmation when any item is unknown. Record the basis, such as `researcher attestation`, an approved protocol or a consent artifact.
+**Always deidentify before reading.** Participants become `P01`, `P02`, `P03` ... in the order they first appear in the source, and every Sheet, Doc and message uses those case keys, never names.
 
-### Gate decision
+- **A Google Sheet tab or a CSV/TSV export:** run `scripts/deidentify_source.py` first (outside the sandbox for a Google Sheet: `--sheet ID --tab "Tab name"`; or `--csv FILE`), with `--first N` when the researcher asked for the first N people. It reads the source itself, drops name, email, phone, handle, ID, address and link columns, swaps names in the text for case keys (`[another participant]` for people outside the scope) and removes emails, phone numbers, handles and links. It prints only counts, column headers and the row and column of anything to check by hand, and writes the stripped copy plus a private key file. **Read only the stripped copy. Never open the key file** (`*.key.json`); it is the researcher's way back to the people.
+- **Check the stripped copy before analysis.** Look at every `check_by_hand` location and skim the text for names it missed. If one appears, do not repeat it: re-run the tool with `--also-redact` for that word, and use the new copy.
+- **A transcript file, recording or pasted text** that the tool cannot strip: it reaches the conversation as written, so say so once, assign case keys yourself, and never copy a name, email or other identifier into the Sheet, the Doc or a message.
 
-- **Pass:** authorization and permitted use are confirmed, and the supplied source is already deidentified. Continue.
-- **Stop:** authorization, reuse scope or deidentification is absent or uncertain. Do not open the source. Ask for an authorized, deidentified replacement or for processing in an organization-approved secure environment.
-- An approved local preprocessing tool may redact the source only if it keeps raw content outside model and conversation context. Verify the redacted derivative before analysis.
-
-Never say that raw PII was "scrubbed after receipt." Once raw content has entered model or conversation context, later redaction cannot remove that exposure. If unexpected PII appears after opening a source, do not repeat it; stop analysis, state that the exposure cannot be undone, and request a properly deidentified replacement.
+Never say that raw PII was "scrubbed after receipt." Once raw content has entered model or conversation context, later redaction cannot remove that exposure.
 
 Platform exports often keep contact or payment columns. When those columns arrive already blanked or redacted, keep the column header in the group tab and fill every cell with `[Restricted; not copied]`. Sensitive but task-relevant details (an allergy, a diet) are not identifiers; keep them only where they answer the research question and never next to anything that could identify the person.
 
 ## 2. Source, quality and exact-scope audit
 
-After the gate passes, inspect the approved source and record:
+After deidentification, inspect the stripped copy and record:
 
 - legibility, completeness, truncation, transcription uncertainty and missing stimuli;
 - speaker separation and normalized participant IDs;
-- consent and provenance evidence, and whether this is a secondary-use analysis;
+- provenance: which file or tab, export date, and the source row of every record;
 - residual direct or contextual identifiers;
 - exact included and excluded source units;
 - which guide questions or tasks were asked in which session (this becomes the Question map and the `[Not asked]` markers).
@@ -132,21 +126,18 @@ When participants were recruited into groups by a behavior (for example browsed 
 4. **Organize the Doc by group, lead with the why.** Journeys and task results go underneath as support, never as the headline.
 5. **Two outputs, one source.** The same coded Sheet feeds the detailed findings Doc and any leadership share-out. New exports go into the Sheet first; the share-out changes only when the answer or confidence changes. Share-out format: page 1 overview, then one page per group; for groups with 5 or more usable cases, percentages first with n= and counts; for groups of 2 to 4, counts only (`2 of 4`); actions as ideas with no team assignments.
 
-## 4. Approve framing, method, scope and the Sheet plan
+## 4. Decide framing, method, scope and the Sheet plan (no approval stop)
 
-Before substantive analysis, show one compact proposal containing:
+Do not stop to ask the researcher to approve a plan: running the skill is the go-ahead, and the "📥 Got your ... Starting the analysis now" line has already told them the analysis is running. Decide these yourself and record them on the Sheet (Start here and Decision audit) and in the Doc's Method line:
 
-- research question and audience;
+- research question and audience (from the guide, the source's question columns or the request);
 - data, sample and exact included and excluded scope;
-- lens, recommended mode and methodological variant;
-- **Sheet plan:** group tabs and what a row is, whether Cohort why and Evidence are on, and a first list of 4–15 draft codes tied to the research questions;
+- lens, mode and methodological variant;
+- **Sheet plan:** group tabs and what a row is, whether Cohort why and Evidence are on, and 4–15 codes tied to the research questions;
 - unit of analysis and intended claim language;
-- known data-quality, consent or secondary-use limitations;
-- approval cadence.
+- known data-quality limitations.
 
-Ask the researcher to approve or revise the proposal. For **n=1–4**, consolidate these decisions into one pre-analysis approval by default and plan one approval of the QA-checked Sheet and draft. Offer unit-by-unit review when the researcher wants it or when risk and ambiguity make it useful. For larger studies, grouped or unit-by-unit approval is appropriate; a researcher may request one whole-draft review.
-
-Do not add a separate style-selection gate. Formatting and publication decisions happen only after the analysis is approved.
+Ask only what the source cannot answer: two lenses that fit equally well, or a research question you cannot infer. Do not add a style-selection gate.
 
 ## 5. Build the coded Sheet
 
@@ -195,18 +186,11 @@ Do not attach an unexplained single `High / Medium / Low` label to a finding. Fo
 
 Use `High`, `Medium`, `Low` or `N/A / Not assessable` per dimension with a short rationale. For pilot signals transferability is low by design: state that once in Limitations, and let the one-line confidence name the weakest of the other five dimensions. Do not average dimensions into false precision. If a summary label is required, it cannot exceed the weakest dimension material to the claim. The full ratings live in the findings packet; the Sheet's Decision audit and the Doc show the weakest dimension in one line.
 
-## 8. Early evidence QA, then researcher approval
+## 8. Early evidence QA
 
-Before showing findings for approval, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILE ...` (list the approved source files one by one; a quoted selection written `Participant G1-P02, Q4: selected "No"` is allowed only on an unmoderated counts-only Sheet and must match the selected answer, not a missingness marker or a paraphrase; resolve every `unverified` item before approval), then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
+Before writing the Doc, read and run the **Early Evidence QA** in [quality-gates.md](references/quality-gates.md) against the Sheet. Mechanically verify quote-marked text against the source with `python3 scripts/check_quotes.py --sheet sheet.json --doc findings.md SOURCE_FILE ...` (list the approved source files one by one; a quoted selection written `Participant G1-P02, Q4: selected "No"` is allowed only on an unmoderated counts-only Sheet and must match the selected answer, not a missingness marker or a paraphrase; resolve every `unverified` item before the Doc), then check locators, attribution, scope, evidence origin, stated-versus-inferred status, code fit, counts, contradictions and confidence. Revise or remove failures first, then re-run the sheet check and the quote check.
 
-Then present the QA-checked Sheet and draft findings:
-
-- **n=1–4:** one consolidated approval by default, with an optional unit-by-unit path;
-- **n=5+:** grouped or unit-by-unit approval, with a whole-draft option;
-- show what is approved, revised, excluded and still uncertain;
-- never interpret a partial selection as permission to silently drop the rest; read back the change.
-
-The researcher may edit or reject any code, count or claim. Approval locks the analytic meaning, not hidden evidence defects.
+Then go straight on to the Doc. The researcher reviews the finished Sheet and Doc, not a draft in chat: both carry `DRAFT REAL STUDY` until the researcher says they are final. When they edit or reject a code, count or claim, change the Sheet first, re-run the checks, then the Doc.
 
 ## 9. Write the findings Doc from the Sheet
 
@@ -221,27 +205,27 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
 - Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
-- Serialize the approved findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a complete matched pair that passes `validate --sheet`.
+- Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a complete matched pair that passes `validate --sheet`.
 
 ## 10. Final QA and delivery
 
-After researcher approval, run the mode-aware final gate in `quality-gates.md`. Use only `Pass`, `Pass with limitation`, `Fail` or `N/A`, with evidence and a reason for every limitation or N/A. Run an independent review when available, without moving deidentified data outside its approved environment: use the repo's `two-reviewer-agent-check` skill where it is installed, giving reviewers the source, the Sheet packet and the draft Doc. Fold confirmed fixes into the Sheet first, then the Doc. If a fix materially changes an approved claim, its evidence, count, confidence or implication, return only that unit for reapproval.
+After early evidence QA and the Doc draft, run the mode-aware final gate in `quality-gates.md`. Use only `Pass`, `Pass with limitation`, `Fail` or `N/A`, with evidence and a reason for every limitation or N/A. Run an independent review when available, without moving deidentified data outside its approved environment: use the repo's `two-reviewer-agent-check` skill where it is installed, giving reviewers the source, the Sheet packet and the draft Doc. Fold confirmed fixes into the Sheet first, then the Doc. If a fix materially changes a claim, its evidence, count, confidence or implication, re-run the checks on that unit and say so in the hand-off.
 
 Do not deliver while any applicable check is `Fail`. A final `Pass with limitation` is acceptable only when the limitation is explicit and does not invalidate the claims.
 
-Then follow the [delivery rules](references/delivery-routing.md), the single authoritative source for artifact types, test labels, destination confirmation, creation and verification. Final QA checks the packets before anything is created; reading the created files back is part of delivery, not of final QA. The Sheet is created first (`scripts/build_coded_sheet.py create`, or a Sheets connector), then the Doc, both in the same confirmed folder. A failed read-back is reported to the researcher, never hidden or retried into a second copy.
+Then follow the [delivery rules](references/delivery-routing.md), the single authoritative source for artifact types, test labels, placement, creation and verification. Final QA checks the packets before anything is created; reading the created files back is part of delivery, not of final QA. The Sheet is created first (`scripts/build_coded_sheet.py create`, or a Sheets connector), then the Doc, both private in the researcher's own My Drive (the writers' default) unless the researcher named a folder; do not ask where they should go. End by giving the researcher both links so they can move or share the files. A failed read-back is reported to the researcher, never hidden or retried into a second copy.
 
 ## Completion contract
 
 A run is complete only when:
 
-1. pre-ingestion authorization, reuse and deidentification were confirmed before the source was opened;
+1. the source was deidentified (P01, P02, P03 ...) before it was read, and the key file was never opened;
 2. source quality, provenance, exact scope and guide coverage were recorded;
-3. the lens was named and the researcher approved the framing, method, scope and Sheet plan;
+3. the lens, framing, method, scope and Sheet plan were decided and recorded on the Sheet;
 4. the coded Sheet passed `sheet_contract.py validate`, with counts computed by `fill-support`;
 5. every retained claim traces to Sheet codes, counts and Evidence rows (or, on a counts-only Sheet, to a case and block holding that case's answer);
-6. early evidence QA ran before findings approval, and the researcher approved the QA-checked analysis;
-7. final mode-aware QA ran, material fixes were reapproved, and no applicable check failed;
+6. early evidence QA ran before the Doc was written;
+7. final mode-aware QA ran, material fixes were re-checked, and no applicable check failed;
 8. the Sheet and the Doc were created and verified according to the delivery route.
 
 If a required step could not run, say so precisely. Never report a blocked or skipped step as complete.
@@ -250,5 +234,5 @@ If a required step could not run, say so precisely. Never report a blocked or sk
 
 - Use `/research-plan` upstream when the research question or study design is not yet defined.
 - Use `/mod-guide` for a discussion or usability-session guide, and `/usertesting-script` for an unmoderated script.
-- Use `/report` after the analysis is approved when the task is stakeholder storytelling rather than evidence synthesis.
+- Use `/report` after the researcher has reviewed the analysis when the task is stakeholder storytelling rather than evidence synthesis.
 - Use a structured-data analysis workflow for large quantitative tables; this skill is for qualitative evidence.

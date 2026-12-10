@@ -29,7 +29,7 @@ Before analysis, record:
 - participant/session ID;
 - exact included and excluded tasks, sections, timestamps, or line ranges;
 - original study purpose and whether this is a secondary read;
-- authorization/consent basis and deidentification status;
+- basis (researcher-run study analysis) and deidentification status (case key P01; key file never opened);
 - known transcript, speaker, stimulus, or provenance limitations.
 
 Read the full approved scope before extracting evidence. If only part of a session is in scope, do not use the rest to strengthen or resolve claims.
@@ -89,7 +89,7 @@ Do not infer priority from emotional wording alone. Consider decision consequenc
 ## Recommended memo structure
 
 1. **Scope and question** — one session, exact included units, audience, and purpose.
-2. **Data quality and provenance** — authorization basis, deidentification, transcription/speaker limitations, secondary-use status.
+2. **Data quality and provenance** — deidentification (case keys), transcription/speaker limitations, source provenance.
 3. **Participant context** — only context needed to interpret the evidence; explicitly not a finding.
 4. **Evidence units** — use the schema above.
 5. **Contradictions and unresolved ambiguity** — including places where no defensible interpretation is possible.

@@ -70,7 +70,7 @@ findings for supporting cues, examples, or quotes. Remove this comment in delive
 
 **Links** — [Coded Sheet] · [Project folder] · [Session / transcript] · [Research plan]
 
-**Limitations** — [n=1, task/sample scope, missing provenance or consent evidence, ambiguity, and transferability limits.]
+**Limitations** — [n=1, task/sample scope, missing provenance, ambiguity, and transferability limits.]
 
 *[Provenance and review status.]*
 

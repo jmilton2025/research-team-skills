@@ -35,7 +35,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import style_instacart_green as style  # noqa: E402
 from build_coded_sheet import (  # noqa: E402
-    MARKER, GwsError, claim_or_create, creation_lock, finalize, find_gws, gws, public_view, remember_id, rgb, sanitize, scrub,
+    MARKER, MY_DRIVE, GwsError, claim_or_create, creation_lock, finalize, find_gws, gws, public_view, remember_id,
+    resolve_folder, rgb, sanitize, scrub,
 )
 
 DOC_MIME = "application/vnd.google-apps.document"
@@ -382,6 +383,7 @@ def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, l
         return {"ok": False, "stage": "validate", "title": title,
                 "errors": ["the Doc must link its Coded Sheet: keep [Coded Sheet] on the Links line and pass --sheet-url "
                            "with the verified Sheet's link"]}
+    folder = resolve_folder(folder)
     with creation_lock(folder, title):
         doc_id, state, refusal = claim_or_create(
             "doc", title, folder, DOC_MIME, links_out, lambda: _import(markdown, title, folder, sheet_url))
@@ -405,7 +407,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     make = sub.add_parser("create")
     make.add_argument("markdown")
     make.add_argument("--title", required=True)
-    make.add_argument("--folder", required=True)
+    make.add_argument("--folder", default=MY_DRIVE,
+                      help="Drive folder ID; default: the researcher's own My Drive (private until they share it)")
     make.add_argument("--links-out", required=True, help="JSON file that keeps the file IDs and links")
     make.add_argument("--sheet-url", required=True, help="link of the verified Coded Sheet")
     html_only = sub.add_parser("html", help="write the HTML preview to a file (no network)")

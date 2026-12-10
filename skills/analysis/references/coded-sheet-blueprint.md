@@ -48,7 +48,7 @@ Frozen row 1 and columns A-B. Header, in order:
 
 `Case key | Source data row | Study disposition | Cohort check | Guide or platform version | Start | Completed | <one column per block> | QA flag | QA reason`
 
-- **Case key:** short, unique across the whole Sheet, no spaces, never a name or a platform tester ID. Pattern: group prefix + participant code, e.g. `G1-P01`.
+- **Case key:** short, unique across the whole Sheet, no spaces, never a name or a platform tester ID. Use the deidentifier's `P01`, `P02` ... for a single group, or group prefix + participant code, e.g. `G1-P01`, when there are several groups.
 - **Source data row:** the 1-based record number in the source file after its header, or the session file name for moderated sessions. A file name is one record wherever it appears, so the same session never sits on two group tabs; a bare row number is a record within its tab's export.
 - **Block columns:** header `<block ID> · <prompt or task text>`, where the block ID is a letter plus a number (`Q3`, `T2`, `D5`), with an optional letter suffix to split one block into parts (`D1a`, `Q3b`). One question, task or diary entry per column. Export columns that are not questions use `M` IDs (`M1 · Device`, `M2 · Duration (s)`, lane `Session metadata`); a contact or payment column keeps its question ID, or gets an `R` ID (`R1 · Compensation email`), and holds only `[Restricted; not copied]`.
 - **Study disposition:** `Completed non-pilot` | `Unfinished non-pilot` | `Internal pilot • complete` | `Internal pilot • unfinished`.

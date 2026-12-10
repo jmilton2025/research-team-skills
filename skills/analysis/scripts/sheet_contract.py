@@ -68,7 +68,7 @@ LOVE_PAIN = {"Love", "Pain", "n/a"}
 BLOCK_RE = re.compile(r"^([A-Z]\d+[a-z]?) · \S")
 BLOCK_ID_RE = re.compile(r"^[A-Z]\d+[a-z]?$")
 CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,}$")
-CASE_KEY_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+$")
+CASE_KEY_RE = re.compile(r"^(?:[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|P\d{2,})$")  # G1-P01, or P01 from deidentify_source.py
 EVIDENCE_ID_RE = re.compile(r"^E\d{2,}$")
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"(?<![\d:])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d:])")
@@ -364,7 +364,7 @@ def _check_groups(packet: Mapping[str, Any], errors: list[str]) -> dict[str, dic
             where = f"{name} row {i + 1}"
             key = _text(row[0])
             if not CASE_KEY_RE.match(key) or len(key) > 16:
-                errors.append(f"{where}: case key '{key}' must be a short code like G1-P01, never a name")
+                errors.append(f"{where}: case key '{key}' must be a short code like P01 or G1-P01, never a name")
             elif key in cases:
                 errors.append(f"{where}: duplicate case key {key}")
             disposition, qa_flag, qa_reason = _text(row[2]), _text(row[-2]), _text(row[-1])
