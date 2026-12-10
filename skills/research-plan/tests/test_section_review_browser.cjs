@@ -4,8 +4,9 @@
 // browser, copies the review, and checks the Markdown that the actual `apply` command writes. It keeps
 // objective 1, keeps objective 2 with new wording typed in place, and rejects objective 3 (even with an
 // edit on it): APPROVED.md must hold exactly objective 1 and the edited objective 2. It also reloads the
-// page mid-review (picks and edits must survive, P17 RP-09), rewords a Timeline "Week N" label (RP-14),
-// checks that another draft never restores this draft's picks, and that "Clear saved picks" resets.
+// page mid-review (picks and edits must survive), rewords a Timeline "Week N" label, checks that a saved
+// review older than 14 days is dropped, that copying the finished review removes its saved state, that
+// another draft never restores this draft's picks, and that "Clear saved picks" resets.
 // PW_CHANNEL (default chrome) or PW_EXECUTABLE_PATH selects the browser; PYTHON selects Python 3.
 'use strict';
 const assert = require('node:assert/strict');
@@ -36,6 +37,15 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   await tab.goto(pathToFileURL(page).href);
   assert.equal(await tab.locator('section.block h2').first().innerText().then(t => t.split('(')[0].trim()), 'Business context');
   assert.equal(await tab.locator('input[type=checkbox]:checked').count(), 0, 'Every checkbox starts unchecked');
+  await tab.locator('input[type=checkbox]').first().check();
+  const savedKeys = () => tab.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('research-plan-review:')));
+  assert.equal((await savedKeys()).length, 1, 'The pick is saved for this draft');
+  await tab.evaluate(() => {                                                  // age this draft's own saved review
+    const key = Object.keys(localStorage).find(k => k.startsWith('research-plan-review:'));
+    const v = JSON.parse(localStorage.getItem(key)); v.saved -= 15 * 864e5; localStorage.setItem(key, JSON.stringify(v));
+  });
+  await tab.reload();
+  assert.equal(await tab.locator('input[type=checkbox]:checked').count(), 0, 'A saved review older than 14 days is dropped');
   await tab.locator('input[type=checkbox]').first().check();                 // keep "What the feature is"
   await tab.locator('textarea').first().fill('Tighten this line.');
   await tab.locator('#next').click();                                         // Objectives & questions
@@ -54,7 +64,7 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   assert.equal(await objectives().nth(1).locator('textarea').inputValue(), EDITED);
   assert.equal(await objectives().nth(1).locator('input[type=checkbox]').isChecked(), true);
   assert.equal(await objectives().nth(2).locator('input[type=checkbox]').isChecked(), false);
-  await tab.reload();                                                         // RP-09: a full reload keeps everything
+  await tab.reload();                                                         // a full reload keeps everything
   assert.equal(await objectives().count(), 3, 'The reload reopens the same screen');
   assert.equal(await objectives().nth(0).locator('input[type=checkbox]').isChecked(), true);
   assert.equal(await objectives().nth(1).locator('input[type=checkbox]').isChecked(), true);
@@ -72,7 +82,7 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   for (let i = 0; i < 4; i++) await phases().nth(i).locator('input[type=checkbox]').check();
   await phases().nth(1).getByRole('button', { name: 'Edit wording' }).click();
   const label = () => phases().nth(1).locator('input.lw');
-  assert.equal(await label().inputValue(), 'Week 2: Review results');       // RP-14: the label is editable
+  assert.equal(await label().inputValue(), 'Week 2: Review results');       // the Week label is editable
   await label().fill('Wk 2 sessions');
   assert.match(await phases().nth(1).locator('.lwarn').innerText(), /Keep the timing first/);
   await label().fill('Week 2: Watch sessions');
@@ -84,6 +94,7 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   await tab.locator('#next').click();
   await tab.locator('#next').click();                                         // Copy my review
   const text = await tab.locator('#out').innerText();
+  assert.deepEqual(await savedKeys(), [], 'Copying the finished review removes its saved state');
   fs.writeFileSync(path.join(work, 'review.txt'), text);
   const out = execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'apply', fixture, path.join(work, 'review.txt'), path.join(work, 'APPROVED.md')]).toString();
   const approved = fs.readFileSync(path.join(work, 'APPROVED.md'), 'utf8');

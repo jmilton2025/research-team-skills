@@ -43,7 +43,7 @@ class TeamLayoutTest(unittest.TestCase):
         self.assertTrue(any("Why now" in f for f in flags))
         self.assertTrue(any("Existing insights: no bold" in f for f in flags))
 
-    # P17 plan-writing rules (content-rules.md): flagged as FIX OR ACCEPT, never as layout failures
+    # Plan-writing rules from content-rules.md: flagged as FIX OR ACCEPT, never as layout failures
     def test_lint_flags_new_plan_writing_rules(self):
         def run_lint(old, new):
             text = FIXTURE.replace(old, new)
@@ -54,20 +54,25 @@ class TeamLayoutTest(unittest.TestCase):
         failures, flags, _ = run_lint(objectives + "<br>2. Identify which design gets customers through the task fastest. This decides the design to ship.", many)
         self.assertEqual(failures, [])
         self.assertTrue(any("Objectives has 5 items; at most four" in f for f in flags), flags)
-        for verb in ("Understand", "Explore", "*Explore*"):
+        for verb in ("Understand", "Explore", "*Explore*", "To understand", "To explore"):
             failures, flags, _ = run_lint(objectives, f"1. {verb} whether customers notice the shortcut. This decides its label.")
             self.assertEqual(failures, [])
             self.assertTrue(any("Objective starts with" in f and "output verb" in f for f in flags), flags)
         question = "- How do customers find the shortcut, and what makes them miss it?"
-        for word in ("Do", "Does", "Will", "Can", "Is", "Are"):
+        for word in ("Do", "Does", "Did", "Will", "Would", "Can", "Could", "Should", "Is", "Are"):
             failures, flags, _ = run_lint(question, f"- {word} customers find the shortcut quickly?")
             self.assertEqual(failures, [])
             self.assertTrue(any("closed wording" in f and repr(word) in f for f in flags), (word, flags))
         self.assertEqual(tl.lint(FIXTURE.replace(question, "- Where do customers look for the shortcut?"))[1], [])
+        self.assertEqual(tl.lint(FIXTURE.replace(objectives, "1. Identify what to understand first. This decides the label."))[1], [])
         wont = "<br>- <u>Won't tell us:</u> whether customers use the shortcut in their own shopping; the test shows only whether they can find and use it in a prototype."
         failures, flags, _ = run_lint(wont, "")
         self.assertEqual(failures, [])
-        self.assertTrue(any("Won't tell us:" in f for f in flags), flags)
+        self.assertTrue(any("Won't tell us:" in f and "closing bullet" in f for f in flags), flags)
+        moved = FIXTURE.replace(wont, "").replace("- Unmoderated prototype test.", wont.removeprefix("<br>") + "<br>- Unmoderated prototype test.")
+        failures, flags, _ = tl.lint(moved)
+        self.assertEqual(failures, [])
+        self.assertTrue(any("must be the closing bullet" in f for f in flags), flags)
         self.assertEqual(tl.lint(FIXTURE.replace("<u>Won't tell us:</u>", "<u>Won’t tell us:</u>"))[1], [])  # curly apostrophe too
         with tempfile.TemporaryDirectory() as tmp:     # the CLI prints a flag but still exits 0
             plan = Path(tmp) / "plan.md"

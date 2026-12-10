@@ -25,27 +25,25 @@ It builds and opens a local HTML file, exercises section approval, individual ob
 
 `validate_contract.py` checks:
 
-- agreement across `SKILL.md`, content rules, visual rules, README, and fixture;
-- the four overview sections and their order;
-- core versus conditional Project Details fields;
-- the separate five-row leadership timeline;
-- the exact DM Serif Display / DM Sans, color, geometry, table-width, and section-band requirements;
-- source-use authorization, minimization, de-identification, provenance, and reviewer-handoff boundaries;
-- destination and audience ACL confirmation before document creation;
-- private working-directory retention and command-line data-handling rules;
+- agreement across `SKILL.md`, the content rules, the repository README and the fixtures on the team research plan template: the Key Information, Project Details, Research Timeline and Appendix sections, in that order;
+- core versus conditional Project Details rows, native Google Docs bullets and the conditional-row de-duplication rule;
+- the four-phase Research Timeline table and the team template pipeline (`team_layout.py` lint → html → publish → verify, then render and inspect every page), with a verify-and-render gate nobody can waive;
+- source-use authorization, the researcher-shared PRD basis, minimization, de-identification, provenance, and reviewer-handoff boundaries;
+- the Drive destination (the PRD's folder) and audience ACL confirmation before document creation;
+- private, owner-only working files and command-line data-handling rules;
 - capability preflight, ambiguous-result reconciliation, revision-bound updates, and partial-document handling;
-- copyedit → create → normalize → format → verify → render sequencing;
-- native checklist controls and labeled inline fallback;
-- the hard no-downgrade gate;
+- the connection check first, the one kickoff pop-up, the review page commands, the corrections step, native checklist controls and the labeled inline fallbacks;
 - thin-evidence and no-grounded-hypothesis empty states;
-- the run type set from what the researcher says, with no question asked, and the two warning banners (TEST ARTIFACT for a test on invented inputs, TEST RUN for any other test);
-- Option 4 — Leadership as the automatic layout, with no styling question and no personal default template on top;
+- the run type set from what the researcher says, with no question asked, the two warning banners, and the mock/test “do not cite” footer;
+- the team template as the automatic layout, with no styling question and no personal default template on top;
 - explicit recovery limits (one reviewer rerun, one re-import, three correction rounds) and the shared blocked result;
-- the single two-reviewer check question, its skip option, and the exact review-status strings;
-- the `timeline`, `lint`, and `send` commands and the quote-provenance rule;
-- invalid deadline resolution paths;
-- removal of retired fixed-template rows; and
-- the durable expected-output fixture at `fixtures/leadership-plan.md`.
+- the single multi-agent check question, its skip option, and the exact review-status strings;
+- the quote-provenance rule and invalid deadline resolution paths;
+- the team draft fixture `fixtures/team-plan.md`: the `| Section / element | Plan content |` header, the `Proposed definitions` bullet, a `Won't tell us:` bullet, and the mock footer as its last line;
+- builder and review-page constants: the footers, the Decision rule label, the `Task:`/`Probe:` label, the objective and closed-question lint lists, the saved-review key, **Clear saved picks**, and editable Timeline labels;
+- the who-is-asking gate and the plan-writing rules (`diy-triage`, at most four objectives, `Won't tell us`);
+- removal of retired fixed-template rows and retired workflow wording; and
+- the legacy Option 4 files (`option4-leadership-style.md`, its JSON contract and `fixtures/leadership-plan.md`), kept internally consistent for older Docs only.
 
 `test_option4_layout.py` checks the machine-readable design tokens, manifest integrity and imported-content binding, UTF-16-safe native operations, and the bundled normalizer/formatter/verifier interface. It also covers milestone width measurement, both approved banners, the `timeline` and `lint` reports, the `send` helper's refusals and saved reply, and the skill-file fingerprint that stops a run whose layout files changed mid-run. Its positive-path fixture passes the full hard verifier, and visual drift is rejected. It also prevents the skill from silently returning to the former portable fallback.
 

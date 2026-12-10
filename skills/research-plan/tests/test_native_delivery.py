@@ -66,7 +66,7 @@ class NativeDelivery(unittest.TestCase):
             team.check_html_banner(markup.replace(team.BANNERS[0], '<!--'+team.BANNERS[0]+'-->'), 'mock')
 
 
-# ---- P17 pre-launch QA (RP-01, RP-06, RP-07, RP-10, RP-15, RP-16). Invented examples only. ----
+# ---- Footer, header, decision rule, page-break, banner-message and quote-label checks. Invented examples only. ----
 import plan_native as native
 
 SERIF, SANS = native.SERIF, native.SANS
@@ -116,7 +116,7 @@ MINI = {'crumb': 'Area | Plan | Q1 2027', 'title': 'Trial plan',
 
 
 class PreLaunchQA(unittest.TestCase):
-    # RP-01: a one-line "do not cite" footer on every exported page of a mock or test plan
+    # A one-line "do not cite" footer on every exported page of a mock or test plan
     def test_markdown_footer_is_required_for_mock_and_test_and_named_exactly(self):
         src = PLAN_FILE.read_text()
         self.assertEqual(team.lint(src, run_type='mock')[0], [])
@@ -170,12 +170,28 @@ class PreLaunchQA(unittest.TestCase):
         # The footer must not hide a blank page: a page holding only the footer is still blank.
         blank = _pages(spans, _at(spans)) + [[(MOCK_FOOTER, SANS)]]
         self.assertIn('Page 3: blank', ' '.join(native.check(doc, MINI, team.BANNERS[0], blank, footer=MOCK_FOOTER)))
+        # The footer may share a text span with a page number or with body text on that line.
+        numbered = [page[:-1] + [(MOCK_FOOTER + ' ' + str(n), SANS)] for n, page in enumerate(_pages(spans, _at(spans)), 1)]
+        self.assertEqual(native.check(doc, MINI, team.BANNERS[0], numbered, footer=MOCK_FOOTER), [])
+        merged = _pages(spans, _at(spans)); last = merged[1].pop(-2)
+        merged[1][-1] = (last[0] + ' ' + MOCK_FOOTER + ' 2', SANS)        # last body line and footer in one span
+        self.assertEqual(native.check(doc, MINI, team.BANNERS[0], merged, footer=MOCK_FOOTER), [])
+        blank = _pages(spans, _at(spans)) + [[(MOCK_FOOTER + ' 3', SANS)]]
+        self.assertIn('Page 3: blank', ' '.join(native.check(doc, MINI, team.BANNERS[0], blank, footer=MOCK_FOOTER)))
+        blank = _pages(spans, _at(spans)) + [[(MOCK_FOOTER, SANS), ('3', SANS)]]
+        self.assertIn('Page 3: blank', ' '.join(native.check(doc, MINI, team.BANNERS[0], blank, footer=MOCK_FOOTER)))
+        # An import leftover: the footer text also sits in the Doc body, not only in the page footer.
+        leftover = _doc(); leftover['body']['content'].append(_para(MOCK_FOOTER))
+        self.assertIn('also in the Doc body', ' '.join(native.footer_problems(leftover, MOCK_FOOTER)))
+        self.assertIn('also in the Doc body', ' '.join(native.check(leftover, MINI, team.BANNERS[0], _pages(_spans(leftover), _at(_spans(leftover))), footer=MOCK_FOOTER)))
+        real_leftover = _doc(footer=None); real_leftover['body']['content'].append(_para(MOCK_FOOTER))
+        self.assertIn('also in the Doc body', ' '.join(native.footer_problems(real_leftover, None)))
         first_page = _doc(); first_page['documentStyle'].update(useFirstPageHeaderFooter=True, firstPageFooterId='kix.none')
         self.assertTrue(native.footer_problems(first_page, MOCK_FOOTER))
         self.assertEqual(native.footer_problems(_doc(footer=None), None), [])
         self.assertTrue(native.footer_problems(_doc(), None))   # a real run must not carry it
 
-    # RP-06: the conversion header no longer reads as authorization; the old header still parses
+    # The conversion header no longer reads as authorization; the old header still parses
     def test_conversion_header_is_neutral_and_old_header_still_parses(self):
         src = PLAN_FILE.read_text()
         self.assertIn('| Section / element | Plan content |', src)
@@ -185,7 +201,7 @@ class PreLaunchQA(unittest.TestCase):
         self.assertEqual(team.lint(old, run_type='mock')[0], [])
         self.assertNotIn('Approved content', team.to_html(src)); self.assertNotIn('Plan content', team.to_html(src))
 
-    # RP-07: the decision rule sits right under the title; unassigned RACI roles stay visibly TBD
+    # The decision rule sits right under the title; unassigned RACI roles stay visibly TBD
     def test_decision_rule_sits_under_the_title(self):
         src = PLAN_FILE.read_text(); plan = team.parse(src)
         self.assertTrue(plan['decision_text'].startswith('Decision rule: Proposed definitions, to confirm with the decision owner in Week 1: go ='))
@@ -193,11 +209,21 @@ class PreLaunchQA(unittest.TestCase):
         title = markup.index('<p class="title">'); decision = markup.index('<p class="decision"><b>Decision rule:</b> <u>Proposed definitions')
         self.assertLess(title, decision); self.assertLess(decision, markup.index('<p class="updated">'))
         no_rule = src.replace('<br>- <u>Proposed definitions, to confirm with the decision owner in Week 1:</u> go = ship as designed; revise = fix named issues first; rethink = needs a new design.', '')
-        self.assertEqual(team.parse(no_rule)['decision'], 'Decide go, revise, or rethink for each design.')
+        fallback = team.parse(no_rule)
+        self.assertEqual(fallback['decision'], 'Decide go, revise, or rethink for each design.')
+        self.assertEqual(fallback['decision_text'], 'Proposed decision rule: Decide go, revise, or rethink for each design.')
+        self.assertIn('<p class="decision"><b>Proposed decision rule:</b> Decide go, revise', team.to_html(no_rule))
+        self.assertNotIn('<b>Decision rule:</b>', team.to_html(no_rule))
+        self.assertEqual(plan['decision_label'], 'Decision rule:')
         doc = _doc(); spans = _spans(doc)
         self.assertEqual(native.check(doc, MINI, team.BANNERS[0], _pages(spans, _at(spans)), footer=MOCK_FOOTER), [])
         for broken in (_doc(decision=None), _doc(decision='Decision rule: something else')):
             self.assertIn('decision rule must appear once', ' '.join(native.check(broken, MINI, team.BANNERS[0], _pages(_spans(broken), _at(_spans(broken))), footer=MOCK_FOOTER)))
+        proposed = dict(MINI, decision_text='Proposed decision rule: Decide go or retest.')
+        doc = _doc(decision='Proposed decision rule: Decide go or retest.')
+        self.assertEqual(native.check(doc, proposed, team.BANNERS[0], _pages(_spans(doc), _at(_spans(doc))), footer=MOCK_FOOTER), [])
+        both = _doc(decision='Proposed decision rule: Decide go or retest.'); both['body']['content'].insert(3, _para(MINI['decision_text']))
+        self.assertIn('decision rule must appear once', ' '.join(native.check(both, proposed, team.BANNERS[0], _pages(_spans(both), _at(_spans(both))), footer=MOCK_FOOTER)))
         moved = _doc(); moved['body']['content'].insert(4, moved['body']['content'].pop(2))
         self.assertIn('decision rule', ' '.join(native.check(moved, MINI, team.BANNERS[0], _pages(_spans(moved), _at(_spans(moved))), footer=MOCK_FOOTER)))
 
@@ -206,7 +232,7 @@ class PreLaunchQA(unittest.TestCase):
         self.assertIn('<li><b>Informed:</b> [TBD — fill in]</li>', markup)
         self.assertNotIn('<span class="chip">[TBD', markup)
 
-    # RP-10: the verifier fails a long row split across pages and an Appendix band at a page break
+    # The verifier fails a long row split across pages and an Appendix band at a page break
     def test_long_row_split_across_pages_fails(self):
         doc = _doc(long_row=6); spans = _spans(doc)
         background = [k for k, (t, _) in enumerate(spans) if t.startswith('Background bullet')]
@@ -224,7 +250,7 @@ class PreLaunchQA(unittest.TestCase):
         self.assertIn('Page 2: isolated heading Appendix', problems)
         self.assertEqual(native.check(doc, MINI, team.BANNERS[0], _pages(spans, heading), footer=MOCK_FOOTER), [])
 
-    # RP-15: banner failures name the exact expected text, including the em dash
+    # Banner failures name the exact expected text, including the em dash
     def test_banner_messages_name_the_exact_expected_text(self):
         src = PLAN_FILE.read_text()
         comma = src.replace('TEST ARTIFACT — mock', 'TEST ARTIFACT, mock')
@@ -240,7 +266,7 @@ class PreLaunchQA(unittest.TestCase):
         doc = _doc(); doc['body']['content'].pop(4)
         self.assertIn(team.BANNERS[0], ' '.join(native.check(doc, MINI, team.BANNERS[0], _pages(_spans(doc), _at(_spans(doc))), footer=MOCK_FOOTER)))
 
-    # RP-16: task-script and probe wording after a Task:/Probe: label is not a source quote
+    # Task-script and probe wording after a Task:/Probe: label is not a source quote
     def test_task_and_probe_wording_does_not_trigger_confirm_quote(self):
         src = PLAN_FILE.read_text()
         def quotes(line):

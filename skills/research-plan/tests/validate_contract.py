@@ -424,11 +424,14 @@ SCENARIOS = (
     "Short PM ask",
     "Glean signed out",
     "Open decision",
+    "Non-researcher request",
+    "Partly unresearchable ask",
+    "Too many objectives",
 )
 for term in SCENARIOS:
     require("test_readme", term)
 
-require("behavior_gate", "**Contract version:** 2026-12-09")
+require("behavior_gate", "**Contract version:** 2026-12-10")
 for term in SCENARIOS:
     require_regex("behavior_gate", rf"{re.escape(term)}.*?\*\*PASS\*\*", f"captured PASS for {term}")
 require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenarios")
@@ -710,10 +713,10 @@ require_regex("safety", r"local file or pasted text.{0,300}ask once for the Driv
 require_regex("safety", r"mkdir -m 700.{0,200}0600", "owner-only folder and files")
 require("rules", "2026-12-09")
 
-# 2026-12-09 P17 pre-launch QA: the team draft template (tests/fixtures/team-plan.md) and its builder.
-# RP-06 neutral conversion header (the old header still parses); RP-01 one "do not cite" footer on
-# every exported page of a mock/test plan, Doc page footer included; RP-07 decision rule under the
-# title; RP-09 review picks survive a reload; RP-14 editable Timeline labels; RP-16 Task:/Probe: wording.
+# 2026-12-09: the team draft template (tests/fixtures/team-plan.md) and its builder. A neutral
+# conversion header (the old header still parses); one "do not cite" footer on every exported page of
+# a mock or test plan, the Doc's page footer included; the decision rule under the title; review picks
+# that survive a reload; editable Timeline labels; Task:/Probe: wording that isn't a source quote.
 MOCK_FOOTER = "Demo data — do not cite. Mock inputs, not a real study."
 TEST_FOOTER = "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable."
 require("team_fixture", "| Section / element | Plan content |")
@@ -722,22 +725,26 @@ team_lines = [line for line in texts["team_fixture"].splitlines() if line.strip(
 if team_lines[-1:] != ["> " + MOCK_FOOTER]:
     failures.append("team_fixture: the mock footer must be the plan's last line, exactly")
 require("team_fixture", "<u>Proposed definitions, to confirm with the decision owner in Week 1:</u>")
-for term in (MOCK_FOOTER, TEST_FOOTER, '"createFooter"', 'DECISION_LABEL = "What decisions will be made with this research?", "Decision rule:"',
+for term in (MOCK_FOOTER, TEST_FOOTER, '"createFooter"', 'DECISION_ROW = "What decisions will be made with this research?"',
+             "FALLBACK_DECISION_LABEL",
              "SCRIPT_LABEL", "U+2014", 'label == "Section / element"'):
     require("team_script", term)
-for term in ("def footer_problems(", "def strip_footer(", "decision rule must appear once"):
+for term in ("def footer_problems(", "def strip_footer(", "decision rule must appear once",
+             "DECISION_LABELS = ('Decision rule:', 'Proposed decision rule:')", "an import leftover"):
     require("native_script", term)
-for term in ("SAVE_KEY=SAVE_PREFIX+DATA.digest", "Clear saved picks", "labels:{}", "TIMING"):
+for term in ("SAVE_KEY=SAVE_PREFIX+DATA.digest", "Clear saved picks", "labels:{}", "TIMING", "out.textContent=text;clearSaved();"):
     require("review_template", term)
 
-# 2026-12-09 P17 plan-writing rules (content helper) and the who-is-asking gate.
+# 2026-12-09: plan-writing rules (objectives, key research questions, method limits) and the
+# who-is-asking gate.
 require("skill", "### Who is asking — before anything else")
 for name in ("skill", "rules"):
     for term in ("diy-triage", "Won't tell us", "At most four"):
         require(name, term)
 require("rules", "<u>Won't tell us:</u>")
 for term in ("MAX_OBJECTIVES = 4", 'VAGUE_OBJECTIVE_VERBS = ("understand", "explore")',
-             'CLOSED_QUESTION_WORDS = ("do", "does", "will", "can", "is", "are")', "WONT_TELL_US"):
+             'CLOSED_QUESTION_WORDS = ("do", "does", "did", "will", "would", "can", "could", "should", "is", "are")',
+             "WONT_TELL_US", "must be the closing bullet"):
     require("team_script", term)
 require("team_fixture", "<u>Won't tell us:</u>")
 

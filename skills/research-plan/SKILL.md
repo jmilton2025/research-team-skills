@@ -5,7 +5,7 @@ description: Use when a UX researcher is planning a new study, converting a brie
 
 # Research Plan
 
-Build a stakeholder-ready research plan collaboratively. Read the product requirements document (PRD) the researcher shares, ground the plan in existing evidence, audit the decision it must inform, recommend the minimum valid method, and let the researcher approve the plan on a short step-by-step review page. Every real run that passes the decision audit ends with a verified Google Doc in the team's research plan template design, in the same Drive folder as the PRD; a run stopped at the decision audit ends with a closed-decision note instead.
+Build a stakeholder-ready research plan collaboratively. Read the product requirements document (PRD) the researcher shares, ground the plan in existing evidence, audit the decision it must inform, recommend the minimum valid method, and let the researcher approve the plan on a short step-by-step review page. Every real run that passes the decision audit ends with a verified Google Doc in the team's research plan template design, in the same Drive folder as the PRD; a run stopped at the decision audit ends with a closed-decision note instead, and a run stopped at the who-is-asking check ends with the hand-off to `diy-triage` (or the pointer to a UX research partner).
 
 ## Completion contract
 
@@ -17,6 +17,8 @@ A run is complete only when all of the following are true:
 4. The Google Drive destination is the PRD's folder, or another folder the researcher named.
 5. The plan has gone through the **copyedit → HTML → publish → verify → render** pipeline: `scripts/team_layout.py` runs `lint`, `html`, `publish` and `verify`, and the render is a PDF export of the Doc (Step 6).
 6. The team template layout has passed `verify`, every rendered page has been inspected, and a working Google Doc link has been returned.
+
+Two earlier endings are also complete runs, with no Doc: the who-is-asking stop and the closed-decision note (both in Step 1).
 
 The quality checks run before the Google Doc is drafted. Markdown is an intermediate representation, not the completed deliverable. A test run stays out of Drive unless the tester explicitly asks for a test document; without one, it ends with the approved Markdown and says no Doc was created.
 
@@ -32,7 +34,7 @@ The quality checks run before the Google Doc is drafted. Markdown is an intermed
 | **5** | Multi-agent check as chosen at kickoff, run alongside the critique — no new question | Review complete (or critique-only disclosed with its reason); confirmed fixes folded in |
 | **6** | Copyedit → `team_layout.py html` → `publish` (people chips, file chips, layout) → `verify` → render and inspect every page → return | Content, chips, clickable Appendix, timeline, and rendered pages pass |
 
-**Target: about 15 minutes from kickoff to the returned Doc for a typical plan.** The researcher stops four times: the kickoff pop-up, the review page, one short approval of the corrections, and one Google Docs write-route pop-up (write route and partial-Doc policy) right before the Doc is built (Step 6). Don't promise the time as a guarantee; it varies with source length and how fast Google responds.
+**Target: about 15 minutes from kickoff to the returned Doc for a typical plan.** The researcher stops four times: the kickoff pop-up, the review page, one short approval of the corrections, and one Google Docs write-route pop-up (write route and partial-Doc policy) right before the Doc is built (Step 6). Extra questions come only when something is missing or blocked: no PRD folder, an unconfirmed source, a destination or access problem, or a missing work email. Don't promise the time as a guarantee; it varies with source length and how fast Google responds.
 
 ## When to use
 
@@ -79,8 +81,10 @@ If native pop-ups are unavailable, state **“Inline fallback — native checkli
 
 Every real run's final Doc uses the team's standard research plan design, bundled in `scripts/team_layout.py` (no personal template, private reference Doc, or local script is needed). Don't ask which style to use, and don't apply any other template on top, even one the researcher's own settings name as their default.
 
-- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, the **Decision rule:** line (built from the decision row's `Proposed definitions…` bullet, or its first bullet; never written by hand), `Last updated: Month Year`, then the RACI as four bullets in smaller text: bold role label, every person as a **Google people chip**, team in plain text after it. A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip.
+- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, the **Decision rule:** line, `Last updated: Month Year`, then the RACI as four bullets in smaller text: bold role label, every person as a **Google people chip**, team in plain text after it. A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip.
+- **Decision rule line** under the title, built from the decision row's `Proposed definitions…` bullet, never written by hand; when there is none, the row's first bullet appears labeled **Proposed decision rule:**.
 - **Warning banner** (test runs only) right after the RACI.
+- **Page footer** (mock and test runs only): the exact “do not cite” footer line, on every printed page and in the Doc's page footer.
 - **Project Plan Overview** table: label column in bold; dark-green title-case bands **Key Information** and **Project Details**; inside cells, bold only the sub-heads (**Business context**, **Motivation for research**, **Leading hypotheses**) and the underlined **In scope for now:** line; underline lead-in words (<u>Why now:</u>, <u>The problem:</u>, <u>Evidence gap:</u>); no bold in Existing insights or Objectives; Objectives are numbered.
 - **Research Timeline** after the overview: one row per phase (four phases), a Phase column plus one column per week (or day or month), a green bar in each phase's period, and an italic note with the legend.
 - **Appendix** as its own table with a dark-green **Appendix** band: **Additional UXR docs** and **Resources from XFN**. Google files are **file chips**; every other link is a blue, underlined link. Every item is clickable, except an item that starts with “TBD”.
@@ -92,7 +96,7 @@ Every real run's final Doc uses the team's standard research plan design, bundle
 
 ### Who is asking — before anything else
 
-This skill writes plans for UX researchers. If the request or the PRD shows that the person running the skill isn't a UX researcher (for example, a designer or PM planning their own study), don't write a plan and don't name them as the plan's researcher. If the `diy-triage` skill is installed, hand the request to it; otherwise tell them to contact their UX research partner. Then stop. When nothing says otherwise, treat the person as the researcher; don't ask.
+This skill writes plans for UX researchers. If the request or the PRD shows that the person running the skill isn't a UX researcher (for example, a designer or PM planning their own study), don't write a plan and don't name them as the plan's researcher. If the `diy-triage` skill is installed, hand the request to it; otherwise tell them to contact their UX research partner. Then stop. When nothing says otherwise, treat the person as the researcher; don't ask. Check again right after reading the PRD and before drafting the RACI: if the PRD shows the person isn't a UX researcher, stop the same way.
 
 ### Connection check — first, before any questions
 
@@ -297,7 +301,7 @@ Build the bundled step-by-step page (`assets/section-review.html` via `scripts/r
 python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json
 ```
 
-The page shows the title and subtitle at the top and starts straight with **Business context**. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box. Each Timeline phase also lets the reviewer reword its `Week N: Name` label; `apply` rejects a label that doesn't start with its timing. The page saves picks and edits in this browser for this draft, so a reload keeps them; **Clear saved picks** removes them, and saved reviews expire after 14 days.
+The page shows the title and subtitle at the top and starts straight with **Business context**. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box. Each Timeline phase also lets the reviewer reword its `Week N: Name` label; `apply` rejects a label that doesn't start with its timing. The page saves picks and edits in this browser for this draft, so a reload keeps them; **Clear saved picks** removes them, and saved reviews expire after 14 days and are cleared automatically once the reviewer copies the finished review. When you hand over the page, tell the researcher to press **Clear saved picks** if they stop partway.
 
 1. **Open it** with `open -g review.html` (outside the sandbox) and also give its full file path, so the researcher can open it from Finder if the page didn't appear (a `file://` link may not be clickable from the chat). Say: *“Check what you want to keep on each screen, pick the method options, and add comments for me. Then press **Copy my review** and paste it here.”*
 2. **Wait for the pasted review.** Save it to `review.txt` with a file-writing tool (never on a command line), then apply it with the same choices file as at build:
@@ -348,7 +352,7 @@ Do not append this internal critique to the stakeholder plan unless the research
 
 ## Step 5: Multi-agent check (two-reviewer-agent-check)
 
-Run the two-reviewer check on the fixed plan content before the Google Doc is created. The researcher already answered at kickoff, so don't ask again.
+Run the two-reviewer check on the fixed plan content before the Google Doc is created. The researcher already answered at kickoff, so don't ask again. Never substitute another review skill (for example, a personal `multi-agent-check`) for `two-reviewer-agent-check`, and ask no second review question.
 
 1. **When it doesn't run.** If `two-reviewer-agent-check` isn't installed, or the Step 1 gate doesn't authorize both AI processing and reviewer access, proceed critique-only and record the matching status below. If the researcher picked **Skip review (critique-only)** at kickoff, or already asked to skip the review, record the skip.
 2. **Reviewers and packets.** It runs two reviewers in parallel: an Evidence checker and a Stakeholder reader. Give each only the approved plan and the permitted extracts, following the reviewer-packet rules in `references/source-and-delivery-safety.md` (no complete source file unless the recorded authorization covers sending that whole file to reviewers). Don't promise a runtime.
@@ -402,7 +406,7 @@ Only enter this step when a native Doc is authorized. Before creation, run `pyth
    ```
 
    Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles. Every confirmed name needs a matching email; TBD entries stay plain, even in mixed roles. It also checks Appendix file chips, ordinary external links and unresolved placeholders. A missing mapping or failed check blocks final delivery. The gate also checks effective semantic fonts and emphasis, whole rows and headings with their content against the actual PDF. Missing/unreadable/mismatched pages are not a pass. Render **all** pages with `pdftoppm -png -r 110 final.pdf page` in a new private directory and inspect each for clipping, unreadable chips and layout; only return the link after both checks pass.
-5. **Correct** any issue with a fresh fetch and a revision-bound batch, then re-verify and re-render, for at most three rounds; then handle the Doc under the partial-document policy and give the blocked result. Read the document back as text and compare it with every approved row and link.
+5. **Correct** any issue with a fresh fetch and a revision-bound batch (a row that splits across pages is trimmed, or its detail moves to the Appendix; `references/content-rules.md` §10), then re-verify and re-render, for at most three rounds; then handle the Doc under the partial-document policy and give the blocked result. Read the document back as text and compare it with every approved row and link.
 
 ### Write safety — create, update, and recover
 

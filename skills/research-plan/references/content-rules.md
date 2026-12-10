@@ -41,7 +41,7 @@ Order:
 
 1. Short title-case breadcrumb.
 2. Wide, stakeholder-facing research-plan title.
-3. The **Decision rule:** line. The builder makes it from the decision row's `Proposed definitions…` bullet, or the row's first bullet when there is none; never write it by hand.
+3. The **Decision rule:** line. The builder makes it from the decision row's `Proposed definitions…` bullet; when there is none, it shows the row's first bullet labeled **Proposed decision rule:**. Never write it by hand.
 4. `Last updated: [Month Year]`.
 5. RACI as four true bullet paragraphs.
 6. Warning banner, when applicable.
@@ -143,8 +143,8 @@ Objectives are statements, not questions. Use a numbered list, with no bold; eac
 
 Do not force exactly three. Use the minimum complete set, usually 2–4. Every objective must pass Anderson’s test: “I need [information] to make [decision] that affects [goal].”
 
-- **At most four.** Each objective turns into several guide questions or tasks, so five or more won't fit one study. Propose splitting the study or deferring the weakest objective instead.
-- **Lead with an output verb** that says what the study will produce: *identify*, *evaluate*, *compare*, *describe*, *quantify*, or *prioritize*. Avoid *understand* and *explore*; they never tell the team when the objective is met.
+- **At most four.** Each objective turns into several guide questions or tasks, so five or more won't fit one study. Propose splitting the study or deferring the weakest objective instead, in the draft-review message before the review page, and list deferred objectives under Dependencies & guardrails. The skill never drafts more than four; `lint` flags five or more as `FIX OR ACCEPT`, so a fifth stays only when the researcher keeps it as an accepted exception.
+- **Lead with an output verb** that says what the study will produce: *identify*, *evaluate*, *compare*, *describe*, *quantify*, or *prioritize*. Avoid *understand* and *explore*; they never tell the team when the objective is met. `lint` flags an objective led by *Understand*, *Explore*, *To understand* or *To explore* as `FIX OR ACCEPT`.
 - **Write each objective as the decision it serves.** “Evaluate whether first-time users can finish the new checkout without help, to decide whether it ships next quarter” beats “Understand checkout.”
 
 ### Key research questions
@@ -153,7 +153,7 @@ These are broad project-level questions, not interview probes. Use a true bullet
 
 Do not put TEDW prompts (“Tell me…”, “Explain…”, “Describe…”, “Walk me through…”) here. Those belong in a moderation or discussion guide. Use the minimum complete set and map each question to an objective.
 
-Keep each question open, and don't assume the answer. Open words (*what*, *how*, *where*, *when*, *why*) work better than closed ones (*do*, *does*, *will*, *can*), which invite a yes or no. A question that presumes the feature is the answer belongs in the decisions row, not here. Rewrite weak drafts before the review page:
+Keep each question open, and don't assume the answer. Open words (*what*, *how*, *where*, *when*, *why*) work better than closed ones (*do*, *does*, *did*, *will*, *would*, *can*, *could*, *should*, *is*, *are*), which invite a yes or no; `lint` flags a question that starts with one as `FIX OR ACCEPT`. A question that presumes the feature is the answer belongs in the decisions row, not here. Rewrite weak drafts before the review page:
 
 | Weak | Stronger |
 |---|---|
@@ -196,7 +196,7 @@ Do not add a research-priorities or themes row.
 
 | Row | Include when |
 |---|---|
-| **Sample & evaluators** | Include only when relevant: the study recruits participants, uses human evaluators, requires sampling strata, or needs defensible coverage. State behavioral criteria before demographics, sample rationale, exclusions, and evaluator independence where applicable. State precision for the allocation actually planned (proportional, or equal strata re-weighted, which is wider), and say that per-stratum estimates are wider. Mark strata provisional when the source does not define them all, and report very small strata descriptively rather than as rates. Size a qualitative sample per segment the decision depends on, not only in total. Plan for no-shows: recruit about 20–30% over the seated sample (for example, recruit 7 to seat 5); the planned N stays the seated number. When a screener is in scope, it asks behavioral questions before demographic ones and includes distractor answers, so the target answer can't be guessed. For a small qualitative sample, add one sentence saying what counts as a pattern at the planned n and what is only an illustrative observation; the researcher sets the count (for example: “With 8 participants, an issue seen in 3 or more sessions is reported as a pattern to explore; one seen once or twice is an illustrative observation. Findings are reported as counts, such as 5 of 8, never as bare percentages.”). |
+| **Sample & evaluators** | Include only when relevant: the study recruits participants, uses human evaluators, requires sampling strata, or needs defensible coverage. State behavioral criteria before demographics, sample rationale, exclusions, and evaluator independence where applicable. State precision for the allocation actually planned (proportional, or equal strata re-weighted, which is wider), and say that per-stratum estimates are wider. Mark strata provisional when the source does not define them all, and report very small strata descriptively rather than as rates. Size a qualitative sample per segment the decision depends on, not only in total. Plan for no-shows: recruit enough to cover a 20–30% no-show rate (for example, recruit 7 to seat 5); the planned N stays the seated number. When a screener is in scope, it asks behavioral questions before demographic ones and includes distractor answers, so the target answer can't be guessed. For a small qualitative sample, add one sentence saying what counts as a pattern at the planned n and what is only an illustrative observation; the researcher sets the count (for example: “With 8 participants, an issue seen in 3 or more sessions is reported as a pattern to explore; one seen once or twice is an illustrative observation. Findings are reported as counts, such as 5 of 8, never as bare percentages.”). |
 | **Measures & analysis** | Include only when relevant: the decision depends on metrics, scoring, comparison, statistical precision, coding, adjudication, or a defined analysis approach. Put every measure and analysis step in its own true Google Docs bullet paragraph. When the decision is an investment call, include an absolute-impact measure (the rate gap × volume, in affected units per week or month), not rates alone. |
 | **Stimuli & protocol** | The study evaluates concepts, designs, tasks, scenarios, content, or benchmark cases. Name counterbalancing or blinding when needed. When matched stimulus sets are compared on time-to-choice or preference, say how item familiarity and image appeal are controlled, and pilot any timed task first (`research-plan-methodology.md` §12). |
 | **Recruitment & incentives** | Operational recruiting details materially affect feasibility or ethics. |
@@ -304,7 +304,10 @@ Every final Google Doc is built by `scripts/team_layout.py` (`html` → `publish
 - pale-yellow warning banner (TEST ARTIFACT or TEST RUN) when applicable;
 - dark-green title-case bands (Key Information, Project Details, Appendix) and a bold label column;
 - the Phase × Week Research Timeline with green bars and a legend note;
-- Appendix items as file chips or blue links, every one clickable except “TBD” items.
+- Appendix items as file chips or blue links, every one clickable except “TBD” items;
+- the **Decision rule:** line under the title (labeled **Proposed decision rule:** when the decision row has no `Proposed definitions…` bullet);
+- for a mock or test run only, the exact “do not cite” footer line on every printed page and in the Doc's page footer;
+- every overview row fits on one page: `verify` fails a row that splits across pages. As a rule of thumb, keep a row to about 150 words; if it still splits, trim it or move the detail to the Appendix.
 
 If the connected Google Docs environment can't apply or verify this layout, **block completion** and preserve the approved draft for retry.
 

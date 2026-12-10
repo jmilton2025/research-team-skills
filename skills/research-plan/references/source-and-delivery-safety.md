@@ -22,7 +22,7 @@ Connection checks run at the start of Step 1, before this gate, so they must be 
 
 ## 2. Minimize local and reviewer data
 
-Create working files in a **private, non-repository working directory** with owner-only permissions (create it with `mkdir -m 700`; the bundled scripts write their files with mode 0600). Do not use `/tmp` for files that later steps require. The review page keeps the researcher's picks and edits in that browser's local storage until they press **Clear saved picks**, or for 14 days. Before copying content, define a **retention and cleanup plan**: what is retained, why, where, until when, and who may access it.
+Create working files in a **private, non-repository working directory** with owner-only permissions (create it with `mkdir -m 700`; the bundled scripts write their files with mode 0600). Do not use `/tmp` for files that later steps require. The review page keeps the researcher's picks and edits in that browser's local storage until they press **Clear saved picks**, until they copy the finished review (which clears them automatically), or for 14 days. At handoff, tell the researcher to press **Clear saved picks** if they stopped partway. Before copying content, define a **retention and cleanup plan**: what is retained, why, where, until when, and who may access it.
 
 Keep only the approved plan and minimum necessary de-identified source extracts, raw document snapshots, request batches, and render needed for the run. At verified handoff or a blocked run, remove files no longer authorized or needed and record any approved retention exception.
 

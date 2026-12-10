@@ -55,12 +55,13 @@ FOOTERS = ("Demo data — do not cite. Mock inputs, not a real study.",
            "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable.")
 RUN_FOOTERS = {"mock": FOOTERS[0], "test": FOOTERS[1], "real": None}
 FOOTER_LIKE = re.compile(r"^(?:Demo data|Test run)\b.*\bdo not cite\b", re.I)
-DECISION_ROW, DECISION_LABEL = "What decisions will be made with this research?", "Decision rule:"
+DECISION_ROW = "What decisions will be made with this research?"
+DECISION_LABEL, FALLBACK_DECISION_LABEL = plan_native.DECISION_LABELS   # "Decision rule:", "Proposed decision rule:"
 # Plan-writing rules from content-rules.md (Objectives, Key research questions, Method & approach),
 # flagged as FIX OR ACCEPT: the researcher may keep a deliberate exception.
 MAX_OBJECTIVES = 4
 VAGUE_OBJECTIVE_VERBS = ("understand", "explore")
-CLOSED_QUESTION_WORDS = ("do", "does", "will", "can", "is", "are")
+CLOSED_QUESTION_WORDS = ("do", "does", "did", "will", "would", "can", "could", "should", "is", "are")
 WONT_TELL_US = re.compile(r"^won['’]t tell us:", re.I)
 
 
@@ -201,20 +202,24 @@ def parse(markdown: str) -> dict:
         elif s.strip().startswith("*") and s.strip().endswith("*"):
             note = s.strip().strip("*").strip()
     footer = next((plain(s.lstrip("> ").strip()) for s in reversed(lines) if plain(s.lstrip("> ").strip()) in FOOTERS), None)
-    decision = decision_item(rows)
+    decision, label = decision_item(rows)
     return {"crumb": crumb, "title": title, "updated": updated, "raci": raci, "banner": banner,
             "rows": rows, "milestones": milestones, "note": note, "footer": footer, "decision": decision,
-            "decision_text": f"{DECISION_LABEL} {norm(approved_text(decision))}" if decision else None}
+            "decision_label": label,
+            "decision_text": f"{label} {norm(approved_text(decision))}" if decision else None}
 
 
-def decision_item(rows: list[dict]) -> str | None:
-    """The decision rule shown under the title: the decision row's 'Proposed definitions' bullet
-    (advance / revise / retest, in the study's own terms), else its first item. Always approved
-    wording from that row, never new text."""
+def decision_item(rows: list[dict]) -> tuple[str | None, str | None]:
+    """The line shown under the title, always approved wording from the decision row, never new text.
+
+    The row's 'Proposed definitions' bullet (advance / revise / retest, in the study's own terms) is
+    labeled "Decision rule:"; without one, the row's first bullet is labeled "Proposed decision rule:"."""
     row = next((r for r in rows if r["label"] == DECISION_ROW), None)
     lines = [LIST_PREFIX.sub("", line) for line in items(row)] if row else []
     rule = next((line for line in lines if plain(line).lower().startswith("proposed definitions")), None)
-    return rule or (lines[0] if lines else None)
+    if rule:
+        return rule, DECISION_LABEL
+    return (lines[0], FALLBACK_DECISION_LABEL) if lines else (None, None)
 
 
 def items(row: dict) -> list[str]:
@@ -279,8 +284,11 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
             flags.append(f"Objectives has {len(objectives)} items; at most four fit one study. Split the study or defer the weakest objective.")
         for o in objectives:
             words = plain(LIST_PREFIX.sub("", o)).split()
-            if words and words[0].strip(",:;.").lower() in VAGUE_OBJECTIVE_VERBS:
-                flags.append(f"Objective starts with {words[0]!r}; lead with an output verb (identify, evaluate, compare, "
+            lead = [w.strip(",:;.").lower() for w in words[:2]]
+            vague = lead[:1] if lead[:1] and lead[0] in VAGUE_OBJECTIVE_VERBS else (
+                lead if len(lead) == 2 and lead[0] == "to" and lead[1] in VAGUE_OBJECTIVE_VERBS else None)
+            if vague:
+                flags.append(f"Objective starts with {' '.join(words[:len(vague)])!r}; lead with an output verb (identify, evaluate, compare, "
                              f"describe, quantify or prioritize) and the decision it serves: {plain(o)[:90]!r}")
     if "Key research questions" in rows:
         for q in items(rows["Key research questions"]):
@@ -288,9 +296,12 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
             if words and words[0].strip(",:;.").lower() in CLOSED_QUESTION_WORDS:
                 flags.append(f"Key research question uses closed wording ({words[0]!r} invites a yes or no); reword it "
                              f"with what, how, where, when or why: {plain(q)[:90]!r}")
-    if "Method & approach" in rows and not any(
-            WONT_TELL_US.match(plain(LIST_PREFIX.sub("", l))) for l in rows["Method & approach"]["lines"]):
-        flags.append("Method & approach needs a closing bullet that starts '<u>Won't tell us:</u>' and names the method's main blind spot.")
+    if "Method & approach" in rows:
+        method = [plain(LIST_PREFIX.sub("", l)) for l in items(rows["Method & approach"])]
+        if not any(WONT_TELL_US.match(l) for l in method):
+            flags.append("Method & approach needs a closing bullet that starts '<u>Won't tell us:</u>' and names the method's main blind spot.")
+        elif not WONT_TELL_US.match(method[-1]):
+            flags.append("Method & approach: the '<u>Won't tell us:</u>' line must be the closing bullet, after every method bullet.")
     for label in ("Existing insights", "Objectives"):
         if label in rows and any("**" in l for l in items(rows[label])):
             flags.append(f"{label}: no bold inside this row (team template style); underline a lead-in instead.")
@@ -427,7 +438,7 @@ def to_html(markdown: str) -> str:
     out = [f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>",
            f'<p class="crumb">{H.escape(p["crumb"])}</p>', f'<p class="title">{H.escape(p["title"])}</p>']
     if p["decision"]:
-        out.append(f'<p class="decision"><b>{DECISION_LABEL}</b> {inline(p["decision"])}</p>')
+        out.append(f'<p class="decision"><b>{p["decision_label"]}</b> {inline(p["decision"])}</p>')
     out += [f'<p class="updated">{H.escape(p["updated"])}</p>', '<ul class="raci">']
     out += [f"<li>{raci_line(r)}</li>" for r in p["raci"]] + ["</ul>"]
     if p["banner"]:

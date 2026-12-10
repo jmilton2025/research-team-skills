@@ -39,6 +39,8 @@ Anderson's Mad-Lib for pressure-testing a goal:
 
 If the Mad-Lib reads awkwardly, the goal is not tied to a decision and should be reworked or cut.
 
+Anderson's wording uses "understand". This skill uses the Mad-Lib only to test that a goal ties to a decision, then writes the plan's objective with an output verb (identify, evaluate, compare, describe, quantify, prioritize), following 18F's stricter rule (§11 and `content-rules.md` Objectives).
+
 ## 3. SMART Objectives — applying the classic framework to UX research
 
 SMART = Specific, Measurable, Achievable, Relevant, Time-bound.
@@ -173,7 +175,7 @@ These rules were drafted from a comparison with teams that publish their researc
 | Predicted-outcome form | "We believe [change] for [these people] will achieve [outcome]." | A common hypothesis template |
 | Will / won't tell us | Every method states its main blind spot; passed-over alternatives are named at review. | This skill's rule |
 | Methods mapped to questions | Say which research question each method answers; don't triangulate by reflex. | NN/g, *Planning research with generative AI* |
-| No-show buffer | Plan 20–30% no-shows (for example, recruit 7 to seat 5). | This skill's rule of thumb |
+| No-show buffer | Recruit enough to cover a 20–30% no-show rate (for example, recruit 7 to seat 5); N stays the seated number. | This skill's rule of thumb |
 | Analysis time | About 2× session time (18F) or 1 hour per 2 hours of sessions (GOV.UK); state which the plan uses. | 18F UX Guide, *Plan*; GOV.UK Service Manual, *Plan a round of user research* |
 | Decision-date anchoring | Note when the team will decide and make the readout land before it. | 18F UX Guide, *Plan* |
 | Pilot | Run a pilot session (even a run-through with a teammate) before the main batch. | GOV.UK Service Manual, *Plan a round of user research* |

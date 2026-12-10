@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import re
-from bisect import bisect_left
 
 from page_evidence import PageEvidence, fingerprint
 
 SERIF, SANS = 'DM Serif Display', 'DM Sans'
 HEADINGS = ('Project Plan Overview', 'Research Timeline')
+# The line under the title: "Decision rule:" when it copies the decision row's Proposed definitions
+# bullet, "Proposed decision rule:" when it falls back to the row's first bullet.
+DECISION_LABELS = ('Decision rule:', 'Proposed decision rule:')
 BANDS = ('Key Information', 'Project Details', 'Appendix')
 
 
@@ -82,8 +84,14 @@ def footer_text(doc, footer_id):
 
 
 def footer_problems(doc, footer):
-    """Every page footer the Doc uses reads exactly `footer`; a real run (None) has no demo footer."""
+    """Every page footer the Doc uses reads exactly `footer`, and the body holds no copy of it
+    (an import leftover); a real run (None) has no demo footer anywhere."""
     style = doc.get('documentStyle', {})
+    body = [' '.join(visible(el['paragraph']).split()) for el, *_ in paragraphs(doc)] if 'body' in doc else []
+    copies = [t for t in body if (t == footer if footer else re.match(r'(Demo data|Test run)\b.*\bdo not cite\b', t, re.I))]
+    if copies:
+        return [f'The footer text is also in the Doc body (an import leftover); delete it there so it appears only '
+                f'in the page footer: {copies[0]}']
     if not footer:
         return ['A real run must not carry the demo-data footer'] if any(
             'do not cite' in (footer_text(doc, fid) or '').lower() for fid in doc.get('footers', {})) else []
@@ -96,22 +104,32 @@ def footer_problems(doc, footer):
 
 
 def strip_footer(pages, footer):
-    """Require the footer on every rendered page, then drop it so it can't mask a blank page."""
+    """Require the footer on every rendered page, then cut it out (with a page number right after
+    it) wherever it falls inside the page's text spans, so it can't mask a blank page."""
     key, kept, problems = fingerprint(footer), [], []
     for n, spans in enumerate(pages, 1):
         keys = [fingerprint(t) for t, _ in spans]
         bounds = [0]
         for k in keys:
             bounds.append(bounds[-1] + len(k))
-        hits = [m.start() for m in re.finditer(re.escape(key), ''.join(keys))]
-        if not hits:
+        joined = ''.join(keys)
+        start = joined.rfind(key)
+        if start < 0:
             problems.append(f'Page {n}: missing the footer "{footer}"')
-        for start in reversed(hits):
-            a, b = bisect_left(bounds, start), bisect_left(bounds, start + len(key))
-            if bounds[a] == start and b < len(bounds) and bounds[b] == start + len(key):
-                spans = spans[:a] + spans[b:]
-                break
-        kept.append(spans)
+            kept.append(spans)
+            continue
+        end = start + len(key)
+        number = re.match(r'\d{1,4}', joined[end:])
+        if number and (end + number.end() == len(joined) or end + number.end() in bounds):
+            end += number.end()                  # "…not a real study. 2": the page number goes too
+        out = []
+        for (text, font), k, lo in zip(spans, keys, bounds):
+            hi = lo + len(k)
+            if hi <= start or lo >= end:
+                out.append((text, font))
+            elif rest := k[:max(0, start - lo)] + k[max(0, end - lo):]:
+                out.append((rest, font))         # keep body text that shares the footer's span
+        kept.append(out)
     return kept, problems
 
 
@@ -129,7 +147,7 @@ def check(doc, plan, expected_banner, pages, footer=None):
         errors.append('Missing or incorrect native breadcrumb, title or section heading')
     decision = plan.get('decision_text')
     if decision and (len(top) < 3 or ' '.join(top[2].split()) != decision
-                     or sum(t.startswith(decision.split(':')[0] + ':') for t in top) != 1):
+                     or sum(t.startswith(DECISION_LABELS) for t in top) != 1):
         errors.append(f'The decision rule must appear once, right under the title, reading: {decision}')
     warnings = [visible(el['paragraph']) for el, *_ in nodes if visible(el['paragraph']).startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
     informed = next((i for i,t in enumerate(top) if t.startswith('Informed:')), -1)

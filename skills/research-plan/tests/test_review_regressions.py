@@ -269,7 +269,7 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn("REWORDED: Timeline: Week 2: Review results: Watch every session and log task success.", r.stdout)
         self.assertIn("RULE: Timeline needs all 4 phases", r.stdout)
 
-    # P17 RP-14: reviewers can reword a Timeline "Week N" label; apply still enforces the timing format
+    # Reviewers can reword a Timeline "Week N" label; apply still enforces the timing format
     def test_timeline_label_edit_rewrites_only_a_kept_phase(self):
         def tweak(rv):
             rv["timeline"]["checks"] = {str(i): True for i in range(4)}
@@ -304,7 +304,7 @@ class ReviewRegressionTest(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0)
                 self.assertIn("label edit", r.stderr)
 
-    # P17 RP-01: the approved Markdown keeps the draft's "do not cite" footer as its last line
+    # The approved Markdown keeps the draft's "do not cite" footer as its last line
     def test_apply_keeps_the_demo_footer_last(self):
         r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -312,13 +312,17 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertEqual(approved.rstrip().splitlines()[-1], "> " + tl.RUN_FOOTERS["mock"])
         self.assertEqual(tl.check_banner(approved, "mock"), [])
 
-    # P17 RP-09: picks and edits survive a full reload, keyed by this draft, and can be cleared
+    # Picks and edits survive a full reload, keyed by this draft, and can be cleared
     def test_page_saves_picks_per_draft_and_can_clear_them(self):
         tpl = (SKILL_DIR / "assets" / "section-review.html").read_text()
         for needle in ('SAVE_KEY=SAVE_PREFIX+DATA.digest', "localStorage", "restore();", 'id="reset"', "Clear saved picks",
-                       "clearSaved()", 'document.addEventListener("input",save)', "labels:{}"):
+                       "clearSaved()", 'document.addEventListener("input",save)', "labels:{}", "out.textContent=text;clearSaved();"):
             self.assertIn(needle, tpl)
         self.assertLess(tpl.index("restore();"), tpl.index("render();\n</script>"))
+        # Expiry applies to every saved review, this draft's own included (no exception for SAVE_KEY).
+        restore = tpl[tpl.index("function restore()"):tpl.index("function clearSaved()")]
+        self.assertNotIn("name===SAVE_KEY", restore)
+        self.assertIn("SAVE_DAYS*864e5", restore)
         # A different draft gets a different key, so stale state from another draft is never restored.
         self.assertNotEqual(rp.digest(FIXTURE, CHOICES), rp.digest(FIXTURE.replace("Example Feature", "Other Feature"), CHOICES))
 

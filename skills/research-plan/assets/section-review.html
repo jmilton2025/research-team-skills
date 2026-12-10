@@ -68,12 +68,13 @@ const visited=new Set();let i=0;
 const screenIds=STEPS.map((x,k)=>x.finish?null:k).filter(k=>k!==null);
 const TIMING=/^(Weeks?|Days?|Months?) (\d+)(?:\s*[–-]\s*(\d+))?: (.+)$/;
 // Picks and edits are kept in this browser's local storage under this exact draft's digest, so a
-// reload restores them and a different draft never does. Saved reviews expire after 14 days.
+// reload restores them and a different draft never does. Saved reviews expire after 14 days (this
+// draft's included) and are removed as soon as the finished review is copied.
 const SAVE_PREFIX="research-plan-review:",SAVE_KEY=SAVE_PREFIX+DATA.digest,SAVE_DAYS=14;
 function storage(){try{return window.localStorage}catch(e){return null}}
 function save(){const ls=storage();if(!ls)return;try{ls.setItem(SAVE_KEY,JSON.stringify({saved:Date.now(),i,visited:[...visited],st}))}catch(e){}}
 function restore(){const ls=storage();if(!ls)return;
- try{for(let k=ls.length-1;k>=0;k--){const name=ls.key(k);if(!name||!name.startsWith(SAVE_PREFIX)||name===SAVE_KEY)continue;
+ try{for(let k=ls.length-1;k>=0;k--){const name=ls.key(k);if(!name||!name.startsWith(SAVE_PREFIX))continue;
    let old=null;try{old=JSON.parse(ls.getItem(name))}catch(e){}if(!old||!(Date.now()-old.saved<SAVE_DAYS*864e5))ls.removeItem(name)}
   const v=JSON.parse(ls.getItem(SAVE_KEY)||"null");if(!v||typeof v!=="object")return;
   for(const[id,b]of Object.entries(v.st||{})){if(!st[id]||!b||typeof b!=="object")continue;
@@ -114,7 +115,7 @@ function render(){const x=STEPS[i];if(!x.finish)visited.add(i);nav();$("#back").
  if(x.finish){const missing=screenIds.filter(k=>!visited.has(k));const box=el("section",{class:"block"},el("h2",{text:missing.length?"A few screens left":"All set"}));
   if(missing.length){box.append(el("p",{text:"Open these screens before copying your review: "+missing.map(k=>"screen "+(screenIds.indexOf(k)+1)+" ("+SECTIONS[STEPS[k].s]+")").join(", ")+"."}))}
   else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan, even if you edited its wording. Any choice you skipped uses the Recommended option."}));
-  box.append(el("p",{class:"hint",text:"Your picks are saved in this browser for this draft, so a reload keeps them. Press Clear saved picks to remove them."}));
+  box.append(el("p",{class:"hint",text:"Your picks are saved in this browser for this draft until you copy your review, so a reload keeps them. Press Clear saved picks to remove them sooner."}));
   if(DATA.off_page&&DATA.off_page.length)box.append(el("p",{class:"hint",text:"Claude will ask you to approve these in chat: "+DATA.off_page.join(", ")+"."}));
   box.append(el("pre",{id:"out",hidden:""}));main.append(box)}
  else x.blocks.forEach(b=>main.append(block(b)));
@@ -125,7 +126,7 @@ $("#back").onclick=()=>{if(i>0){i--;render()}};
 $("#next").onclick=async()=>{if(!STEPS[i].finish){i++;render();return}
  const missing=screenIds.filter(k=>!visited.has(k));if(missing.length){i=missing[0];render();return}
  const text="PLAN REVIEW — "+DATA.title+"\n"+DATA.begin+"\n"+JSON.stringify({version:3,digest:DATA.digest,visited:[...visited].sort((a,b)=>a-b),review:st})+"\n"+DATA.end;
- const out=$("#out");out.hidden=false;out.textContent=text;try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
+ const out=$("#out");out.hidden=false;out.textContent=text;clearSaved();try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
 const q=new URLSearchParams(location.search).get("step");if(q)i=+q;
 render();
 </script></body></html>
