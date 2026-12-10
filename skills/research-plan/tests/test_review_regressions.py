@@ -74,19 +74,36 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertNotIn("href", tl.inline("[click](javascript:alert(1))"))
         self.assertIn('href="https://example.com/a"', tl.inline("[ok](https://example.com/a)"))
 
-    # Finding 2 — nothing unseen becomes approved
-    def test_every_overview_row_except_standard_findings_is_reviewed_or_flagged(self):
+    # Finding 2 — nothing unseen becomes approved; since 2026-12-10 Topic and the decision row are on the page too
+    def test_every_overview_row_except_standard_findings_is_reviewed_on_the_page(self):
         data, index = rp.screens(FIXTURE, CHOICES)
         shown = {item["label"] for item in index.values() if item["kind"] == "row"}
         expected = {row["label"] for row in tl.parse(FIXTURE)["rows"]} - {"TL;DR Summary of findings"}
-        self.assertEqual(shown | set(data["off_page"]), expected)
-        self.assertEqual(set(data["off_page"]), {"Topic", "What decisions will be made with this research?"})
+        self.assertEqual(shown, expected)
+        self.assertIn("Topic", shown); self.assertIn(rp.DECISION_ROW, shown)
+        self.assertNotIn("off_page", data)
         self.assertNotIn("To be filled out at the end of the study.", json.dumps(data))
         result = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
         self.assertEqual(result.returncode, 0, result.stderr)
-        for row in data["off_page"]:
-            self.assertIn(f"NOT ON PAGE: {row}", result.stdout)
+        self.assertNotIn("NOT ON PAGE", result.stdout)
+        self.assertIn("DECISION RULE (under the Doc title): Decision rule: Proposed definitions, to confirm with the decision owner",
+                      result.stdout)
         self.assertIn("*To be filled out at the end of the study.*", (self.tmp / "APPROVED.md").read_text())
+
+    def test_topic_and_decision_left_out_on_the_page_keep_their_protection(self):
+        def tweak(rv):
+            rv["row:Topic:0"]["checks"] = {}
+            rv[f"row:{rp.DECISION_ROW}:0"]["checks"] = {}
+        result = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.overview_row("Topic"), f"| **Topic** | {rp.PLACEHOLDER} |")
+        self.assertIn("RULE: Topic is required but nothing was kept", result.stdout)
+        self.assertIn(f"RULE: {rp.DECISION_ROW} is required but nothing was kept", result.stdout)
+        self.assertNotIn("Proposed definitions", (self.tmp / "APPROVED.md").read_text())
+        def keep_first(rv):                          # the definitions bullet left out: the title falls back, and says so
+            rv[f"row:{rp.DECISION_ROW}:0"]["checks"] = {"0": True}
+        result = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, keep_first))
+        self.assertIn("DECISION RULE (under the Doc title): Proposed decision rule: Decide go, revise, or rethink for each design.", result.stdout)
 
     def test_nonstandard_findings_require_positive_selection(self):
         standard = "*To be filled out at the end of the study.*"
@@ -189,7 +206,7 @@ class ReviewRegressionTest(unittest.TestCase):
 
     # Finding 4 — an untouched team field keeps confirmed people
     def test_mixed_team_field_is_preserved_when_untouched(self):
-        text = FIXTURE.replace("- **Consulted:** Example Engineer (Engineering), Example Designer (Design)",
+        text = FIXTURE.replace("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design)",
                                "- **Consulted:** Example Engineer (Engineering), [TBD — fill in]")
         data, _ = rp.screens(text, CHOICES)
         raci = next(b for s in data["steps"] for b in s.get("blocks", []) if b["id"] == "raci")
@@ -197,6 +214,35 @@ class ReviewRegressionTest(unittest.TestCase):
         self.apply(text, review_text(text, CHOICES))
         self.assertIn("- **Consulted:** Example Engineer (Engineering), [TBD — fill in]", (self.tmp / "APPROVED.md").read_text())
 
+
+    # 2026-12-10 flow change: bullets everywhere, no bold in questions, Select all / Clear all
+    def test_numbered_items_become_bullets_and_question_bold_is_dropped(self):
+        text = FIXTURE.replace("| **Objectives** | - Establish", "| **Objectives** | 1. Establish").replace(
+            "<br>- Identify which design", "<br>2. Identify which design").replace(
+            "- How do customers find the shortcut", "- **Q1:** How do customers find the shortcut")
+        self.assertNotEqual(text, FIXTURE)
+        data, _ = rp.screens(text, CHOICES)
+        blocks = {b["id"]: b for s in data["steps"] for b in s.get("blocks", [])}
+        krq = blocks["row:Key research questions:0"]
+        self.assertEqual(krq["h"], "Key research questions")              # only the heading is bold (an h2 on the page)
+        self.assertNotIn("<b>", json.dumps(krq["items"]))
+        self.assertEqual(krq["items"][0][1], "Q1: How do customers find the shortcut, and what makes them miss it?")
+        self.assertNotIn("<b>", json.dumps(blocks["row:Objectives:0"]["items"]))
+        self.assertEqual(blocks["row:Objectives:0"]["items"][0][1], "Establish whether customers notice the shortcut. This decides its label.")
+        r = self.apply(text, review_text(text, CHOICES))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.overview_row("Objectives"), "| **Objectives** | - Establish whether customers notice the shortcut. "
+                         "This decides its label.<br>- Identify which design gets customers through the task fastest. This decides the design to ship. |")
+        self.assertTrue(self.overview_row("Key research questions").startswith("| **Key research questions** | - Q1: How do customers"))
+        self.assertNotIn("use bullets", r.stdout); self.assertNotIn("no bold", r.stdout)
+
+    def test_every_checkable_group_has_select_all_and_clear_all(self):
+        tpl = (SKILL_DIR / "assets" / "section-review.html").read_text()
+        self.assertIn('["Select all",true],["Clear all",false]', tpl)
+        self.assertIn('if(b.type==="check")sec.append(bulk(b,s,boxes));', tpl)
+        self.assertIn("s.checks[k]=v});save()", tpl)                      # bulk picks are saved like single picks
+        self.assertNotIn("${k+1}. ${n}", tpl)                               # no numbered section labels either
+        self.assertNotIn("off_page", tpl)
 
     # 2026-12-09 teammate run, fix 1: inline wording edits on the review page
     def overview_row(self, label):
@@ -224,12 +270,12 @@ class ReviewRegressionTest(unittest.TestCase):
         r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.overview_row("Objectives"),
-                         "| **Objectives** | 1. Establish whether customers notice the shortcut. This decides its label.<br>"
-                         "2. Identify the fastest design. This decides the design \\| to ship. |")
+                         "| **Objectives** | - Establish whether customers notice the shortcut. This decides its label.<br>"
+                         "- Identify the fastest design. This decides the design \\| to ship. |")
         self.assertIn("REWORDED: Objectives: Identify the fastest design. This decides the design | to ship. "
                       "(was: Identify which design gets customers through the task fastest.", r.stdout)
         objectives = next(x for x in tl.parse((self.tmp / "APPROVED.md").read_text())["rows"] if x["label"] == "Objectives")
-        self.assertEqual(objectives["lines"][1], "2. Identify the fastest design. This decides the design | to ship.")
+        self.assertEqual(objectives["lines"][1], "- Identify the fastest design. This decides the design | to ship.")
 
     def test_edit_on_an_unchecked_item_does_not_bring_it_back(self):
         def tweak(rv):
@@ -241,7 +287,7 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertNotIn("Synthetic rewording", approved)
         self.assertNotIn("Identify which design gets customers", approved)
         self.assertNotIn("REWORDED", r.stdout)
-        self.assertIn("LEFT OUT: Objectives: 2. Identify which design gets customers", r.stdout)
+        self.assertIn("LEFT OUT: Objectives: - Identify which design gets customers", r.stdout)
         self.assertIn("edited but not checked", r.stdout)
 
     def test_unchanged_or_blank_edit_keeps_the_original_exactly(self):

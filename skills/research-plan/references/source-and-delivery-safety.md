@@ -4,19 +4,23 @@ Read this reference whenever a run uses non-public material or creates a Google 
 
 ## 1. Authorize sources before access
 
-**Connector access is not requester authorization.** A working connector proves technical access only. Before opening, searching, copying, quoting, linking, or handing off a non-public source or bounded source class, confirm and record:
+**Connector access is not requester authorization.** A working connector proves technical access only; the authorization comes from the standing basis below. Never infer permission from technical access.
 
-- the requester's authority to use it for this study and its **approved AI processing** status, including consent, contractual, policy, or residency restrictions;
-- the **intended audience** and **source ACL** (access control list);
-- **quote/link disclosure** permission for that audience;
+**Researcher authorization for research planning (the standing basis; don't ask).** Researchers are authorized to use every internal source they can access (PRDs, prior studies, Drive, Glean, Slack, Docs) for research planning, with **approved AI processing** under the same basis, and reviewer agents may receive the minimum necessary extracts (§2). For every source used, record:
+
+- the basis (this standing authorization, or the researcher-shared PRD basis below);
+- the **intended audience** and **source ACL**, and **quote/link disclosure** for that audience: the plan never exposes a quote, link, or fact beyond what its source's audience may see;
 - the **minimum necessary** content and how to redact or **de-identify** it before local storage, model processing, or reviewer handoff; and
-- provenance: canonical URL or file ID, owner/system, **source revision** or version, **retrieval timestamp**, and **content hash** when available.
+- provenance: canonical URL or file ID, owner/system, **source revision** or version, **retrieval timestamp**, and **content hash** when available. Mark unavailable provenance fields as unavailable.
 
-Record the authorization basis available for the study, such as a researcher attestation with role and project context, an approved protocol or data-use policy, or source-owner/data-governance confirmation. Mark unavailable provenance fields as unavailable. Never infer permission from technical access.
+Two narrow exceptions apply without asking:
 
-**Researcher-shared PRD basis (the one standing basis for reading a PRD without asking).** The researcher running this study shares the PRD or brief in this run for this study; it opens with their own signed-in account; and it is an internal product document, not participant data, a partner's confidential material, or a restricted-label file. When all three hold, record the basis as "researcher-shared PRD" and read it. It covers using the PRD in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers, which still need the audience, disclosure, and reviewer rules in this section and §2. When any of the three doesn't hold, treat the PRD like any other source below.
+- **Raw participant-level data** (transcripts, recordings, personal data) is never copied into the plan or sent to reviewers; findings from reports are fine.
+- **Restricted-label files** (for example, partner-confidential, legal hold, or a source under a consent, contractual, policy, or residency restriction) are skipped.
 
-If any required authorization is unknown, stop before reading that source. Ask the researcher to confirm it or skip the source. A skipped source remains unverified, cannot support a claim, and stays out of the plan, including its link in the Appendix. An authorization given later in the run counts from then on; record it like the others.
+List anything skipped in the final message. A skipped source remains unverified, cannot support a claim, and stays out of the plan, including its link in the Appendix.
+
+**Researcher-shared PRD basis.** The researcher running this study shares the PRD or brief in this run for this study; it opens with their own signed-in account; and it is an internal product document, not participant data, a partner's confidential material, or a restricted-label file. When all three hold, record the basis as "researcher-shared PRD" and read it. It covers using the PRD in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers, which still follow the audience, disclosure, and reviewer rules in this section and §2. When any of the three doesn't hold (a restricted PRD), stop before reading it and ask the researcher: it is the one source case that stops the run.
 
 Connection checks run at the start of Step 1, before this gate, so they must be non-content-bearing authentication, capability, or metadata checks. Do not retrieve source content merely to test a connector; when a connector's only tools return content, rely on its sign-in status instead.
 
@@ -30,17 +34,17 @@ Never place credentials, source text, document bodies, or other **sensitive cont
 
 1. a connector tool's request-body parameter, only when that tool takes the native Google Docs batch requests unchanged and sends `writeControl.requiredRevisionId` with them. A connector edit tool with its own simplified operation format, or with no revision binding, does not qualify;
 2. the CLI's own file or standard-input option;
-3. the bundled builder's direct call, for a CLI such as `gws` that takes the body only as an argument: `scripts/team_layout.py publish` builds each batch itself and starts `gws` directly, without a shell (the legacy `send` helper, `python3 scripts/option4_layout.py send BATCH.json --document-id ID --response FILE`, does the same for older Option 4 Docs). The body never appears in a typed command, the shell history, or the chat transcript. While each `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). Disclose that once at the §4 preflight and use this route only when the researcher approves it for the run.
+3. the bundled builder's direct call, for a CLI such as `gws` that takes the body only as an argument: `scripts/team_layout.py publish` builds each batch itself and starts `gws` directly, without a shell (the legacy `send` helper, `python3 scripts/option4_layout.py send BATCH.json --document-id ID --response FILE`, does the same for older Option 4 Docs). The body never appears in a typed command, the shell history, or the chat transcript. While each `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). This is the default route, used without asking: every researcher has `gws`.
 
-If none of these is available or approved, block the write.
+If none of these is available, block the write.
 
 A connector that cannot carry these batches can still create, read back, and trash the Doc. A connector Markdown importer that takes the file's contents as a tool parameter is a protected create route. Checked on 2026-10-05, Runlayer's Google Workspace connector worked this way: `import_to_google_doc` turned `---` into one native horizontal rule and kept native headings, tables, and bullets, and `update_drive_file` trashed the Doc, but its `batch_update_doc` uses a simplified format with no revision binding, which the layout batches need. A connector's readback can stand in for `gws docs documents get` only when it returns the document's raw structure and `revisionId` (Runlayer's `readDocument` did not); otherwise fetch snapshots through the route that applies the batches.
 
-Run a separate critique agent or `two-reviewer-agent-check` only when both approved AI processing and reviewer access cover the packet and audience. Provide minimum necessary de-identified extracts, never a complete source file unless the recorded authorization explicitly covers sending that whole file to reviewers. Otherwise run the self-critique and disclose a critique-only result, using the exact review status from `SKILL.md` Step 5 (for example, `critique-only review — reviewer processing not authorized`).
+AI processing and reviewer access are authorized under §1: a separate critique agent and `two-reviewer-agent-check` may receive the approved plan and minimum necessary de-identified extracts. Never send them raw participant-level data, a complete source file, or anything from a restricted-label file. When the check doesn't run, run the self-critique and disclose the exact critique-only status from `SKILL.md` Step 5.
 
 ## 3. Confirm the destination boundary
 
-The default destination is the Drive folder the PRD lives in; the kickoff doesn't ask for a folder. Ask only when that folder isn't the researcher's own or is shared more broadly than the plan's audience. When there is no PRD folder (the brief or PRD was shared as a local file or pasted text, or the ask came as a Slack message): if a Doc will be created, ask once for the Drive folder and run the same permissions read below before creating; if no Doc will be created, don't ask.
+The default destination is the Drive folder the PRD lives in; don't ask for a folder. Ask only when that folder isn't the researcher's own or is shared more broadly than the plan's audience. When there is no PRD folder (the brief or PRD was shared as a local file or pasted text, or the ask came as a Slack message): if a Doc will be created, ask once for the Drive folder and run the same permissions read below before creating; if no Doc will be created, don't ask.
 
 Confirm the **destination ACL** and **intended audience before any write or creation**, along with the exact folder. Perform a fresh permissions read that covers effective Drive permissions, inherited access, group access when visible, and link-sharing scope. The destination must be no broader than the permitted source and plan audience.
 
@@ -55,11 +59,11 @@ Before creating the study Doc, verify that the authenticated integration can:
 3. apply revision-bound native batch updates;
 4. re-fetch and read back content and links;
 5. export or render a PDF; and
-6. perform the approved cleanup or quarantine action for a partial artifact.
+6. perform the partial-artifact cleanup: retitle it “PARTIAL — …” in place, never delete it (§7).
 
 A listed tool or successful sign-in is not proof of these capabilities. Use documented capability metadata and non-content-bearing checks. If proof requires a disposable write that was not authorized, treat the capability as unverified and block before creating the study Doc.
 
-For capability 3, name the request-body route from §2 that the run will use. When it is `publish` (or the legacy `send` helper) calling `gws`, ask once per run, in a pop-up labeled **“Google Docs write route”** with no “Brainstorm with me” option. Say: *“Your Google Docs tool (`gws`) takes each batch of edits directly, so other programs on this computer could briefly see it.”* Offer **“Use gws (Recommended)”** and **“Don't create the Doc”**, and confirm the partial-Doc policy in the same pop-up (`SKILL.md` Step 6). If they decline and no other route exists, block before creating the study Doc.
+For capability 3, name the request-body route from §2 that the run will use: by default `publish` (or the legacy `send` helper) calling `gws`, with no write-route or partial-Doc question.
 
 ## 5. Create idempotently
 
@@ -70,7 +74,7 @@ Before creation, record the confirmed folder, exact approved title, and attempt 
 
 Reuse one verified match. If there is no match, more than one plausible match, or no safe inspection path, block and report the uncertainty. **Never blindly retry a create or update.**
 
-If import loses the required horizontal rule or produces another malformed structure, mark the Doc partial and perform approved cleanup or quarantine before a new import attempt. Make at most one new attempt, through a different import route when one exists (for example, the connector's import instead of `gws`, or the reverse). If that is malformed too, block.
+If import loses the required horizontal rule or produces another malformed structure, do the §7 cleanup (keep the Doc, retitled “PARTIAL — …”) before a new import attempt. Make at most one new attempt, through a different import route when one exists (for example, the connector's import instead of `gws`, or the reverse). If that is malformed too, block.
 
 ## 6. Bind and reconcile writes
 
@@ -88,9 +92,6 @@ A material content change requires researcher reapproval: show the other editor'
 
 ## 7. Handle partial documents
 
-A failed or incomplete Doc is not a deliverable. Apply the preflighted policy:
-
-- trash it when that action is authorized; or
-- restrict it and move or retitle it in the approved quarantine location.
+A failed or incomplete Doc is not a deliverable. Keep it and retitle it “PARTIAL — <approved title>” in place; never delete or trash it, and ask no question about it.
 
 Record its ID, location, and status, then give the blocked result described under “Blocked result” in `SKILL.md`, unless the workflow allows a new attempt (one re-import after a malformed import, §5). Never leave an unlabeled partial document in the stakeholder destination or return it as final.

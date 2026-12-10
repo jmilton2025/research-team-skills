@@ -25,17 +25,17 @@ Audit the primary decision before discovery. If the answer is already chosen, th
 
 Then check that the ask is researchable. Split it into three parts: what a study can answer, what needs analytics or a data partner instead, and what is already a product decision that no finding will change. Plan only the first part. Name the other two in Dependencies & guardrails so the requester can route them; if nothing researchable remains, document the decision as closed instead of writing a plan.
 
-**Connector access is not requester authorization.** Before discovery, confirm requester authority and **approved AI processing** for every non-public source or bounded source class. Record the **intended audience** and **source ACL**, plus **quote/link disclosure** permission; the finished plan must not expose a quote, link, or fact beyond the permission of its source.
+**Connector access is not requester authorization.** The authorization is the researcher's standing one: researchers are authorized to use every internal source they can access for research planning, with **approved AI processing** under the same basis (`references/source-and-delivery-safety.md` §1), so the skill doesn't ask. Record the **intended audience** and **source ACL**, plus **quote/link disclosure** for that audience; the finished plan must not expose a quote, link, or fact beyond the permission of its source. Raw participant-level data (transcripts, recordings, personal data) never enters the plan or a reviewer packet (findings from reports are fine), and restricted-label files are skipped and listed in the final message.
 
-Use only the **minimum necessary** source content. Redact or **de-identify** participant, customer, employee, and confidential business details before local storage or any authorized reviewer handoff. The reviewer receives only permitted, de-identified extracts—not complete source files by default. If processing or reviewer access is not authorized, use the critique-only path without handing off source content.
+Use only the **minimum necessary** source content. Redact or **de-identify** participant, customer, employee, and confidential business details before local storage or any authorized reviewer handoff. The reviewer receives only minimum necessary, de-identified extracts—never complete source files or participant-level data.
 
 Keep a provenance record for every source used: canonical URL or file ID, owner/system, **source revision** or version, **retrieval timestamp**, and **content hash** when available. Mark unavailable values as unavailable. Claims, quotes, and links in the plan must trace back to that record.
 
 ## 1. Opening block
 
-Auto-draft the title and current date. Ask for one simple confirmation rather than asking the researcher to compose each field.
+Auto-draft the title and current date. The researcher confirms them on the review page; don't ask separately.
 
-Draft RACI names from the PRD and the signed-in researcher. Pre-fill a role only with a name supplied in this run (the PRD, brief, kickoff notes, or the researcher's answers); the researcher corrects them at kickoff or on the review page. The company directory is used only to find each named person's work email, so the name becomes a people chip; never to add people.
+Draft RACI names from the PRD and the signed-in researcher. Pre-fill a role only with a name supplied in this run (the PRD, brief, kickoff notes, or the researcher's answers); the researcher corrects them on the review page. The company directory is used only to find each named person's work email, so the name becomes a people chip; never to add people. A name with no verified email stays plain text (no chip) and is listed in the final message.
 
 Order:
 
@@ -53,6 +53,8 @@ Always include all four roles. A role with no confirmed person stays `[TBD — f
 - **Accountable:** the owner of the decision.
 - **Consulted:** partners whose expertise shapes the decision.
 - **Informed:** people who need the outcome but do not make the decision.
+
+**Group by function, as the team template does.** Within a role, group people who share a function and write the function once, in brackets, after the group's last name, function name only: `Alex Kim, Sam Lee (Product)`; `Jordan Park (Engineering), Riley Chen, Morgan Diaz (Design)`. Never put a team or product name inside the brackets (not `(Product, Checkout Team)`), and never repeat the function after each person (not `Riley Chen (Design), Morgan Diaz (Design)`). People chips use the same size and font as the RACI line text (9pt DM Sans).
 
 If a person listed as Consulted is actually the decision owner, confirm the role and place that person in Accountable instead of leaving the ownership ambiguous. Never carry names over from an older plan or from memory; RACI names come from the PRD and the researcher in this run.
 
@@ -112,7 +114,7 @@ Use these rows in this order:
 
 ### Background
 
-Write 3–6 true bullet paragraphs under two sub-heads, **Business context** and **Motivation for research**. Each bullet uses a short underlined lead-in plus one concise explanation. With more than six facts, merge related ones or move in-flight work to Dependencies & guardrails. Check these rules before the Background pop-up; the `lint` check flags a count outside 3–6 or a missing Why now. Cover the problem, current state, evidence gap, and relevant product context. Keep implementation detail only when it changes scope or interpretation.
+Write 3–6 true bullet paragraphs under two sub-heads, **Business context** and **Motivation for research**. Each bullet uses a short underlined lead-in plus one concise explanation. With more than six facts, merge related ones or move in-flight work to Dependencies & guardrails. Check these rules before the review page; the `lint` check flags a count outside 3–6 or a missing Why now. Cover the problem, current state, evidence gap, and relevant product context. Keep implementation detail only when it changes scope or interpretation.
 
 Open Motivation for research with a **Why now** bullet: the sourced reason this study matters at this moment. When no source gives one, write `<u>Why now:</u> [TBD — fill in]` rather than inventing a reason. (`lint` reports a missing Why now as a `FIX OR ACCEPT` line, so a researcher who removes it on the review page can accept that.) End that bullet with `<u>Strategic fit:</u> [TBD — fill in] (the H2 / OKR priority this supports)` unless a source names the priority, in which case state it and cite it.
 
@@ -136,14 +138,14 @@ Do not treat an in-flight adjacent project as a completed insight. Put it in Bac
 
 ### Objectives
 
-Objectives are statements, not questions. Use a numbered list, with no bold; each objective contains:
+Objectives are statements, not questions. Use bullets, never a numbered list, with no bold; each objective contains:
 
 - a short statement of what the study must establish; and
 - at most one sentence explaining what is missing and what decision the objective unlocks.
 
 Do not force exactly three. Use the minimum complete set, usually 2–4. Every objective must pass Anderson’s test: “I need [information] to make [decision] that affects [goal].”
 
-- **At most four.** Each objective turns into several guide questions or tasks, so five or more won't fit one study. Propose splitting the study or deferring the weakest objective instead, in the draft-review message before the review page, and list deferred objectives under Dependencies & guardrails. The skill never drafts more than four; `lint` flags five or more as `FIX OR ACCEPT`, so a fifth stays only when the researcher keeps it as an accepted exception.
+- **At most four.** Each objective turns into several guide questions or tasks, so five or more won't fit one study. Propose splitting the study or deferring the weakest objective instead, on the review page, and list deferred objectives under Dependencies & guardrails. The skill never drafts more than four; `lint` flags five or more as `FIX OR ACCEPT`, so a fifth stays only when the researcher keeps it as an accepted exception.
 - **Lead with an output verb** that says what the study will produce: *identify*, *evaluate*, *compare*, *describe*, *quantify*, or *prioritize*. Avoid *understand* and *explore*; they never tell the team when the objective is met. `lint` flags an objective led by *Understand*, *Explore*, *To understand* or *To explore* as `FIX OR ACCEPT`.
 - **Write each objective as the decision it serves.** “Evaluate whether first-time users can finish the new checkout without help, to decide whether it ships next quarter” beats “Understand checkout.”
 
@@ -300,7 +302,8 @@ Every final Google Doc is built by `scripts/team_layout.py` (`html` → `publish
 
 - landscape letter pages, fixed column widths, and a little space after every section;
 - gray DM Serif Display breadcrumb, dark-green DM Serif Display title, DM Sans body;
-- RACI in smaller text with a bold role label and every person as a Google people chip;
+- RACI in smaller 9pt text with a bold role label, every person as a Google people chip in the same size and font, and each shared function written once in brackets (§1);
+- bullets for every list, never numbers, with a little space before and after each list item in the overview cells;
 - pale-yellow warning banner (TEST ARTIFACT or TEST RUN) when applicable;
 - dark-green title-case bands (Key Information, Project Details, Appendix) and a bold label column;
 - the Phase × Week Research Timeline with green bars and a legend note;
@@ -325,3 +328,4 @@ If the connected Google Docs environment can't apply or verify this layout, **bl
 - 2026-12-03 (live teammate-view test on a real PRD): a PRD may be read under the researcher-shared PRD basis in the source and delivery safety reference; the kickoff drops the Drive question (the Doc goes in the PRD's folder) and names the multi-agent check's two agents; the review page became six short screens with unchecked checkboxes, Recommended only on methodology and timeline choices, and a comment box per block; after the review, Claude shows only the corrections for approval; the final Doc moved from the Option 4 layout to the team's research plan template, with people chips, file chips, a four-phase timeline, underlined lead-ins, and a clickable-Appendix check.
 - 2026-12-09 (pre-launch QA): a non-researcher is routed to `diy-triage` (or their UX research partner) before any plan is written; the decision audit splits the ask into study, analytics and already-made decisions; objectives are capped at four, lead with output verbs and name the decision they serve; key research questions use open wording, with weak-to-stronger rewrites; hypotheses start from a facts, opinions and guesses sort and may use the “We believe … will achieve …” form; Method & approach maps methods to questions, ends with a Won't tell us bullet and adds methods only when they answer a new question; Dependencies & guardrails names risks to a clear answer with mitigations and a plan for mixed results; Sample & evaluators sizes per segment, plans for no-shows, sets screener hygiene and says what counts as a pattern at the planned n; the Timeline anchors to the decision date, signs off thresholds in Week 1 before analysis, includes a pilot and states an analysis-time ratio; guidance added for matched stimulus sets, timed tasks, folding Data sources & coverage into Method, and Figma vs Drive links. The objective, question, method and timeline ideas were ported from an October 2026 comparison with public research handbooks, rewritten for the team template.
 - 2026-12-09 (simulated teammate run): each checkable bullet on the review page gained an “Edit wording” control; `apply` uses the edited wording for a kept item, lists it as `REWORDED` in the corrections, and never brings back an edited item that was left unchecked. A test run that makes no Doc approves its corrections with “Approve the corrections (Recommended)” instead of “Build the Doc”. Working folders are created owner-only and the bundled scripts write files with mode 0600. A brief shared as a local file or pasted text asks once for the Drive folder when a Doc will be created.
+- 2026-12-10 (skill owner's flow decision): after the PRD is shared, the review page is the only stop. There is no kickoff pop-up: the decision is drafted and approved on the page (the Decision audit pop-up appears only for a closed decision), sources are authorized by default with participant-level data and restricted-label files kept out, and the multi-agent check always runs. After the review, rule-required corrections are made without asking and listed in the final message; `gws` is the default write route; a failed Doc is kept and retitled PARTIAL; a name with no verified email stays plain text. RACI groups people by function, written once in brackets, and chips match the RACI text; Objectives and every other list use bullets, with space around list items in the overview cells.

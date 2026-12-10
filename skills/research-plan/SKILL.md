@@ -12,29 +12,29 @@ Build a stakeholder-ready research plan collaboratively. Read the product requir
 A run is complete only when all of the following are true:
 
 1. Existing context has been searched and sourced.
-2. The researcher has approved the plan on the review page (or, where the page can't open, section by section), and approved the short list of corrections that followed.
-3. The critique pass has run. For the multi-agent check, the two-reviewer check has run when it is installed and authorized and the researcher didn't skip it; otherwise the run is disclosed as critique-only, using the exact wording in Step 5. Confirmed fixes are folded in.
+2. The researcher has approved the plan on the review page, Topic and decision row included (or, where the page can't open, section by section). The corrections the rules require are made after it without asking and listed in the final message.
+3. The critique pass has run, and the two-reviewer check has run when it is installed and the researcher didn't skip it; otherwise, or when it fails, the run is disclosed as critique-only, using the exact wording in Step 5. Confirmed fixes are folded in.
 4. The Google Drive destination is the PRD's folder, or another folder the researcher named.
 5. The plan has gone through the **copyedit → HTML → publish → verify → render** pipeline: `scripts/team_layout.py` runs `lint`, `html`, `publish` and `verify`, and the render is a PDF export of the Doc (Step 6).
 6. The team template layout has passed `verify`, every rendered page has been inspected, and a working Google Doc link has been returned.
 
 Two earlier endings are also complete runs, with no Doc: the who-is-asking stop and the closed-decision note (both in Step 1).
 
-The quality checks run before the Google Doc is drafted. Markdown is an intermediate representation, not the completed deliverable. A test run stays out of Drive unless the tester explicitly asks for a test document; without one, it ends with the approved Markdown and says no Doc was created.
+The quality checks run before the Google Doc is drafted. Markdown is an intermediate representation, not the completed deliverable. A test run stays out of Drive unless the tester explicitly asks for a test document; without one, it ends with the approved Markdown, lists the corrections, and says no Doc was created.
 
 ## Flow overview
 
 | Step | Work | Completion gate |
 |---|---|---|
-| **1** | Check who is asking (a non-researcher is routed to `diy-triage` and the run stops) → run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections → **read the shared PRD right away** and draft the decision and RACI from it → **one kickoff pop-up**: decision audit, other sources, multi-agent check → set the run type → announce the flow | Decision is genuinely open and actionable; sources authorized or skipped; review choice known |
+| **1** | Check who is asking (a non-researcher is routed to `diy-triage` and the run stops) → run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections → **read the shared PRD right away** and draft the decision and RACI from it → set the run type → send the **preparing message**; no kickoff questions | Decision is open and actionable; sources used under the standing researcher authorization |
 | **2** | Discover existing context: parallel searches, time-boxed to about 2 minutes | Sourced facts and findings, or an explicit “none found” |
 | **3** | Draft **every** row at once in the team template's words, turn open method, sample and timeline questions into Recommended choices, run `team_layout.py lint` | Complete draft that passes lint |
-| **4** | Build the **review page**; the researcher checks what to keep, rewords bullets in place, picks choices, comments, and pastes **Copy my review** → apply it → show **one short list of corrections** and ask to approve just those | Every screen reviewed; corrections approved |
-| **4.5** | Critique checklist, starting from the `lint` results | Gaps fixed or explicitly accepted |
-| **5** | Multi-agent check as chosen at kickoff, run alongside the critique — no new question | Review complete (or critique-only disclosed with its reason); confirmed fixes folded in |
-| **6** | Copyedit → `team_layout.py html` → `publish` (people chips, file chips, layout) → `verify` → render and inspect every page → return | Content, chips, clickable Appendix, timeline, and rendered pages pass |
+| **4** | Build the **review page**, the only stop: the researcher checks what to keep (Topic and decision row included), rewords bullets in place, picks choices, comments, and pastes **Copy my review** → send the **review-received message** → apply it and make the rule-required corrections without asking | Every screen reviewed; corrections made and noted for the final message |
+| **4.5** | Critique checklist, starting from the `lint` results | Gaps fixed, or kept as the researcher's picks and listed |
+| **5** | Multi-agent check, always run alongside the critique (no question) | Review complete (or critique-only disclosed with its reason); confirmed fixes folded in |
+| **6** | Copyedit → `team_layout.py html` → `publish` through `gws` (people chips, file chips, layout) → `verify` → render and inspect every page → return the link with the corrections, review status and anything skipped | Content, chips, clickable Appendix, timeline, and rendered pages pass |
 
-**Target: about 15 minutes from kickoff to the returned Doc for a typical plan.** The researcher stops four times: the kickoff pop-up, the review page, one short approval of the corrections, and one Google Docs write-route pop-up (write route and partial-Doc policy) right before the Doc is built (Step 6). Extra questions come only when something is missing or blocked: no PRD folder, an unconfirmed source, a destination or access problem, or a missing work email. Don't promise the time as a guarantee; it varies with source length and how fast Google responds.
+**Target: the review page opens about 5 minutes after the PRD is shared, and the Doc comes back 10–15 minutes after the review is submitted.** The researcher stops once, on the review page; there are no permission questions before or after it. Questions come only as exceptions before the page: a non-researcher (Step 1), a decision that is already closed or an ask to “prove it is right” (Decision audit), a restricted PRD, a signed-out gws with no readable name, or waiting for Glean sign-in. A Drive folder is asked for only when there is no PRD folder or it is shared too broadly (Step 4). Don't promise the times as a guarantee; they vary with source length and how fast Google responds.
 
 ## When to use
 
@@ -63,7 +63,7 @@ Load `references/research-plan-methodology.md` when method choice is disputed, s
 
 ## Interaction contract
 
-Use native `AskUserQuestion` checklist pop-ups when available, within the tool's limits:
+The review page is the only planned stop. When a pop-up is needed (the Decision audit for a closed decision, or the inline fallback), use native `AskUserQuestion` checklist pop-ups when available, within the tool's limits:
 
 - Ask one decision per pop-up.
 - **At most 4 options per pop-up.** “Brainstorm with me” takes one slot, so show up to 3 content options. When a row has more items than fit (e.g., six background facts), list them all, numbered, in chat first; then offer grouped options (e.g., “Keep all 6 (Recommended)”, “Keep 1–4, drop 5–6”) and let the researcher name specific items in the comments field.
@@ -72,8 +72,8 @@ Use native `AskUserQuestion` checklist pop-ups when available, within the tool's
 - Keep the built-in **Other / comments** field so researchers can add, correct, or rewrite. The tool adds it automatically; don't add your own “Other” option.
 - Show the proposed content in chat before the pop-up. Options are short labels, not the content itself.
 - **Offer “Brainstorm with me” as the last option in every approval pop-up.** It opens a short chat exchange on that specific item, then re-shows the revised draft for approval before advancing.
-- Label every pop-up with where the researcher is in the question text: **“Kickoff: Decision audit”**, **“Review: Approve the corrections”**, or, in the inline fallback, **“Section 1 of 3: Background & Context”**. The researcher must always know exactly where they are. (The short header chip holds at most 12 characters, so the full label goes in the question.)
-- Row-by-row approval lives on the **review page** (Step 4), not in pop-ups: the researcher checks what to keep, one short screen at a time, starting with Business context. Do not build the Doc until the review is applied and the corrections are approved.
+- Label every pop-up with where the researcher is in the question text: **“Decision audit”** or, in the inline fallback, **“Section 1 of 3: Background & Context”**. The researcher must always know exactly where they are. (The short header chip holds at most 12 characters, so the full label goes in the question.)
+- Row-by-row approval lives on the **review page** (Step 4), not in pop-ups: the researcher checks what to keep, one short screen at a time. Do not build the Doc until the review is applied.
 
 If native pop-ups are unavailable, state **“Inline fallback — native checklist unavailable in this environment”** and reproduce the same numbered options and selection instructions in chat. Do not silently substitute an unlabeled prose question.
 
@@ -81,11 +81,11 @@ If native pop-ups are unavailable, state **“Inline fallback — native checkli
 
 Every real run's final Doc uses the team's standard research plan design, bundled in `scripts/team_layout.py` (no personal template, private reference Doc, or local script is needed). Don't ask which style to use, and don't apply any other template on top, even one the researcher's own settings name as their default.
 
-- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, the **Decision rule:** line, `Last updated: Month Year`, then the RACI as four bullets in smaller text: bold role label, every person as a **Google people chip**, team in plain text after it. A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip.
+- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, the **Decision rule:** line, `Last updated: Month Year`, then the RACI as four bullets in smaller text (9pt): bold role label, every person as a **Google people chip** in the same size and font as the line, and each shared function written once in brackets after the group's last name, e.g. `Alex Kim, Sam Lee (Product)` (`references/content-rules.md` §1). A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip; so does a name with no verified work email.
 - **Decision rule line** under the title, built from the decision row's `Proposed definitions…` bullet, never written by hand; when there is none, the row's first bullet appears labeled **Proposed decision rule:**.
 - **Warning banner** (test runs only) right after the RACI.
 - **Page footer** (mock and test runs only): the exact “do not cite” footer line, on every printed page and in the Doc's page footer.
-- **Project Plan Overview** table: label column in bold; dark-green title-case bands **Key Information** and **Project Details**; inside cells, bold only the sub-heads (**Business context**, **Motivation for research**, **Leading hypotheses**) and the underlined **In scope for now:** line; underline lead-in words (<u>Why now:</u>, <u>The problem:</u>, <u>Evidence gap:</u>); no bold in Existing insights or Objectives; Objectives are numbered.
+- **Project Plan Overview** table: label column in bold; dark-green title-case bands **Key Information** and **Project Details**; inside cells, bold only the sub-heads (**Business context**, **Motivation for research**, **Leading hypotheses**) and the underlined **In scope for now:** line; underline lead-in words (<u>Why now:</u>, <u>The problem:</u>, <u>Evidence gap:</u>); no bold in Existing insights or Objectives; every list is bulleted, never numbered, with a little space before and after each list item.
 - **Research Timeline** after the overview: one row per phase (four phases), a Phase column plus one column per week (or day or month), a green bar in each phase's period, and an italic note with the legend.
 - **Appendix** as its own table with a dark-green **Appendix** band: **Additional UXR docs** and **Resources from XFN**. Google files are **file chips**; every other link is a blue, underlined link. Every item is clickable, except an item that starts with “TBD”.
 - Landscape pages, fixed column widths, and a little space after every section.
@@ -108,7 +108,7 @@ This skill writes plans for UX researchers. If the request or the PRD shows that
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after “signed in as” in the banner as the Responsible role and anywhere the plan names the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: “What name should I put as the researcher?”
 
-Then check each connection the run depends on, with a quick authentication or metadata call rather than trusting the tool list (a listed tool can still ask for sign-in; Claude Code also reports servers that need authentication when the session starts). This connection check must not open or retrieve source content; content access starts only under the source-use authorization gate below. If a connector's only tools return content (search or chat, as with most Glean servers), don't run a test query: use the session's sign-in report or its `/mcp` status, and treat the first authorized query in Step 2 as the live check.
+Then check each connection the run depends on, with a quick authentication or metadata call rather than trusting the tool list (a listed tool can still ask for sign-in; Claude Code also reports servers that need authentication when the session starts). This connection check must not open or retrieve source content; content access starts with the PRD read below. If a connector's only tools return content (search or chat, as with most Glean servers), don't run a test query: use the session's sign-in report or its `/mcp` status, and treat the first authorized query in Step 2 as the live check.
 
 | Connection | Needed for |
 |---|---|
@@ -128,15 +128,15 @@ Then check each connection the run depends on, with a quick authentication or me
 >
 > Pick **glean** (if the list shows more than one Glean entry, such as `glean` and `glean_default`, do this for each one marked as needing sign-in), choose **Authenticate**, finish signing in on the browser tab that opens, then come back and say **done**. On claude.ai, connect it from your connector settings instead. Or say **skip Glean** to continue without it.
 
-Continue with the inputs, decision audit, and source-use gate while the researcher signs in; none of them needs a connection. When a new source type comes up later (a Slack thread, say), check that connection the moment it's mentioned and flag it the same way. Re-check right before discovery: if a connection is still missing, wait for sign-in or an explicit skip, then report connected and skipped sources. A skipped connection's sources stay unverified and cannot support a claim. Missing Docs write access means the run will end with a blocked draft, and missing `two-reviewer-agent-check` means a critique-only review, disclosed as `critique-only review — two-reviewer-agent-check not installed`.
+Keep working on whatever needs no missing connection while the researcher signs in. When a new source type comes up later (a Slack thread, say), check that connection the moment it's mentioned and flag it the same way. Re-check right before discovery: if a connection is still missing, wait for sign-in or an explicit skip, then report connected and skipped sources. A skipped connection's sources stay unverified and cannot support a claim. Missing Docs write access means the run will end with a blocked draft, and missing `two-reviewer-agent-check` means a critique-only review, disclosed as `critique-only review — two-reviewer-agent-check not installed`.
 
 ### Read the PRD right away
 
 A pasted PRD or brief link means the request has started. Read it immediately under the **researcher-shared PRD** basis (defined once in `references/source-and-delivery-safety.md` §1): the researcher running this study shared it in this run for this study, it opens with their own signed-in account, and it is an internal product document (not participant data, a partner's confidential material, or a restricted-label file). Record that basis, then read it (use `gws` to export it as text, or the connected Docs tool; Glean's document reader often can't open Drive links). Don't ask for a description, a list of materials, or the RACI first.
 
-This basis covers reading the PRD and using it in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers. Quoting it to a wider audience, linking it where the audience can't open it, or handing extracts to the multi-agent check follows the kickoff Sources answer and the reviewer rules in the safety reference. If any of these doesn't hold, stop before reading the PRD and ask the researcher.
+This basis covers reading the PRD and using it in the plan for the plan's internal audience; permission to read is not permission to quote, redistribute, or send to reviewers. Quoting it to a wider audience, linking it where the audience can't open it, or handing extracts to the multi-agent check follows the source-use rules below and the reviewer rules in the safety reference. If any of these doesn't hold, stop before reading the PRD and ask the researcher: a restricted PRD is the one source case that stops the run.
 
-From the PRD, draft the decision, the RACI (Responsible is the signed-in researcher; Accountable is the product owner the PRD names; Consulted are the other named partners; Informed stays `[TBD — fill in]` unless named), and the project's Drive folder (the folder the PRD lives in). Ask only for what the PRD doesn't give and the plan can't do without; anything else becomes a visible `[TBD — fill in]`.
+From the PRD, draft the decision, the RACI (Responsible is the signed-in researcher; Accountable is the product owner the PRD names; Consulted are the other named partners; Informed stays `[TBD — fill in]` unless named), and the project's Drive folder (the folder the PRD lives in). Ask nothing the PRD doesn't give: it becomes a visible `[TBD — fill in]`, and the researcher corrects the decision and RACI on the review page.
 
 ### Decision audit — before discovery
 
@@ -147,27 +147,22 @@ From the description, draft the one decision the study will inform, then challen
 - Is the decision still open, answerable in the available time, and owned by a named person?
 - Is it researchable? Split the ask into what a study can answer, what needs analytics or a data partner, and what is already a product decision. Plan only the first; name the other two in Dependencies & guardrails (`references/content-rules.md` §5). If nothing researchable remains, use **Document as closed & stop**.
 
-If the request is only a goal such as “inform strategy” or “understand users,” propose a sharper decision in chat. If the answer has already been chosen, do not run discovery under confirmatory framing. The kickoff pop-up below always offers three explicit branches. Recommend **Reopen or reframe** when the decision is still open or the requester is open to changing the direction (for an open decision it means “go ahead with the drafted decision, sharpened if needed”); otherwise recommend **Measure implementation risk**:
+If the request is only a goal such as “inform strategy” or “understand users,” sharpen the decision yourself. **When the decision is open, ask nothing:** go ahead with the drafted decision, sharpened if needed (the **Reopen or reframe** default); the researcher approves it on the review page. **Only when the PRD shows the decision is already closed, or the ask is to “prove it is right,”** show the drafted decision in chat and ask one pop-up labeled **“Decision audit”** before discovery (never run discovery under confirmatory framing). It offers three branches, Recommended first and **“Brainstorm with me”** last; recommend **Reopen or reframe** when the requester is open to changing the direction, otherwise **Measure implementation risk**:
 
 1. **Reopen or reframe** a genuine decision fork that evidence could change.
 2. **Measure implementation risk** without pretending the research selects the already-chosen direction.
 3. **Document as closed & stop**: Document the decision as closed and stop the research-plan workflow. Write a short closed-decision note in chat: the decision, its owner, the date, and why research won't change it. No Google Doc is created.
 
-If the requester still insists, after that choice, that research justify a closed answer, refuse that framing and stop. Continue only after an open, actionable decision is approved.
+If the researcher picks **Brainstorm with me**, settle the decision in chat, then continue. If the requester still insists, after that choice, that research justify a closed answer, refuse that framing and stop. Continue only with an open, actionable decision.
 
-### Source-use authorization gate
+### Source use — authorized by default, no question
 
-The PRD is read under the researcher-shared PRD basis above. For every other non-public source, read `references/source-and-delivery-safety.md` and complete its authorization gate before accessing it. **Connector access is not requester authorization.** Record the authorization basis, approved AI processing, intended audience and source ACL, quote/link disclosure, minimum necessary de-identification, and provenance. The kickoff source question records the researcher's attestation as the authorization basis; if anything the safety reference requires is still unknown for a particular source, stop before reading that source and ask about it or skip it. A skipped source remains unverified, cannot support a claim, and stays out of the plan, Appendix included. An authorization the researcher gives later in the run counts from then on; record it with the others.
+Researchers are authorized to use every internal source they can access (PRDs, prior studies, Drive, Glean, Slack, Docs) for research planning, and reviewer agents may receive the minimum necessary extracts. Don't ask. **Connector access is not requester authorization.** The authorization basis is that standing researcher authorization, which also covers **approved AI processing**; record it with each source's **intended audience** and **source ACL**, **quote/link disclosure**, minimization and provenance under `references/source-and-delivery-safety.md` §1. Two narrow exceptions apply without asking:
 
-### Kickoff pop-up — the researcher's first stop
+- **Raw participant-level data** (transcripts, recordings, personal data) is never copied into the plan or sent to reviewers; findings from reports are fine.
+- **Restricted-label files** (for example, partner-confidential or legal hold) are skipped.
 
-Show the drafted decision and the RACI drawn from the PRD in chat, then ask **one** `AskUserQuestion` call, each question labeled **“Kickoff: …”**:
-
-1. **“Kickoff: Decision audit”** — single-select: **Reopen or reframe** / **Measure implementation risk** / **Document as closed & stop**, Recommended first, **“Brainstorm with me”** last.
-2. **“Kickoff: Sources”** — single-select: **“Yes — I'm authorized to use internal sources for this study (Recommended)”** (searches approved repositories; only short, de-identified extracts enter the plan; links stay visible only to the study audience) / **“Only the documents I share”** / **“No internal sources”**. Files the researcher shares that aren't the PRD (a deck, a Slack thread) follow this answer; participant data such as transcripts always goes through the full authorization gate first, whatever the answer.
-3. **“Kickoff: Multi-agent check”** — say: *“A multi-agent check is recommended before I build this Doc. It uses two agents: an Evidence checker, who checks every claim against its source, and a Stakeholder reader, who checks the plan is clear and actionable for the PM and leadership.”* Options: **“Run the review (Recommended)”** / **“Skip review (critique-only)”**. Leave it out when `two-reviewer-agent-check` isn't installed or reviewer processing isn't authorized, and record the matching critique-only status from Step 5.
-
-Don't ask where the Doc goes: it goes in the same Drive folder as the PRD. Ask for a folder only when the PRD's folder isn't the researcher's own (for example, it lives in someone else's Drive) or the researcher names another place. When there is no PRD folder (the brief or PRD was shared as a local file or pasted text, or the ask came as a Slack message): if a Doc will be created, ask once for the Drive folder (in chat), and still do the fresh permissions read before creating; if no Doc will be created (for example, a test run with no test Doc requested), don't ask. If the researcher picks **Document as closed & stop**, stop with the closed-decision note. If they pick **Brainstorm with me**, settle the decision in chat, then continue without asking the other questions again. Corrections to the RACI go in the comments field or on the review page.
+List anything skipped in the final message. A skipped source remains unverified, cannot support a claim, and stays out of the plan, Appendix included. A restricted PRD (the main input) is the one source case that stops the run (above).
 
 ### Run type — set by what the researcher says
 
@@ -187,22 +182,19 @@ Use it only when the researcher explicitly asks for a quick brief instead of the
 5. **One-page brief.** Background → current state → scope (questions, segments, method, timeline), as a Google Doc in the researcher-confirmed destination. Run every gws call with a 3-min timeout. Make at most 2 passes to fit it on one page, then deliver and say how far over it is.
 Never re-ask a format or folder that the researcher already gave. Offer the full plan flow afterwards in one line.
 
-### Announce the flow
+### The preparing message
 
-After the kickoff answers, say in chat:
+After reading the PRD, when no exception above applies, put this right after the banner (and any sign-in flags), word for word:
 
-> Thanks — here's what happens next:
->
-> 1. **I pull prior research** (about 2 minutes).
-> 2. **I draft the whole plan at once** in three sections: **Background & Context**, **Research Methodology**, and **Outputs**.
-> 3. **You review it on a short step-by-step page.** Check what you want to keep, pick the method options, add comments for me, then press **Copy my review** and paste it here.
-> 4. **I show you the corrections, then build your Google Doc** in the team's research plan template.
+> Thanks! I'm preparing your planning doc: an interactive page where you can approve each part of the plan and brainstorm with me. It will open in about 5 minutes.
+
+When there is no PRD folder (the brief came as a local file, pasted text or a Slack message) and a Doc will be created, add one line asking for the Drive folder. Then work without further questions until the page opens.
 
 ## Step 2: Discover existing context — time-boxed
 
-After the kickoff, search the authorized sources **in parallel**, in one round: the dedicated research-insights agent (when connected), enterprise search across Drive, research repositories, Confluence, and Slack, and the named project folder and supplied documents. Aim for about 2 minutes: at most about four searches, then open only the few results that clearly bear on the decision. Follow a second hop only when one source is plainly central. Behavioral or operational data comes through an approved data tool or data-science partner only when the decision needs it.
+Right after the preparing message, search the internal sources **in parallel**, in one round, skipping restricted-label files: the dedicated research-insights agent (when connected), enterprise search across Drive, research repositories, Confluence, and Slack, and the named project folder and supplied documents. Aim for about 2 minutes: at most about four searches, then open only the few results that clearly bear on the decision. Follow a second hop only when one source is plainly central. Behavioral or operational data comes through an approved data tool or data-science partner only when the decision needs it.
 
-If an authorized design link cannot be opened, ask for one non-sensitive sentence describing the stimulus and keep the URL for Resources from XFN (cross-functional partners). If the dedicated research-insights agent is unavailable, say that the pass is using the remaining sources. If behavioral data is inaccessible, flag the gap; never fabricate metrics.
+If an authorized design link cannot be opened, keep the URL for Resources from XFN (cross-functional partners) and describe the stimulus from the PRD, or as `[TBD — fill in]`, without asking. If the dedicated research-insights agent is unavailable, say that the pass is using the remaining sources. If behavioral data is inaccessible, flag the gap; never fabricate metrics.
 
 Distinguish completed findings from adjacent work still in progress. Completed evidence may become Existing insights. In-flight work belongs in Background or Dependencies & guardrails as coordination context. Every material background claim and insight needs a source. If no prior user research exists, say so directly instead of creating generic insights.
 
@@ -218,7 +210,7 @@ Load `references/content-rules.md` (the content source of truth) and draft **eve
 
 ### Opening rows
 
-Auto-draft the breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, `Last updated: Month Year`, and the one-sentence Topic. Insert the TL;DR placeholder. RACI names come from the PRD and the connection check; every named person becomes a people chip, so `publish` needs their work emails in `people.json` (look each named person up in the company directory, for example Glean's employee search; if the directory has no verified email for a confirmed name, ask the researcher for it before publishing; never invent a mapping).
+Auto-draft the breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, `Last updated: Month Year`, and the one-sentence Topic. Insert the TL;DR placeholder. RACI names come from the PRD and the connection check, grouped by function with the function written once in brackets (`references/content-rules.md` §1). Every named person becomes a people chip, so `publish` needs their work emails in `people.json`: look each one up in the company directory (for example, Glean's employee search). When the directory has no verified email, leave that name as plain text (no chip) and list it in the final message; don't ask, and never invent a mapping.
 
 ### Research design — the minimum valid method
 
@@ -251,10 +243,10 @@ For multi-item rows, draft each method, phase, criterion, measure, or analysis s
 
 ### Research Methodology and Outputs rows
 
-Use separate Markdown list lines in multi-item cells; the Doc turns them into true Google Docs bullet paragraphs, never typed bullet glyphs or run-on sentences.
+Use separate Markdown list lines in multi-item cells; the Doc turns them into true Google Docs bullet paragraphs, never typed bullet glyphs, numbered items or run-on sentences.
 
 
-- **Objectives:** numbered, no bold, at most four, each with what it decides; never pad to a quota.
+- **Objectives:** bullets, no bold, at most four, each with what it decides; never pad to a quota.
 - **Key research questions:** broad, one per objective.
 - **What decisions will be made with this research?** each fork as a bullet; define outcomes once with an underlined `Proposed definitions, to confirm with the decision owner in Week 1:` lead-in, and reuse those exact terms.
 - **Method & approach** and **Deliverable format** open with the underlined bold `In scope for now:` line.
@@ -293,7 +285,7 @@ python3 scripts/team_layout.py lint DRAFT.md --run-type "$RUN_TYPE"
 
 Resolve `scripts/…` from the directory containing this `SKILL.md`. Fix every `FAIL:` line before the page, and fix each `FIX OR ACCEPT:` line that drafting can fix; the researcher can accept the rest during the review. `CONFIRM QUOTE:` lines are resolved under Quote provenance in Step 4.5.
 
-## Step 4: Review page — the researcher's second stop
+## Step 4: Review page — the researcher's only stop
 
 Build the bundled step-by-step page (`assets/section-review.html` via `scripts/review_page.py`; no plugin or web server) inside the private working folder:
 
@@ -301,32 +293,38 @@ Build the bundled step-by-step page (`assets/section-review.html` via `scripts/r
 python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json
 ```
 
-The page shows the title and subtitle at the top and starts straight with **Business context**. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box. Each Timeline phase also lets the reviewer reword its `Week N: Name` label; `apply` rejects a label that doesn't start with its timing. The page saves picks and edits in this browser for this draft, so a reload keeps them; **Clear saved picks** removes them, and saved reviews expire after 14 days and are cleared automatically once the reviewer copies the finished review. When you hand over the page, tell the researcher to press **Clear saved picks** if they stop partway.
+The page shows the title and subtitle at the top. Topic and the decision row are on the page too, so they are approved there with everything else. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). Every group of checkable items (for example, Additional UXR docs) has **Select all** and **Clear all**, so a whole group can be approved at once. Every list is bulleted, and only section headings are bold (Objectives and Key research questions are plain). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box. Each Timeline phase also lets the reviewer reword its `Week N: Name` label; `apply` rejects a label that doesn't start with its timing. The page saves picks and edits in this browser for this draft, so a reload keeps them; **Clear saved picks** removes them, and saved reviews expire after 14 days and are cleared automatically once the reviewer copies the finished review. When you hand over the page, tell the researcher to press **Clear saved picks** if they stop partway.
 
 1. **Open it** with `open -g review.html` (outside the sandbox) and also give its full file path, so the researcher can open it from Finder if the page didn't appear (a `file://` link may not be clickable from the chat). Say: *“Check what you want to keep on each screen, pick the method options, and add comments for me. Then press **Copy my review** and paste it here.”*
-2. **Wait for the pasted review.** Save it to `review.txt` with a file-writing tool (never on a command line), then apply it with the same choices file as at build:
+2. **Wait for the pasted review.** As soon as it arrives, send this, word for word:
+
+   > Thanks, I have everything I need. Give me about 10–15 minutes and I'll come back with your finished research plan as a Google Doc. Here's what I'm doing:
+   > - Checking every claim against the existing research and the documents I found
+   > - Running a multi-agent review: an Evidence checker and a Stakeholder reader
+   > - Folding in their fixes and building your Google Doc in the team template
+
+   In a test run with no test Doc requested, say “your finished research plan as approved Markdown” instead of “your finished research plan as a Google Doc”, and end the last bullet at “Folding in their fixes”.
+
+   Save the review to `review.txt` with a file-writing tool (never on a command line), then apply it with the same choices file as at build:
 
    ```bash
    python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md --choices choices.json
    ```
 
-   Only the exact standard TL;DR findings placeholder skips review. Nonstandard findings appear as unchecked items. `Topic` and the decision row stay in the separate corrections step: for every `NOT ON PAGE` line show the **actual row text** and obtain explicit approval before building. The helper keeps checked items, applies choices and RACI fields, and prints `LEFT OUT`, `REWORDED`, `REDRAFT`, `RULE` and `COMMENT` lines. A `REWORDED` line is a kept item in the researcher's new wording, already written to `APPROVED.md`; an edit on an unchecked item never brings it back (its `LEFT OUT` line says it was edited). A review from another draft is rejected.
-3. **Make the corrections right away**, then say **“Here are the corrections.”** and show one short table with only what changed or needs approval: rule conflicts with your fix (for example, a removed Why now line stays as `[TBD — fill in]`; a removed consent guardrail stays when sessions are recorded), objective–question mismatches, rows redrafted for a non-Recommended choice, each comment's change, and each `REWORDED` item in its new wording, so the researcher can see it went in. Everything the researcher already approved stays approved; don't show it again. Do not reinsert rejected objectives or items the researcher left unchecked, except a required rule line, shown as a correction.
-4. **Ask one pop-up**, labeled **“Review: Approve the corrections”**: **“Build the Doc (Recommended)”** / **“Keep my picks as they are”** (each rule note is recorded as an accepted exception, and its matching `FIX OR ACCEPT` lint line counts as accepted; a `FAIL` line can't be accepted) / **“Brainstorm with me”**. In a test run with no test Doc requested (it ends with the approved Markdown), the first option is **“Approve the corrections (Recommended)”** instead: no Doc is built. If an off-page row has not been explicitly approved, do not build. If nothing needs approval, skip the pop-up and build.
+   Only the exact standard TL;DR findings placeholder skips review. Nonstandard findings appear as unchecked items. The helper keeps checked items, applies choices and RACI fields, and prints `LEFT OUT`, `REWORDED`, `REDRAFT`, `RULE` and `COMMENT` lines. A `REWORDED` line is a kept item in the researcher's new wording, already written to `APPROVED.md`; an edit on an unchecked item never brings it back (its `LEFT OUT` line says it was edited). A review from another draft is rejected. A `NOT ON PAGE` line means the page left out a row that needs approval: rebuild the page and ask for the review again rather than building from an unreviewed row.
+3. **Make the corrections right away, without asking.** Everything the researcher already approved stays approved, and their picks stay. Do not reinsert rejected objectives or items the researcher left unchecked. Make only what the rules require: a required rule line stays (for example, a removed Why now line stays as `[TBD — fill in]`; a removed consent guardrail stays when sessions are recorded), an objective–question mismatch is fixed, rows are redrafted for a non-Recommended choice, and each comment is applied. Renumbering and dash fixes are silent. Note each meaningful correction for the final message (Step 6.5).
 
 **Fallback when the page can't open** (no local browser or file access): state **“Inline fallback — review page unavailable in this environment”**, show each section in chat with numbered items, and ask one pop-up per section — **“Section 1 of 3: Background & Context”**, **“Section 2 of 3: Research Methodology”**, **“Section 3 of 3: Outputs”** — each with **“Approve section (Recommended)”**, **“Change items (say which in comments)”**, and **“Brainstorm with me”**.
 
-After approval, say in chat: *“Plan approved — running the critique pass[ and the multi-agent check] now. I'll fold in any fixes before I build your Google Doc.”* In a test run with no test Doc, end it with *“…before I write the approved Markdown.”* instead.
-
 ### Drive destination — the PRD's folder
 
-The Doc goes in the PRD's folder. Before creation, confirm with a fresh permissions read that the folder is no broader than the plan's audience (`references/source-and-delivery-safety.md`). If it's broader, or the PRD lives in someone else's Drive, ask the researcher for a folder. If the brief came as a local file or pasted text, there is no PRD folder: ask once for the Drive folder, then do the same fresh permissions read before creating; ask only when a Doc will be created. Don't fix a broad folder by editing it: never change sharing yourself. For a test run, create a Doc only when the tester asks for one.
+The Doc goes in the PRD's folder. Before creation, confirm with a fresh permissions read that the folder is no broader than the plan's audience (`references/source-and-delivery-safety.md`). If it's broader, or the PRD lives in someone else's Drive, ask the researcher for a folder. Don't ask where the Doc goes: it goes in the same Drive folder as the PRD. If the brief came as a local file or pasted text (or the ask came as a Slack message), there is no PRD folder: ask once for the Drive folder with the preparing message (Step 1), then do the same fresh permissions read before creating; when no Doc will be created (for example, a test run with no test Doc requested), don't ask. Don't fix a broad folder by editing it: never change sharing yourself. For a test run, create a Doc only when the tester asks for one.
 
 ## Step 4.5: Research-plan critique
 
-Pressure-test the assembled plan before creating the final Doc. Run the checklist as a **self-critique** by default. Use a separate critique agent only when `references/source-and-delivery-safety.md` authorizes its processing and reviewer access, and provide only minimum necessary de-identified extracts. Fix clear gaps; present judgment calls to the researcher for Accept / Consider / Reject.
+Pressure-test the assembled plan before creating the final Doc. Run the checklist as a **self-critique** by default; a separate critique agent may be used, since reviewer access is authorized for minimum necessary de-identified extracts (`references/source-and-delivery-safety.md` §2). Fix clear gaps without asking. A judgment call that would change what the researcher approved stays as approved and is listed in the final message as a suggestion.
 
-Start from the `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN_TYPE"` output: every `FIX OR ACCEPT` line is either fixed or explicitly accepted by the researcher, and every `CONFIRM QUOTE` line is resolved under Quote provenance below.
+Start from the `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN_TYPE"` output: every `FIX OR ACCEPT` line is fixed, or stays because the researcher kept that item on the page (it is recorded as an accepted exception and listed in the final message); every `CONFIRM QUOTE` line is resolved under Quote provenance below.
 
 | Dimension | Check |
 |---|---|
@@ -352,21 +350,20 @@ Do not append this internal critique to the stakeholder plan unless the research
 
 ## Step 5: Multi-agent check (two-reviewer-agent-check)
 
-Run the two-reviewer check on the fixed plan content before the Google Doc is created. The researcher already answered at kickoff, so don't ask again. Never substitute another review skill (for example, a personal `multi-agent-check`) for `two-reviewer-agent-check`, and ask no second review question.
+Run the two-reviewer check on the fixed plan content before the Google Doc is created. It always runs; ask no question about it. Never substitute another review skill (for example, a personal `multi-agent-check`) for `two-reviewer-agent-check`.
 
-1. **When it doesn't run.** If `two-reviewer-agent-check` isn't installed, or the Step 1 gate doesn't authorize both AI processing and reviewer access, proceed critique-only and record the matching status below. If the researcher picked **Skip review (critique-only)** at kickoff, or already asked to skip the review, record the skip.
-2. **Reviewers and packets.** It runs two reviewers in parallel: an Evidence checker and a Stakeholder reader. Give each only the approved plan and the permitted extracts, following the reviewer-packet rules in `references/source-and-delivery-safety.md` (no complete source file unless the recorded authorization covers sending that whole file to reviewers). Don't promise a runtime.
+1. **When it doesn't run.** If `two-reviewer-agent-check` isn't installed, proceed critique-only and record the matching status below. If the researcher themselves said to skip the review, honor that and record the skip.
+2. **Reviewers and packets.** It runs two reviewers in parallel: an Evidence checker, who checks every claim against its source, and a Stakeholder reader, who checks the plan is clear and actionable for the PM and leadership. Give each only the approved plan and the permitted extracts, following the reviewer-packet rules in `references/source-and-delivery-safety.md` §2 (no raw participant-level data and no complete source file). Don't promise a runtime.
 3. **Start it alongside the critique.** The review reads the approved plan, so it doesn't wait for Step 4.5; merge both result lists before applying fixes. Called from here, `two-reviewer-agent-check` asks no confirmation of its own.
-4. **Questions only when unavoidable.** Called from here, the check asks no questions of its own; it stops only when a connection it needs isn't signed in (the researcher signs in or skips that source). Never answer a factual question for the researcher (for example, whether a sample size is final). When a reviewer's finding depends on such a fact, or on a source the reviewers can't reach, ask in one pop-up labeled **“Step 5: Reviewer questions”**, one question each, offering the likely answers as options and no “Brainstorm with me” option, since they're factual.
+4. **No questions.** Called from here, the check asks no questions of its own. Never answer a factual question for the researcher (for example, whether a sample size is final): when a reviewer's finding depends on such a fact, or on a source the reviewers can't reach, keep the approved text and list the open point in the final message.
 
 Then:
 
-- When it runs, say in chat: *“Running the two-reviewer check now — an Evidence checker and a Stakeholder reader, in parallel.”* and invoke `/two-reviewer-agent-check` with the extracts from the plan.
-- Run `two-reviewer-agent-check` only when it is installed, that authorization is present, and the researcher didn't skip it; **otherwise, proceed critique-only without source files or content** handed to another reviewer. This is a complete run, not a blocked one; disclose the status when you return the Doc.
+- Invoke `/two-reviewer-agent-check` with the extracts from the plan when it is installed and the researcher didn't skip it; **otherwise, proceed critique-only without source files or content** handed to another reviewer. This is a complete run, not a blocked one; disclose the status when you return the Doc.
 - If the installed review fails or rate-limits (including HTTP 429), preserve any complete reviewer result and rerun only the failed reviewer, once (reviewers only read, so this can't duplicate a write). If that fails too, stop the review, fall back to the self-critique, and record `critique-only review — two-reviewer check failed`; still fold in the completed reviewers' fixes as below, and name those reviewers when you return the Doc. Never loop, hide the failure, or call a partial review complete.
 - **Runtime:** do not promise a duration. It varies with plan/source length, service availability, and rate limits.
 - **Live demo:** either run the check without a time promise or walk through the fully synthetic `examples/two-reviewer-check-example.md` and identify it as synthetic.
-- Fold any confirmed fixes (the ones the review kept after its own checks) into the assembled plan before creating the Doc. Apply them without asking one by one and list what you changed; ask the researcher only about a fix that changes meaning, using Step 4.5's Accept / Consider / Reject. **Check each fix's wording against the sources before applying it.** Apply only what the source supports: if a fix adds a fact, count, attribution, study detail, or quote the source doesn't support, apply the supported part and tell the researcher what you left out and why.
+- Fold any confirmed fixes (the ones the review kept after its own checks) into the assembled plan before creating the Doc. Apply them without asking one by one and list what you changed in the final message; a fix that would change the approved meaning isn't applied but is listed there as a suggestion. **Check each fix's wording against the sources before applying it.** Apply only what the source supports: if a fix adds a fact, count, attribution, study detail, or quote the source doesn't support, apply the supported part and tell the researcher what you left out and why.
 
 Record exactly one review status and repeat it word for word when you return the Doc (Step 6.5):
 
@@ -374,9 +371,8 @@ Record exactly one review status and repeat it word for word when you return the
 |---|---|
 | `two-reviewer check complete` | The installed review ran with independent reviewers and finished. |
 | `self-review only — independent reviewers unavailable here` | The installed check ran but reported that it couldn't use independent reviewers in this environment. |
-| `critique-only review — two-reviewer check skipped at researcher's request` | The researcher picked **Skip review (critique-only)** at kickoff or asked to skip it later in the run. |
+| `critique-only review — two-reviewer check skipped at researcher's request` | The researcher asked to skip it. |
 | `critique-only review — two-reviewer-agent-check not installed` | The skill isn't in the live skill list. |
-| `critique-only review — reviewer processing not authorized` | The Step 1 gate didn't authorize AI processing or reviewer access. |
 | `critique-only review — two-reviewer check failed` | The review failed or rate-limited, and the one allowed retry didn't recover it. |
 
 The expected sequence is **approved plan → critique → two-reviewer check (or disclosed critique-only) → fixes → copyedit → team template Google Doc → verify/render → share**. Never describe the plan as stakeholder-final before the quality checks and the final visual gate have run.
@@ -386,7 +382,7 @@ The expected sequence is **approved plan → critique → two-reviewer check (or
 Only enter this step when a native Doc is authorized. Before creation, run `python3 scripts/team_layout.py preflight` (Python 3.10+, Poppler `pdftohtml` and `pdftoppm` on PATH; install with `brew install poppler` or your distribution’s `poppler-utils`). These local tools do not replace the Drive, permission or recovery preflight. Run the installed scripts in place with private working-file paths. A successful API response is not completion. The final link must point to the confirmed folder and pass `verify` plus a look at every rendered page.
 
 1. **Copyedit** `APPROVED.md` for clarity and consistent terms, keeping every approved claim and link. Rerun `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN_TYPE"`.
-2. **Google Docs write route.** `gws` takes each batch as a process argument. Ask once per run, in a pop-up labeled **“Google Docs write route”** with no Brainstorm option: *“Your Google Docs tool (`gws`) takes each batch of edits directly, so other programs on this computer could briefly see it.”* — **“Use gws (Recommended)”** / **“Don't create the Doc”**. Also confirm the partial-Doc policy once: **“Trash it (Recommended)”** / **“Keep it, marked PARTIAL”**.
+2. **Write route: `gws`, no question.** Every researcher has `gws`, so `publish` uses it by default, starting it directly without a shell so no batch appears in a typed command or the transcript (`references/source-and-delivery-safety.md` §2). A failed or incomplete Doc is kept and retitled “PARTIAL — <title>”, never deleted (Partial document, below).
 3. **Build the HTML and publish** from the private working folder (gws uploads only files in the current folder):
 
    ```bash
@@ -405,23 +401,23 @@ Only enter this step when a native Doc is authorized. Before creation, run `pyth
    python3 scripts/team_layout.py verify final-doc.json APPROVED.md --people people.json --run-type "$RUN_TYPE" --pdf final.pdf
    ```
 
-   Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles. Every confirmed name needs a matching email; TBD entries stay plain, even in mixed roles. It also checks Appendix file chips, ordinary external links and unresolved placeholders. A missing mapping or failed check blocks final delivery. The gate also checks effective semantic fonts and emphasis, whole rows and headings with their content against the actual PDF. Missing/unreadable/mismatched pages are not a pass. Render **all** pages with `pdftoppm -png -r 110 final.pdf page` in a new private directory and inspect each for clipping, unreadable chips and layout; only return the link after both checks pass.
+   Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles, in the same 9pt size and font as the RACI line. Every chipped name needs a matching email; TBD entries and names with no verified email stay plain text, even in mixed roles (map such a name to `""` in `people.json`; `publish` lists it under `names_plain_text`). It also checks Appendix file chips, ordinary external links and unresolved placeholders. A failed check blocks final delivery. The gate also checks effective semantic fonts and emphasis, whole rows and headings with their content against the actual PDF. Missing/unreadable/mismatched pages are not a pass. Render **all** pages with `pdftoppm -png -r 110 final.pdf page` in a new private directory and inspect each for clipping, unreadable chips and layout; only return the link after both checks pass.
 5. **Correct** any issue with a fresh fetch and a revision-bound batch (a row that splits across pages is trimmed, or its detail moves to the Appendix; `references/content-rules.md` §10), then re-verify and re-render, for at most three rounds; then handle the Doc under the partial-document policy and give the blocked result. Read the document back as text and compare it with every approved row and link.
 
 ### Write safety — create, update, and recover
 
-- **Full capability preflight** before creation (see `references/source-and-delivery-safety.md`): prove the integration can import into the confirmed folder, return the Doc's raw structure and revision, apply revision-bound updates, read back, export a PDF, and trash or quarantine a partial Doc. A tool name or sign-in is not proof; if any is unverified, preserve the Markdown and block.
+- **Full capability preflight** before creation (see `references/source-and-delivery-safety.md`): prove the integration can import into the confirmed folder, return the Doc's raw structure and revision, apply revision-bound updates, read back, export a PDF, and retitle a partial Doc. A tool name or sign-in is not proof; if any is unverified, preserve the Markdown and block.
 - **Idempotent create.** Record the folder, title and attempt time first. After an ambiguous result (timeout, lost response), reconcile by the known ID or by searching that folder for that title in that time window. **Never blindly retry a create or update.** After a malformed import, handle it as a partial document, then make at most one more attempt.
 - **Revision-bound writes.** Every batch `publish` sends carries the **required revision ID** of the fetch it was built from; on a conflict, re-fetch and rebuild instead of resending.
-- **Partial document.** A failed or incomplete Doc is never returned as final: trash it (or mark it PARTIAL) as chosen in step 2, and record its ID and location.
+- **Partial document.** A failed or incomplete Doc is never returned as final: keep it, retitled “PARTIAL — <title>”, never delete it, and record its ID and location.
 
 ### 6.5 Return the verified document
 
-Return the working Google Doc link; `content complete, team template checked, chips and links checked, rendered pages checked`, followed by the exact review status recorded in Step 5. Open the verified Google Doc in the browser with `open -g`. Do not update project trackers, progress files, or unrelated systems unless the researcher separately asks.
+Return the working Google Doc link; `content complete, team template checked, chips and links checked, rendered pages checked`, followed by the exact review status recorded in Step 5. Then list, briefly: the meaningful corrections made after the review (rule lines kept, mismatches fixed, redrafts, comment changes, confirmed reviewer fixes); any suggestion left unapplied because it would change approved meaning, and any open point for the researcher; and anything skipped (restricted-label sources, participant-level data, names left as plain text). Open the verified Google Doc in the browser with `open -g`. Do not update project trackers, progress files, or unrelated systems unless the researcher separately asks.
 
 ### Blocked result
 
-When any step blocks completion, return no Doc link as final. Say in chat, in this order: **“Blocked — the Google Doc isn't finished.”**; what failed, in one line; where the approved plan is saved (its working-folder path); the Doc's state (not created; trashed or quarantined, with its ID and location; or unknown after an unreconciled create, with what was searched); the Step 5 review status, or that the review hadn't run yet; and what would unblock it.
+When any step blocks completion, return no Doc link as final. Say in chat, in this order: **“Blocked — the Google Doc isn't finished.”**; what failed, in one line; where the approved plan is saved (its working-folder path); the Doc's state (not created; kept as PARTIAL, with its ID and location; or unknown after an unreconciled create, with what was searched); the Step 5 review status, or that the review hadn't run yet; and what would unblock it.
 
 ## Resource routing
 

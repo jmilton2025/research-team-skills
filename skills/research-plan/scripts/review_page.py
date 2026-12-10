@@ -9,11 +9,16 @@ the researcher checks what to keep. Each checkable bullet has an "Edit wording" 
 it in place (a Timeline phase also lets the reviewer reword its "Week N: Name" label; `apply`
 rejects a label that doesn't start with its timing). The page keeps picks and edits in the browser's
 local storage for this exact draft, so a reload loses nothing; "Clear saved picks" removes them.
+Every group of checkable items has "Select all" and "Clear all" controls; their picks are saved the
+same way. Topic and the decision row are on the page like every other row, so nothing is approved
+off the page; `apply` prints the decision rule that will sit under the Doc's title.
 "(Recommended)" appears only on method, sample and timeline choices. Each block has
 its own "Comment for Claude to edit" box. `apply` keeps only checked items, uses the edited
 wording for a kept item (an edit on an unchecked item never brings it back), applies choices and
 RACI fields, and prints every rewording, rule conflict, non-recommended choice and comment, so
-Claude can show one short "Here are the corrections" list before building the Doc. Both commands
+Claude can fold them into the plan and list the meaningful ones in its final message (there is no
+separate approval step after the page). Kept numbered items become bullets, and bold is removed from
+rows that never carry it (Existing insights, Objectives, Key research questions). Both commands
 write their file owner-only (mode 0600). Use the same choices file for both commands. No plugin,
 server, or third-party package.
 """
@@ -37,8 +42,8 @@ SECTIONS = ["Background & Context", "Research Methodology", "Outputs"]
 PAGE_LABEL = {"Existing insights": "Prior insights", "Deliverable format": "Deliverable format"}
 # (section, rows shown on that screen); choices attach to the row named in their "row" field
 SCREENS = [
-    (0, ["Background", "Existing insights", "Hypotheses"]),
-    (1, ["Objectives", "Key research questions"]),
+    (0, ["Topic", "Background", "Existing insights", "Hypotheses"]),
+    (1, ["Objectives", "Key research questions", "What decisions will be made with this research?"]),
     (1, ["Method & approach"]),
     (1, ["Sample & evaluators", "Stimuli & protocol", "Measures & analysis", "Data sources & coverage",
          "Recruitment & incentives", "Platforms & tools"]),
@@ -46,8 +51,15 @@ SCREENS = [
     (2, ["Timeline", "Additional UXR docs", "Resources from XFN", "RACI"]),
 ]
 FINDINGS_LABEL = "TL;DR Summary of findings"
-# Topic and the decision have a separate, explicit corrections-step approval.
-CORRECTIONS_ROWS = {"Topic", "What decisions will be made with this research?"}
+DECISION_ROW = "What decisions will be made with this research?"
+# Topic and the decision row used to be approved in a separate step after the page. They are now on
+# the page; their protection is that they are required (left out -> [TBD — fill in], flagged), the
+# blocks say so, and `apply` prints the exact decision rule the Doc will show under the title.
+REQUIRED_HINT = {"Topic": "(required: check it to keep it; left out, it becomes [TBD — fill in])",
+                 DECISION_ROW: "(required: the decision rule under the Doc title comes from this row)"}
+# Rows that never carry bold (team template style): the page shows them plain and `apply` drops it.
+NO_BOLD_ROWS = {"Existing insights", "Objectives", "Key research questions"}
+NUMBER = re.compile(r"^\d+\.\s+")   # a numbered item; kept items become "- " bullets
 STANDARD_FINDINGS = "*To be filled out at the end of the study.*"
 PLACEHOLDER = "[TBD — fill in]"
 NO_HYPOTHESES = "*No hypotheses confirmed at planning time.*"
@@ -85,7 +97,7 @@ def read_choices_list(choices):
 
 
 def digest(text, choices):
-    text = "section-review:findings-content:v1\0" + text  # invalidate pastes from the label-only review
+    text = "section-review:on-page-topic:v4\0" + text  # invalidate pastes from earlier page layouts
     if choices:
         text += "\0" + json.dumps(choices, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -113,13 +125,21 @@ def row_blocks(row: dict) -> list[dict]:
     return [g for g in groups if g["lines"]] or groups
 
 
-def item_source(line: str) -> str:
-    """The wording the researcher sees in the Edit wording box: the cell line without its bullet or number."""
-    return MARKER.sub("", line)
+def item_source(line: str, label: str | None = None) -> str:
+    """The wording the researcher sees in the Edit wording box: the cell line without its bullet or
+    number (and without bold in rows that never carry it)."""
+    text = MARKER.sub("", line)
+    return text.replace("**", "") if label in NO_BOLD_ROWS else text
 
 
-def item_html(line: str) -> str:
-    return inline(item_source(line))
+def item_html(line: str, label: str | None = None) -> str:
+    return inline(item_source(line, label))
+
+
+def as_bullet(line: str, label: str | None = None) -> str:
+    """A kept line in the approved plan: numbers become bullets; bold goes in rows that never carry it."""
+    line = NUMBER.sub("- ", line)
+    return line.replace("**", "") if label in NO_BOLD_ROWS else line
 
 
 def edits_of(bid: str, answer: dict, count: int, key: str = "edits") -> dict[int, str]:
@@ -169,8 +189,7 @@ def screens(text: str, choices: list) -> tuple[dict, dict]:
         if pair[0].strip("*").strip() == FINDINGS_LABEL:
             standard = pair[1:] == [STANDARD_FINDINGS]
     configured = {label for _, labels in SCREENS for label in labels}
-    off_page = [label for label in rows if label in CORRECTIONS_ROWS]
-    extra = [label for label in rows if label not in configured and label not in off_page and not (label == FINDINGS_LABEL and standard)]
+    extra = [label for label in rows if label not in configured and not (label == FINDINGS_LABEL and standard)]
     steps, index = [], {}
     for step, (section, labels) in enumerate(SCREENS):
         if step == len(SCREENS) - 2:  # other overview rows, on the Outputs screen before Timeline & team
@@ -200,13 +219,16 @@ def screens(text: str, choices: list) -> tuple[dict, dict]:
             for k, g in enumerate(row_blocks(rows[label])):
                 bid = f"row:{label}:{k}"
                 heading = "Who to recruit" if label == "Sample & evaluators" and any(c["row"] == label for c in choices) else g["h"]
-                blocks.append({"id": bid, "h": heading, "type": "check", "items": [[item_html(l), item_source(l)] for l in g["lines"]]})
+                block = {"id": bid, "h": heading, "type": "check", "items": [[item_html(l, label), item_source(l, label)] for l in g["lines"]]}
+                if label in REQUIRED_HINT:
+                    block["hint"] = REQUIRED_HINT[label]
+                blocks.append(block)
                 index[bid] = {"kind": "row", "label": label, "group": k, "lines": g["lines"], "pos": g["pos"], "head_pos": g.get("head_pos")}
         if blocks:
             steps.append({"s": section, "blocks": blocks})
     steps.append({"s": 3, "finish": 1})
     return {"title": p["title"], "subtitle": p["crumb"] + (" · " + p["updated"] if p["updated"] else ""),
-            "sections": SECTIONS, "steps": steps, "off_page": off_page}, index
+            "sections": SECTIONS, "steps": steps}, index
 
 
 def script_json(data) -> str:
@@ -269,14 +291,14 @@ def apply(text, choices, review_path, output):
             edits = edits_of(bid, a, len(info["lines"]))
             keep = keep_pos.setdefault(info["label"], set())
             for i, (line, pos) in enumerate(zip(info["lines"], info["pos"])):
-                new = reworded(item_source(line), edits.get(i))
+                new = reworded(item_source(line, info["label"]), edits.get(i))
                 if i in picks:
                     keep.add(pos)
                     if info["head_pos"] is not None:
                         keep.add(info["head_pos"])
                     if new is not None:
                         marker = MARKER.match(line)
-                        rewrite[(info["label"], pos)] = (marker[0] if marker else "") + new
+                        rewrite[(info["label"], pos)] = ("- " if marker else "") + new
                         notes.append(f"REWORDED: {info['label']}: {plain(new)} (was: {plain(item_source(line))[:90]})")
                 else:
                     edited = " — edited but not checked, so left out" if new is not None else ""
@@ -308,8 +330,6 @@ def apply(text, choices, review_path, output):
                                           "fix it on the review page and copy the review again")
                     label_rewrite[i] = label
                     notes.append(f"REWORDED: Timeline label: {label} (was: {info['labels'][i]})")
-    for label in data["off_page"]:
-        notes.append(f"NOT ON PAGE: {label} — show the entire row in the corrections step for explicit approval")
     lines = text.splitlines()
     start = lines.index(OVERVIEW) + 1
     for i in range(start, lines.index(TIMELINE, start)):
@@ -320,7 +340,7 @@ def apply(text, choices, review_path, output):
         if label not in keep_pos:
             continue
         original = cell_lines(pair[1])
-        new = [rewrite.get((label, pos), item) for pos, item in enumerate(original) if pos in keep_pos[label]]
+        new = [rewrite.get((label, pos), as_bullet(item, label)) for pos, item in enumerate(original) if pos in keep_pos[label]]
         if not new:
             if label == "Hypotheses":
                 lines[i] = f"| **{label}** | {NO_HYPOTHESES} |"
@@ -361,8 +381,12 @@ def apply(text, choices, review_path, output):
     write_private(output, "\n".join(lines).rstrip("\n") + "\n")
     try:
         from team_layout import lint
-        failures, flags, _ = lint(output.read_text())
+        approved = output.read_text()
+        failures, flags, _ = lint(approved)
         notes += [f"RULE: {f}" for f in failures + flags]
+        decision = parse(approved)["decision_text"]
+        notes.append(f"DECISION RULE (under the Doc title): {decision}" if decision else
+                     "RULE: the decision row has no approved item, so the Doc has no decision rule under its title")
     except LayoutError as e:
         notes.append(f"RULE: {e}")
     for line in (choice_lines + notes + comments) or ["NO CHANGES: approved as drafted"]:

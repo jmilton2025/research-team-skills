@@ -27,6 +27,7 @@ h2{font:600 15px/1.35 Inter,"DM Sans",system-ui,sans-serif;margin:0 0 6px}
 textarea.ew{flex-basis:100%;width:calc(100% - 24px);height:auto;min-height:52px;margin:0 0 8px 24px}
 input.lw{flex-basis:100%;width:calc(100% - 24px);margin:0 0 4px 24px}
 .lwarn{flex-basis:100%;margin:0 0 6px 24px;color:var(--amber);font-size:12px}.lwarn:empty{display:none}
+.bulk{display:flex;gap:14px;margin:2px 0 4px}.bulk+.item{border-top:0}
 .reset{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
 .rec{font-size:11px;font-weight:600;color:var(--green);margin-left:6px}
 .q{font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 2px}
@@ -85,12 +86,17 @@ function clearSaved(){const ls=storage();if(ls)try{ls.removeItem(SAVE_KEY)}catch
 restore();
 document.addEventListener("input",save);document.addEventListener("change",save);
 function nav(){const box=$("#sections");box.replaceChildren();SECTIONS.forEach((n,k)=>{const cur=STEPS[i].s;const done=screenIds.filter(q=>STEPS[q].s===k).every(q=>visited.has(q));
- const b=el("button",{class:"sec"+(cur>k&&done?" done":""),text:`${k+1}. ${n}${cur>k&&done?" ✓":""}`});if(cur===k)b.setAttribute("aria-current","step");
+ const b=el("button",{class:"sec"+(cur>k&&done?" done":""),text:`${n}${cur>k&&done?" ✓":""}`});if(cur===k)b.setAttribute("aria-current","step");
  b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};box.append(b)})}
-function block(b){const s=st[b.id];const sec=el("section",{class:"block"});
+// "Select all" / "Clear all" set every checkbox in one group; the picks are saved like single picks.
+function bulk(b,s,boxes){const bar=el("div",{class:"bulk"});
+ [["Select all",true],["Clear all",false]].forEach(([name,v])=>{const btn=el("button",{type:"button",class:"reset",text:name,"aria-label":name+" in "+b.h});
+  btn.onclick=()=>{boxes.forEach((cb,k)=>{cb.checked=v;s.checks[k]=v});save()};bar.append(btn)});return bar}
+function block(b){const s=st[b.id];const boxes=[];const sec=el("section",{class:"block"});
  sec.append(el("h2",{},b.h,el("span",{class:"hint",text:b.hint||"(check whichever you want to approve)"})));
  // "Edit wording" opens a box with the bullet's wording; the new wording is used only if the bullet is checked.
- if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};
+ if(b.type==="check")sec.append(bulk(b,s,boxes));
+ if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});boxes.push(cb);cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};
   const item=el("div",{class:"item"},el("label",{class:"row"},cb,itemSpan(it[0])));const btn=el("button",{type:"button",class:"edit",text:"Edit wording","aria-expanded":"false"});
   const open=focus=>{let ta=item.querySelector("textarea");if(!ta){
    // A Timeline phase also has its "Week N: Name" label; apply rejects a label without its timing.
@@ -116,7 +122,6 @@ function render(){const x=STEPS[i];if(!x.finish)visited.add(i);nav();$("#back").
   if(missing.length){box.append(el("p",{text:"Open these screens before copying your review: "+missing.map(k=>"screen "+(screenIds.indexOf(k)+1)+" ("+SECTIONS[STEPS[k].s]+")").join(", ")+"."}))}
   else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan, even if you edited its wording. Any choice you skipped uses the Recommended option."}));
   box.append(el("p",{class:"hint",text:"Your picks are saved in this browser for this draft until you copy your review, so a reload keeps them. Press Clear saved picks to remove them sooner."}));
-  if(DATA.off_page&&DATA.off_page.length)box.append(el("p",{class:"hint",text:"Claude will ask you to approve these in chat: "+DATA.off_page.join(", ")+"."}));
   box.append(el("pre",{id:"out",hidden:""}));main.append(box)}
  else x.blocks.forEach(b=>main.append(block(b)));
  save();window.scrollTo(0,0)}
