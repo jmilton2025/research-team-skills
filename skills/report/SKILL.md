@@ -5,7 +5,7 @@ description: Use when a UX researcher (or a PM/designer relaying a researcher's 
 
 # Research Report Generator
 
-Generates a polished, stakeholder-ready UX research report tailored to the researcher's study and audience. Built on the Instacart Research team design system (2-column tables, RACI header, emoji-coded priorities) and the methodology canon: Nielsen Norman Group (Gibbons, Moran, Budiu), Tomer Sharon (*Validating Product Ideas*), Steve Portigal (*Doorbells, Danger, and Dead Batteries*), Erika Hall (*Just Enough Research*), Nikki Anderson, and dscout People Nerds. Also integrates the Instacart-internal **AIxUXR Playbook** (Loosbrock & Venkatraman, 2025) — specifically the Report Critic framework, H.E.A.R.T. philosophy, and Business Justification patterns.
+Generates a polished, stakeholder-ready UX research report tailored to the researcher's study and audience. **The finished report is a slide deck on the Instacart template**: built with Claude Slides, themed by the organization's default Instacart Design System (Kale, Cashew, Lime, DM Sans, carrot mark), in the research team's report-deck order. The slide files ship with this skill (`assets/instacart-deck/`), so every teammate's run looks the same; the build rules are in [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md). Content follows the Instacart Research team conventions (RACI header, emoji-coded P0/P1/P2 priorities) and the methodology canon: Nielsen Norman Group (Gibbons, Moran, Budiu), Tomer Sharon (*Validating Product Ideas*), Steve Portigal (*Doorbells, Danger, and Dead Batteries*), Erika Hall (*Just Enough Research*), Nikki Anderson, and dscout People Nerds. Also integrates the Instacart-internal **AIxUXR Playbook** (Loosbrock & Venkatraman, 2025) — specifically the Report Critic framework, H.E.A.R.T. philosophy, and Business Justification patterns.
 
 ## Guiding philosophy: H.E.A.R.T. (AIxUXR Playbook)
 
@@ -25,7 +25,7 @@ Use this skill when the researcher wants to:
 - Produce a stakeholder-facing research report after analysis is complete
 - Convert raw findings into a polished executive summary, findings, insights, and recommendations document
 - Tailor a single study's output to a specific audience (exec, PM, eng, or research team)
-- Generate a Google Doc readout with the Instacart design system applied
+- Produce the readout as an Instacart-branded slide deck (Claude Slides, downloadable as PowerPoint or PDF)
 
 Trigger phrases:
 - "/report"
@@ -70,12 +70,12 @@ A run is complete only when all of the following are true:
 2. The primary-audience variant has been picked and the structure and style approved.
 3. The researcher has approved every applicable content item — each finding, each insight, each recommendation — one at a time (unless the whole-draft override was explicitly invoked).
 4. The critique pass (Report Critic self-critique) and the two-reviewer check have both run, with fixes folded in.
-5. The deliverable destination has been confirmed. **Polished markdown is a valid final deliverable here** — a Google Doc upload is offered, not required. If a Doc is created, the Drive destination is confirmed first.
-6. The final deliverable has been produced **last** — after both quality checks — and handed back: the polished markdown, and a working Google Doc link when upload was chosen, with verification status.
+5. The final deliverable is the **Instacart slide deck** (Step 8). Polished markdown is the fallback only when no slide tool is available in the session, or when the researcher chose the clean-outline style. If a Google Slides copy or a Google Doc is made instead, the Drive destination is confirmed first.
+6. The final deliverable has been produced **last**, after both quality checks, and handed back: the deck link (private to the researcher until they share it), with verification status.
 
-Both quality checks run before the final report is produced. When a Google Doc is created, Drive destination confirmation must happen before document creation.
+Both quality checks run before the final report is produced. When anything is created in Drive, destination confirmation must happen before creation.
 
-Markdown is a valid final deliverable — unlike a research plan, this skill does not require a Google Doc. A mock or demo is labeled per the test-artifact conventions and stays out of Drive unless the tester explicitly asks for a test document.
+A mock or demo is labeled per the test-artifact conventions and is never shared or filed as real research.
 
 ## Flow overview
 
@@ -90,7 +90,7 @@ Markdown is a valid final deliverable — unlike a research plan, this skill doe
 | **5** | Assemble the approved content into the intermediate draft | Content complete; mock/test warning applied when relevant |
 | **6** | Auto-run the Report Critic self-critique (announced at end of Section 4) | Gaps fixed or explicitly accepted |
 | **7** | Auto-run the two-reviewer check on the fixed content — before the deliverable | Review complete; confirmed fixes folded in |
-| **8** | Produce the final deliverable last: confirm destination, polished markdown, and — if chosen — a formatted Google Doc read back and verified | Deliverable returned with status |
+| **8** | Produce the final deliverable last: build the Instacart slide deck from the bundled template, fill it with the approved content, verify every slide | Deck link returned with status |
 
 ## Interaction contract
 
@@ -111,13 +111,13 @@ The number of options per pop-up should match the content — no fixed cap. Show
 
 ## Portable deliverable contract
 
-This skill must work for any researcher, with or without a personal Google Docs pipeline.
+This skill must work for any researcher right after install, with no personal setup.
 
-- **Native Google Docs is the default deliverable path.** When the researcher wants a Doc, create and format it with the Google Docs / Drive tools connected in the current session, using standard Docs styles.
-- **Polished markdown is a valid final deliverable.** Upload is offered, not required — if the researcher declines a Doc, the markdown is the finished output.
-- **Confirm the Drive destination before creating any Doc.** Never write to a hardcoded folder.
-- For the default path, do not depend on a personal template, custom font, custom palette, private reference document, hardcoded folder ID, local styling script, command-line utility, or researcher-specific authentication.
-- If no write-capable Docs integration is available and a Doc was requested, preserve the approved markdown and report that the upload is blocked. The markdown still stands as the deliverable.
+- **The Instacart slide deck is the default deliverable.** Build it with Claude Slides from the template bundled in `assets/instacart-deck/`; the organization's default Instacart Design System supplies the theme and the carrot mark. Nothing personal is needed: no private template, hardcoded folder ID, local script, or researcher-specific login.
+- **The deck starts private to the researcher.** They decide when to share it. Never share it for them.
+- **Fallback 1, no Claude Slides tools:** copy the brand team's 2026 Instacart Deck Template in Google Slides into a Drive folder the researcher confirms, and fill it with the connected Google Slides tools using the same slide map.
+- **Fallback 2, no slide tools at all:** hand back the polished markdown and say the deck could not be built in this environment.
+- **Never write to a hardcoded Drive folder.** Confirm the destination before creating anything in Drive.
 
 ## System instructions
 
@@ -127,7 +127,7 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **If AskUserQuestion isn't available in this session** (e.g., a non-interactive or subagent context), ask the same questions conversationally instead: post them as one clearly numbered list per batch (still ≤4 at a time) and wait for the reply. This is the same inline fallback defined in the interaction contract, and it applies at every AskUserQuestion / pop-up call site in this skill (Steps 1–4) — it isn't repeated at each one.
 
-**Before asking anything, check what's already been given.** If the requester's initial message already answers a question (study name, audience, method, findings, quotes, draft recs), don't re-ask it — only batch questions for what's genuinely missing. A dense one-message brain-dump is the common case; walking through all 8 questions anyway wastes the requester's time.
+**Before asking anything, check what's already been given.** If the requester's initial message already answers a question (study name, audience, method, findings, quotes, draft recs), don't re-ask it — only batch questions for what's genuinely missing. A dense one-message brain-dump is the common case; walking through every question anyway wastes the requester's time.
 
 **Authorship check:** If the person driving this conversation is not the researcher who ran the study (a PM or designer relaying someone else's finished analysis is a normal, supported case), confirm the named researcher for the "Responsible" field rather than defaulting to whoever is typing. Note in the delivery message (Step 8) that the named researcher should review and sign off before this ships as final — "Responsible" should never imply a review that didn't happen.
 
@@ -161,9 +161,19 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Q7 — Draft recommendations** (if the researcher has any) — these will be prioritized and owned in Step 4
 
-**Q8 — Open questions / follow-ups** (what the study did not answer)
+**Q8, Open questions / follow-ups** (what the study did not answer)
 
-**Don't fabricate what wasn't asked for.** The templates in Step 4 have fields these 8 questions don't explicitly prompt for — a named owner per recommendation, the OKR/PRD name for Business Framing, fielded start/end dates, links for Discussion Guide/Coded Data. If the researcher's answers don't cover one, either ask a brief follow-up or mark it explicitly as unresolved (e.g., "[Owner not provided — flag for researcher]") rather than inventing a plausible-sounding value.
+**Batch 3, Deck details (optional, one batch):** these fill the cover, context and closing slides. Anything left blank is removed from the deck, never invented.
+
+**Q9, Pillar** (for the footer breadcrumb, e.g., "Meals")
+
+**Q10, Context:** business context (what prompted the study) and what we already knew (prior research or data, with sources)
+
+**Q11, Links:** research plan, discussion guide, coded data
+
+**Q12, Contact:** the team Slack channel for questions
+
+**Don't fabricate what wasn't asked for.** The templates in Step 4 have fields these questions don't explicitly prompt for — a named owner per recommendation, the OKR/PRD name for Business Framing, fielded start/end dates, links for Discussion Guide/Coded Data. If the researcher's answers don't cover one, either ask a brief follow-up or mark it explicitly as unresolved (e.g., "[Owner not provided — flag for researcher]") rather than inventing a plausible-sounding value.
 
 **Orient the researcher (say this in chat once inputs are received):**
 
@@ -208,9 +218,9 @@ Executive and Product-PM readouts often start life as slide decks or end up need
 
 | Scenario | Convert to | Why |
 |----------|-----------|-----|
-| Researcher has a slide deck, audience now wants a durable doc | **Reference Guide format** (this skill's default) | Slides are ephemeral; a reference guide becomes a source-of-truth for future PMs, ENG, and onboarding new researchers. Distill, don't recap slide-by-slide. |
-| Researcher has this markdown report, audience is a live exec review | **Slide deck** (create it with the connected Google Slides tools — no dedicated slide-export script exists in this skill yet) | Execs in live meetings scan visuals, not paragraphs. Keep BLUF as slide 1, one finding per slide, rec table as appendix. |
-| Mixed audience (live exec review + durable doc for PM team) | **Generate both** | The report is the canonical artifact; the deck is a derivative. Never let the deck become the source of truth — it loses nuance and evidence trail. |
+| Default: any readout | **Instacart slide deck** (this skill's default, Step 8) | Stakeholders scan visuals, not paragraphs. Executive summary first, one finding per slide, recommendations as a table. |
+| Researcher has the deck, audience now wants a durable doc | **Reference Guide format** (a Google Doc, on request) | A reference guide becomes a source of truth for future PMs, ENG, and onboarding new researchers. Distill, don't recap slide-by-slide. |
+| Mixed audience (live exec review + durable doc for PM team) | **Generate both** | Keep the full evidence trail (every quote, denominator, limitation) in the deck's appendix and speaker notes so nothing is lost; the doc distills from the same approved content. |
 
 When converting slide content → reference doc, apply the Playbook rules: (1) distill, don't summarize slide-by-slide; (2) extract frameworks prominently; (3) clarify Finding vs. Insight; (4) standardize messy workshop examples into clean "Example A / B" format; (5) authoritative tone, no conversational filler.
 
@@ -230,12 +240,13 @@ When converting slide content → reference doc, apply the Playbook rules: (1) d
 ```
 1. Header + RACI
 2. BLUF
-3. Failure modes summary (priority matrix)
-4. Methodology (compact)
+3. Methodology (compact)
+4. Failure modes summary (priority matrix)
 5. Behavior findings (task-level, with device/OS/error-state detail)
-6. Edge cases observed
-7. Recommendations (bug-like: repro steps, priority, owner)
-8. Appendix (full error catalog, session recordings index)
+6. Edge cases observed (numbered; single sightings are leads for QA, not patterns)
+7. Insights (short; recommendations cite them)
+8. Recommendations (bug-like: repro steps, priority, owner)
+9. Appendix (full error catalog, session recordings index)
 ```
 
 #### Research team variant (15-25 pages)
@@ -273,9 +284,9 @@ After structure is approved, confirm output style. Use AskUserQuestion. Pop-up l
 > "Quick check on formatting — I want it to match your preferred style."
 
 Options:
-1. **"Use the default Instacart template" (Recommended)** — 2-column tables, section bars, RACI header, emoji priority indicators
-2. **"I'll share a reference doc"** — paste a previous report URL or text
-3. **"Just give me a clean outline"** — simple markdown headers + bullets, no tables
+1. **"Use the default Instacart slide template" (Recommended)**, Instacart-branded deck: Kale cover, executive summary first, one finding per slide, P0/P1/P2 priority pills, recommendations table
+2. **"I'll share a reference deck or doc"**, paste a previous report URL or text; its structure and tone are matched inside the Instacart deck
+3. **"Just give me a clean outline"**, simple markdown headers + bullets, no deck
 4. "Brainstorm with me"
 
 **If the researcher shares a reference doc:**
@@ -289,11 +300,11 @@ Options:
    > - **Recommendations:** [e.g., 6-col table with owner + priority + effort]
    > - **Tone:** [e.g., direct, business-framed]
    > Does this match? Anything to adjust?"
-4. Generate using their style, not the default
+4. Match their structure, findings format and tone; the deck keeps the Instacart look unless the researcher explicitly asks for their reference's visual style instead
 
-**If default Instacart template:** Use the OUTPUT TEMPLATES below verbatim.
+**If default Instacart slide template:** draft and approve content in chat with the OUTPUT TEMPLATES below (markdown is the working copy); Step 8 lays the approved content onto the bundled deck per `references/instacart-slides-deck.md`.
 
-**If clean outline:** Use simple markdown — H2 headers, bullet findings, inline evidence, numbered recs.
+**If clean outline:** Use simple markdown, H2 headers, bullet findings, inline evidence, numbered recs. No deck is built.
 
 After style is confirmed, say: *"Style locked. Two more setup items — authorship, then the bottom line — and Section 1 is done."*
 
@@ -303,7 +314,7 @@ Two decisions, one pop-up each (per the interaction contract — one decision pe
 
 **Authorship / RACI.** Show the drafted RACI block — Responsible, Consulted, Informed — and confirm every name is current. Use the people-search verification from Step 1: a name is only carried forward once it's people-search verified, or confirmed directly with the researcher when the live check can't run. Consulted and Informed are `multiSelect: true` (several people legitimately belong in each); Responsible is single (one accountable author). Pop-up label: **"Section 1 > Step 3 of 4: Authorship / RACI"**. Last option always **"Brainstorm with me"**. After lock, say: *"Authorship locked. Moving on to the BLUF."*
 
-**BLUF.** Draft the three-sentence Bottom Line Up Front per the BLUF discipline above (sentence 1: what we learned · sentence 2: what it means for the business · sentence 3: the single most important ask — no methodology). Show it, then accept / brainstorm. Single-select — the BLUF is one exclusive statement, though each of its three sentences can be brainstormed. Pop-up label: **"Section 1 > Step 4 of 4: BLUF"**. Last option always **"Brainstorm with me"**.
+**BLUF.** Draft the three-sentence Bottom Line Up Front per the BLUF discipline above (sentence 1: what we learned · sentence 2: what it means for the business · sentence 3: the single most important ask, no methodology). **Size it for the deck at drafting time:** sentence 1 becomes the executive-summary title, so keep it to about 90 characters; sentences 2 and 3 together about 220 characters. Locked wording then fits without re-wording later (Step 5 forbids silent re-wording). Show it, then accept / brainstorm. Single-select — the BLUF is one exclusive statement, though each of its three sentences can be brainstormed. Pop-up label: **"Section 1 > Step 4 of 4: BLUF"**. Last option always **"Brainstorm with me"**.
 
 After approval, say: *"BLUF locked. Section 1 — Setup & Framing is complete. Moving on to Section 2 — Findings & Evidence."*
 
@@ -350,7 +361,7 @@ After Section 4 is locked, tell the researcher exactly what happens next so they
 >
 > 1. **Run it through the critique pass** — the Report Critic self-review (three personas: Staff Sparring Partner → PM → Senior Leadership) pressure-tests it for weak logic, unsupported claims, and audience-fit gaps.
 > 2. **Run it through the two-reviewer check** — two researchers review it in parallel: an Evidence checker (is every claim true to the data?) and a Stakeholder reader (can your audience understand it and act on it?).
-> 3. **Then I'll produce your report** — the polished markdown, and (if you want it) a formatted Google Doc in your confirmed Drive folder.
+> 3. **Then I'll produce your report** as an Instacart slide deck, private to you until you share it.
 >
 > Running the critique and two-reviewer checks now — I'll fold in any fixes before I produce the report.
 
@@ -563,9 +574,9 @@ Last updated: [Month Year]
 
 ## Recommendations (bug-like)
 
-| Priority | Recommendation | Repro Steps | Owner | From Insight |
-|----------|---------------|-------------|-------|--------------|
-| 🔴 P0 | [Fix X] | 1. …<br>2. …<br>3. … | [owner] | #N |
+| # | Priority | Recommendation | Repro Steps | Owner | From Insight | Effort | Impact |
+|---|----------|---------------|-------------|-------|--------------|--------|--------|
+| 1 | 🔴 P0 | [Find and fix X; name what to confirm first if the root cause is unknown] | 1. …<br>2. …<br>3. … | [owner] | #N | S | H |
 
 ## Appendix
 [Full error catalog, session recording index, device matrix]
@@ -589,7 +600,10 @@ Last updated: [Month Year]
 12. **Cut methodology from exec variant** — One paragraph at the bottom. Execs do not need to know about the think-aloud protocol.
 13. **Imperative recommendations** — "Move the badge," not "consider moving the badge."
 14. **Curate evidence** — Strongest 3 quotes per finding in body. Rest to appendix.
-15. **Traceability** — Every rec cites an insight #. Every insight cites finding #s. Every finding cites evidence. NNG: the chain must be visible.
+15. **Traceability**, Every rec cites an insight #. Every insight cites finding #s. Every finding cites evidence. NNG: the chain must be visible.
+16. **Keep hedges and denominators everywhere**, In titles, captions, pills and speaker notes too, not only in the body. Shortening for a slide never drops "7 of 8", "said" or "in our test".
+17. **People vs events, measured vs claimed**, See the Report Critic rows of the same name. Write only what the data counted and measured.
+18. **Partners, not gates**, Frame ML, DS and other teams as partners ("pairs with ML on sizing"), never as blockers ("needs ML input first").
 
 ---
 
@@ -636,13 +650,17 @@ Adopt three personas in sequence (Staff/Sr Sparring Partner → Product Manager 
 | **Audience-fit** | The variant matches the primary audience from Q2. Exec variant ≤ 2 pages. Engineering variant leads with failure modes, not user quotes. Research-team variant carries full methodology. |
 | **Business framing (for Exec & Product-PM)** | P0/P1 recs have business framing — what it unlocks, cost of delay, OKR alignment. For Exec, this is the one-line "Why now" under The Ask; for Product-PM, it's the full Business Framing block/table. No fabricated dollar figures, and no invented OKR name when none exists yet. |
 | **Researcher authorship** | The named "Responsible" researcher has actually reviewed this, or — if someone else supplied the input on their behalf — the delivery message says so and flags it for that researcher's sign-off before it ships as final. |
-| **Visual hierarchy** | 2-column tables as default content layout. Emoji priorities lead. Section bars for H2s. No dense paragraphs (>3 lines → convert to bullets or a table). |
+| **Visual hierarchy** | One idea per slide; the executive summary slide alone carries the argument. Priority pills (P0/P1/P2) lead findings and recommendation rows. No dense paragraphs (>3 lines → split the slide, or convert to a table or cards). In the markdown working copy, 2-column tables and emoji priorities as before. |
 | **Executive scannability** | A skimmer reading only headers, bolded phrases, and the first cell of each table gets the argument. Bolded keywords guide the scan. |
 | **Rec-to-insight ratio** | Recommendations ≤ insights. If recs outnumber insights, cut — that is speculation. |
 | **Hedging discipline** | Sample limitations caveated once in Methodology, not re-apologized for in every finding. |
 | **Data-centric grounding** | Every claim traces to provided data. No external facts, no invented quotes, no unsupported metric claims. If the researcher didn't give a number, the report doesn't manufacture one. |
 | **Transparency (H.E.A.R.T. "T")** | AI assist is attributable. The researcher is the accountable human author. The report does not pretend to be anything other than a researcher-validated deliverable. |
 | **Confidence calibration** | Where data is thin or ambiguous, the report says so. "Indicative, not statistically generalizable" beats false precision. |
+| **Measured vs claimed** | No outcome, cause, speed, trust or rate is stated that the study didn't measure ("slower than a list" needs a timing task; "lost trust" needs a trust measure). A number sitting nearby doesn't make a claim supported. |
+| **People vs events** | Counts of people are never written as counts of events: "9 of 12 people missed at least one request" ≠ "most requests were missed". |
+| **Self-report vs observed** | Recalled or stated behavior keeps its hedge ("said", "recalled", "would"); only observed behavior is written as fact. Stated intent ("would abandon") is not an abandonment rate. |
+| **Fix fits the evidence** | A recommendation doesn't prescribe a specific fix or root cause the study couldn't confirm; it names what to find out first. |
 | **Open questions surfaced** | Every study has follow-ons. If the Open Questions section is empty, the report is over-claiming. |
 
 ### Critic personas to apply
@@ -676,25 +694,32 @@ The expected sequence is **approved content → assemble → critique → two-re
 
 ## Step 8: Produce the Final Deliverable
 
-This is the last step — the deliverable is produced only after the critique (Step 6) and two-reviewer check (Step 7) have run and fixes are folded in. The polished markdown is a valid final deliverable; a Google Doc is offered, not required.
+This is the last step. The deck is produced only after the critique (Step 6) and two-reviewer check (Step 7) have run and fixes are folded in. Follow [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md) step by step; the summary is below.
 
-### 8.1 Confirm the destination
+### 8.1 Build the Instacart slide deck (default)
 
-Ask what the researcher wants and, if a Doc, confirm where:
+1. Say in chat: *"Building your report as an Instacart slide deck now. It stays private to you until you share it."* No destination question is needed: the deck lives in the researcher's own Claude artifacts.
+2. Create the deck from the Slides type (the artifacts `guide` with intent `slides` names it). Title by variant: `[Study title] · Research Report`, `· Exec Brief` or `· Eng Report`.
+3. Install the design system **marked default** in the design-system list (never pick by name), with its version from reading its README, in folder `instacart`; copy its tokens file if it has one, then its carrot mark (reference, build step 2).
+4. Copy only the template slides the variant uses (`assets/instacart-deck/project/`) to a scratch folder; set the title, slide order, sections and creation time in `deck.json`.
+5. Fill every placeholder with the approved content only (one slide per finding, one numbered row per recommendation). Keep every denominator and hedge when shortening; split a slide rather than drop evidence. Missing required values become `[FLAG: …]`; optional fields with no input are deleted. The closing footer says "Review pending" until the researcher signs off.
+6. Replace every speaker note with presenter talking points only (no builder guidance or AI commentary; notes ship with PowerPoint downloads).
+7. Mock runs and demos: the TEST ARTIFACT pill under the cover title, with the exact wording from the labeling conventions file, and `TEST · simulated · ` at the start of every slide's footer.
+8. Publish: index, shared style and cover first, then the remaining slides.
 
-> "Your research report is ready. Would you like it as the polished markdown, or shall I also upload it to Google Docs? If Docs — I'll create it in [inferred folder/link]; is that the right destination?"
+### 8.2 Verify
 
-- If markdown only: hand off the polished markdown — that is the final deliverable. Done.
-- If a Doc: confirm the exact Drive folder before creating anything. Never write to a hardcoded folder. If no destination is known, ask: *"Which Google Drive folder should this report live in?"*
-- For a mock or demo, do not create a Drive artifact unless the tester explicitly asks for one.
+Run the four checks in the reference (build step 9): placeholder check (nothing left but `[FLAG: …]`), **source-to-slide fidelity** (every number, quote and claim maps to approved content; no dropped hedge or denominator; nothing unmeasured), coverage (every approved item present; the Decision box points at a real rec number), and fit (headless preview per the Slides type's `viewer.md`; split rather than shrink). Fix in one pass.
 
-### 8.2 Create the Google Doc — native default
+### 8.3 Fallbacks
 
-Use the Google Docs / Drive tools connected in the current session to create the document in the confirmed folder with the approved stakeholder-facing title, apply standard Google Docs styles (native Title/heading/body styles, a standard Docs font, 2-column tables, preserved emoji and hyperlinks), read it back, verify it against every approved item and source link, correct any issues, and return the shareable link with verification status. This is the portable path and does not depend on any personal template, script, CLI, or hardcoded folder.
+- **No Claude Slides tools:** confirm a Drive folder, copy the brand team's 2026 Instacart Deck Template in Google Slides there, and fill it with the connected Google Slides tools using the same slide map. Never write to a hardcoded folder.
+- **Clean-outline style, or no slide tools at all:** hand back the polished markdown as the deliverable and say why there is no deck.
+- **Researcher also wants a Google Doc:** confirm the Drive folder, then build it in the Reference Guide format with native Docs styles.
 
-### 8.3 Return
+### 8.4 Return
 
-Return the deliverable with status: the markdown and/or the Google Doc link, "content complete, formatting checked, links checked," any verification limitation, and — per the authorship check — the note that the named Responsible researcher should review and sign off before this ships as final when someone else supplied the inputs.
+Return the deck link with status: "content complete, slides checked, links checked," any verification limitation, how to present or download it (PowerPoint or PDF; PowerPoint opens in Google Slides), and, per the authorship check, the note that the named Responsible researcher should review and sign off before this ships as final when someone else supplied the inputs.
 
 ---
 
@@ -706,8 +731,9 @@ Return the deliverable with status: the markdown and/or the Google Doc link, "co
 - **google-docs:fetch-google-doc** — alternative Google Doc reader, if that skill is installed in this session (not guaranteed everywhere); if neither this nor Glean is available, fall back to asking the researcher to paste the content directly
 - **Read** — read pasted content or local files
 - **`/two-reviewer-agent-check`** — the automatic two-reviewer check (Step 7); check the live skill list and invoke when installed, disclose and continue on critique-only if not.
-- **Native Google Docs / Drive tools (default deliverable path)** — create, format with standard Docs styles, read back, and verify the Doc in the confirmed folder (Step 8.2). No personal template, script, or hardcoded folder.
-- The polished markdown is a valid final deliverable — it must be polished enough to ship as-is whether or not a Doc upload follows.
+- **Claude Slides via the artifacts tools (default deliverable path)**, `guide` (intent `slides`), `create_from_type`, `list_artifacts` (type "Design System"), `copy_file`, `publish_files`; template in `assets/instacart-deck/`, rules in `references/instacart-slides-deck.md` (Step 8.1).
+- **Google Slides / Drive tools (fallback)**, copy and fill the 2026 Instacart Deck Template in a confirmed folder when Claude Slides is unavailable (Step 8.3).
+- The polished markdown is the working copy during approval and the fallback deliverable; keep it polished enough to ship as-is.
 
 ---
 
