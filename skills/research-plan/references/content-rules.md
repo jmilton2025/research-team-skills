@@ -101,7 +101,7 @@ Use these rows in this order:
 
 Write 3–6 true bullet paragraphs under two sub-heads, **Business context** and **Motivation for research**. Each bullet uses a short underlined lead-in plus one concise explanation. With more than six facts, merge related ones or move in-flight work to Dependencies & guardrails. Check these rules before the Background pop-up; the `lint` check flags a count outside 3–6 or a missing Why now. Cover the problem, current state, evidence gap, and relevant product context. Keep implementation detail only when it changes scope or interpretation.
 
-Open Motivation for research with a **Why now** bullet: the sourced reason this study matters at this moment. When no source gives one, write `<u>Why now:</u> [TBD — fill in]` rather than inventing a reason. End that bullet with `<u>Strategic fit:</u> [TBD — fill in] (the H2 / OKR priority this supports)` unless a source names the priority, in which case state it and cite it.
+Open Motivation for research with a **Why now** bullet: the sourced reason this study matters at this moment. When no source gives one, write `<u>Why now:</u> [TBD — fill in]` rather than inventing a reason. (`lint` reports a missing Why now as a `FIX OR ACCEPT` line, so a researcher who removes it on the review page can accept that.) End that bullet with `<u>Strategic fit:</u> [TBD — fill in] (the H2 / OKR priority this supports)` unless a source names the priority, in which case state it and cite it.
 
 Every material claim must cite its source: a link, or the source name and date when no link exists (`Source: kickoff notes, 2026-10-02.`). If a background statement is an interpretation rather than a direct fact, label it as such.
 
@@ -202,13 +202,13 @@ Use **Deliverable format** as the label.
 
 ### Timeline
 
-Use true bullet paragraphs for phases or dated milestones. Choose the level of detail the study needs:
+Write exactly four phases, each as `Week N: Short name | one-sentence milestone` (a range such as `Weeks 2–3:` works, and `Day N:` or `Month N:` fit shorter or longer studies). `scripts/team_layout.py` turns them into the Phase × Week Research Timeline table, with a green bar in each phase's period. Make each milestone study-specific:
 
 - a short phase plan for exploratory or technical evaluation work;
-- dated recruiting, fieldwork, synthesis, and readout milestones for participant studies;
-- an explicit Research Operations (ResOps) recruiting lead-time note only when the standard recruiting workflow applies.
+- recruiting, fieldwork, synthesis, and readout milestones for participant studies;
+- a Research Operations (ResOps) recruiting lead-time note, in Dependencies & guardrails, only when the standard recruiting workflow applies.
 
-Do not force generic week labels or recruiting milestones into the detailed Timeline row. The separate leadership table always contains four concise study-specific milestones, while this row carries the dates and operational detail the study actually needs. If the minimum valid design cannot fit the requested deadline, require a choice: descope the decision or evidence need, extend the timeline, or pause/escalate the study. Record the accepted tradeoff in Dependencies & guardrails; do not silently compress the design below validity.
+Don't force generic recruiting milestones into a study that doesn't recruit. If the minimum valid design cannot fit the requested deadline, require a choice: descope the decision or evidence need, extend the timeline, or pause/escalate the study. Record the accepted tradeoff in Dependencies & guardrails; do not silently compress the design below validity.
 
 ### Next steps
 

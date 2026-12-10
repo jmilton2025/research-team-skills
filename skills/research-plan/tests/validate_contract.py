@@ -407,15 +407,24 @@ SCENARIOS = (
     "Review skipped",
     "Personal review panel",
     "Real-data test run",
-    "Skill update mid-run",
+    "Mock test on invented inputs",
     "Unverified quote",
     "Background without Why now",
     "Personal default template",
+    "Restricted PRD",
+    "Researcher-shared PRD",
+    "Review page unavailable",
+    "Off-page rows",
+    "Missing people-chip email",
+    "Signed-out gws",
+    "Short PM ask",
+    "Glean signed out",
+    "Open decision",
 )
 for term in SCENARIOS:
     require("test_readme", term)
 
-require("behavior_gate", "**Contract version:** 2026-10-02")
+require("behavior_gate", "**Contract version:** 2026-12-09")
 for term in SCENARIOS:
     require_regex("behavior_gate", rf"{re.escape(term)}.*?\*\*PASS\*\*", f"captured PASS for {term}")
 require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenarios")
