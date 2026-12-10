@@ -13,8 +13,11 @@ bundled here: no personal template, reference Doc, or local script is required.
 
 `publish` imports the HTML into the confirmed Drive folder, sets landscape pages, fixed column
 widths and cell padding, clears stray highlight on divider lines, then replaces RACI names with
-people chips (needs each person's work email in people.json) and Google file links in the
-Appendix with file chips. For a mock or test run it also writes the "do not cite" line into the
+people chips (needs each person's work email in people.json; a name mapped to "" stays plain text,
+with no shading, and is listed in the output) and Google file links in the Appendix with file chips.
+Each chip gets the RACI line's 9pt size in the same revision-bound batch (Docs keeps a chip's size but
+not a font family), Overview list items get LIST_ITEM_SPACE_PT before and after, and the body's final
+empty paragraph takes no space. It never adds row height or space to move a band. For a mock or test run it also writes the "do not cite" line into the
 Doc's page footer (every page). It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
 the approved contents, role-specific identities, timeline bars and Appendix link types, the decision
 rule under the title, and (mock/test) the page footer on every PDF page. Use the same people.json for
@@ -133,6 +136,12 @@ GWS_FALLBACK = Path.home() / ".config" / "gohan" / "bin" / "gws"
 PAGE_W, PAGE_H, MARGIN = 792, 612, 54          # landscape letter, 0.75in margins
 OVERVIEW_COLS, TIMELINE_LABEL_COL = [150, 534], 160
 GREEN, GRAY, LIGHT_GREEN, CHIP = "#003D29", "#D9D9D9", "#D9EAD3", "#E8EAED"
+RACI_PT = 9                  # RACI line text size; people chips are set to the same size and font
+LIST_ITEM_SPACE_PT = 10      # space before and after each list item in Overview table cells (one knob)
+# A RACI bracket names the function only ("Design", "R&D", "Ops & Strategy"), never a team or product
+# ("Product, Checkout Team").
+RACI_EXTRA_WORDS = re.compile(r"[,;/]|\s[-–—]\s|\b(?:for|on|team|squad|pod)\b", re.I)
+NUMBERED = re.compile(r"^\d+\.\s+")
 
 RACI_ROLES = ("Responsible", "Accountable", "Consulted", "Informed")
 ROLE = re.compile(r"^(Responsible|Accountable|Consulted|Informed):\s*(.*)$", re.S)
@@ -215,7 +224,9 @@ def decision_item(rows: list[dict]) -> tuple[str | None, str | None]:
     The row's 'Proposed definitions' bullet (advance / revise / retest, in the study's own terms) is
     labeled "Decision rule:"; without one, the row's first bullet is labeled "Proposed decision rule:"."""
     row = next((r for r in rows if r["label"] == DECISION_ROW), None)
+    # A row left as [TBD — fill in] (nothing approved on the review page) is no decision: no line under the title.
     lines = [LIST_PREFIX.sub("", line) for line in items(row)] if row else []
+    lines = [line for line in lines if not is_tbd(approved_text(line).strip())]
     rule = next((line for line in lines if plain(line).lower().startswith("proposed definitions")), None)
     if rule:
         return rule, DECISION_LABEL
@@ -249,7 +260,7 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
         failures.append("RACI must list Responsible, Accountable, Consulted, Informed in that order")
     for line in p["raci"]:
         try:
-            raci_parts(line)
+            flags.extend(raci_grouping_flags(*raci_parts(line)))
         except LayoutError as exc:
             failures.append(str(exc))
     if p["banner"] and p["banner"] not in BANNERS:
@@ -302,9 +313,12 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
             flags.append("Method & approach needs a closing bullet that starts '<u>Won't tell us:</u>' and names the method's main blind spot.")
         elif not WONT_TELL_US.match(method[-1]):
             flags.append("Method & approach: the '<u>Won't tell us:</u>' line must be the closing bullet, after every method bullet.")
-    for label in ("Existing insights", "Objectives"):
+    for label in ("Existing insights", "Objectives", "Key research questions"):
         if label in rows and any("**" in l for l in items(rows[label])):
             flags.append(f"{label}: no bold inside this row (team template style); underline a lead-in instead.")
+    for r in p["rows"]:
+        if any(NUMBERED.match(l) for l in r["lines"]):
+            flags.append(f"{r['label']}: use bullets ('- '), not numbers (team template style).")
     for label in APPENDIX_ROWS:
         if label in rows and not rows[label]["lines"]:
             failures.append(f"{label}: use a TBD placeholder when there are no links")
@@ -363,6 +377,22 @@ def raci_parts(line: str) -> tuple[str, list[tuple[str, str]]]:
     return match[1], entries
 
 
+def raci_grouping_flags(role: str, entries: list[tuple[str, str]]) -> list[str]:
+    """Team template RACI style: people who share a function are grouped and the function is written
+    once, in brackets after the group's last name, function name only: 'A, B (Product)'."""
+    flags = []
+    for (a, team_a), (b, team_b) in zip(entries, entries[1:]):
+        if team_a and team_a == team_b and not (is_tbd(a) or is_tbd(b)):
+            flags.append(f"RACI {role}: '{team_a.strip()}' is repeated after {a} and {b}; write the function once, "
+                         f"after the group's last name: '{a}, {b}{team_b}'.")
+    for name, team in entries:
+        words = team.strip()[1:-1].strip() if team else ""
+        if words and not is_tbd(name) and (RACI_EXTRA_WORDS.search(words) or len(words.split()) > 3):
+            flags.append(f"RACI {role}: the brackets after {name} hold more than a function name ({team.strip()}); "
+                         "write the function only, e.g. '(Product)' or '(Design)', with no team or product names.")
+    return flags
+
+
 def raci_line(text: str) -> str:
     role, entries = raci_parts(text)
     def item(name, team):
@@ -375,7 +405,6 @@ def raci_line(text: str) -> str:
 
 def cell_html(row: dict) -> str:
     out, mode = [], None
-    numbered = row["label"] == "Objectives"
     is_appendix = row["label"] in APPENDIX_ROWS
     first = True
     for line in row["lines"]:
@@ -387,7 +416,7 @@ def cell_html(row: dict) -> str:
         else:
             m = re.match(r"^(?:-|\d+\.)\s+(.*)$", line)
             if m:
-                want = "ol" if numbered else "ul"
+                want = "ul"   # bullets everywhere, Objectives included (team template)
                 if mode != want:
                     if mode:
                         out.append(f"</{mode}>")
@@ -406,7 +435,7 @@ def cell_html(row: dict) -> str:
 CSS = f"""body{{font-family:'DM Sans';font-size:10pt;color:#000}}p{{margin:0}}
 .crumb{{font-family:'DM Serif Display';font-size:13pt;color:#666666;margin-bottom:6pt}}
 .title{{font-family:'DM Serif Display';font-size:24pt;color:{GREEN};margin-bottom:8pt}}
-.updated{{font-size:9pt;margin-bottom:6pt}}.raci li{{font-size:9pt}}.chip{{background-color:{CHIP}}}
+.updated{{font-size:9pt;margin-bottom:6pt}}.raci li{{font-size:{RACI_PT}pt}}.chip{{background-color:{CHIP}}}
 h2{{font-family:'DM Serif Display';font-size:18pt;font-weight:normal;color:#000;margin-top:16pt;margin-bottom:12pt}}
 table{{border-collapse:collapse}}td{{border:1px solid #000;vertical-align:top;padding:6pt;font-family:'DM Sans';font-size:10pt}}
 .gh{{background:{GREEN};color:#fff;font-weight:bold}}.ph{{background:{GRAY};font-weight:bold}}.on{{background:{LIGHT_GREEN}}}
@@ -513,6 +542,8 @@ def layout_requests(doc: dict) -> list[dict]:
                      "rowIndex": 0, "columnIndex": 0}, "rowSpan": rows, "columnSpan": n},
                      "tableCellStyle": {"paddingTop": pt(6), "paddingBottom": pt(9), "paddingLeft": pt(6), "paddingRight": pt(6)},
                      "fields": "paddingTop,paddingBottom,paddingLeft,paddingRight"}})
+    reqs.extend(list_spacing_requests(doc))
+    reqs.extend(raci_unshade_requests(doc))
     for e in c:
         para = e.get("paragraph")
         if para and any("horizontalRule" in x for x in para["elements"]):
@@ -520,6 +551,98 @@ def layout_requests(doc: dict) -> list[dict]:
                          "textStyle": {}, "fields": "backgroundColor"}})
     reqs.extend(plan_native.style_requests(doc))
     return reqs
+
+
+def raci_paragraphs(doc: dict):
+    """The four RACI role paragraphs (before the first table)."""
+    for e in doc.get("body", {}).get("content", []):
+        if "table" in e:
+            return
+        els = e.get("paragraph", {}).get("elements", [])
+        if els and ROLE.fullmatch(norm(native_text(els))):
+            yield e
+
+
+def raci_unshade_requests(doc: dict) -> list[dict]:
+    """The HTML marks each name with a light gray chip background so the import keeps its range. A name
+    that becomes a chip loses it; a plain-text name ("" in people.json) must not keep it. Clear the
+    background on the whole RACI line, before chips are inserted (they inherit the cleared style)."""
+    return [{"updateTextStyle": {"range": {"startIndex": e["startIndex"], "endIndex": e["endIndex"] - 1},
+             "textStyle": {}, "fields": "backgroundColor"}}
+            for e in raci_paragraphs(doc) if "startIndex" in e and "endIndex" in e]
+
+
+def overview_table(doc: dict) -> dict | None:
+    """The Project Plan Overview table: the first of the Doc's tables."""
+    return next((e["table"] for e in doc.get("body", {}).get("content", []) if "table" in e), None)
+
+
+def overview_list_items(doc: dict):
+    """Each list-item paragraph element in the Overview table's value (second) column."""
+    table = overview_table(doc)
+    for row in (table or {}).get("tableRows", []):
+        cells_ = row.get("tableCells", [])
+        for node in (cells_[1].get("content", []) if len(cells_) == 2 else []):
+            if "paragraph" in node and "bullet" in node["paragraph"]:
+                yield node
+
+
+def list_spacing_requests(doc: dict) -> list[dict]:
+    """Docs' "Add space before/after list item" for every list item in the Overview table cells."""
+    return [{"updateParagraphStyle": {"range": {"startIndex": n["startIndex"], "endIndex": n["endIndex"]},
+             "paragraphStyle": {"spaceAbove": pt(LIST_ITEM_SPACE_PT), "spaceBelow": pt(LIST_ITEM_SPACE_PT),
+                                # Docs collapses spacing between items of one list unless this is set
+                                # (the "Add space before/after list item" option in the Docs menu).
+                                "spacingMode": "NEVER_COLLAPSE"},
+             "fields": "spaceAbove,spaceBelow,spacingMode"}} for n in overview_list_items(doc)]
+
+
+def list_spacing_problems(doc: dict, expect_lists: bool = False) -> list[str]:
+    found = list(overview_list_items(doc))
+    if expect_lists and not found:
+        return ["Overview: the approved rows have list items, but the Doc shows none as a list"]
+    bad = [n for n in found if any(
+        n["paragraph"].get("paragraphStyle", {}).get(side, {}).get("magnitude") != LIST_ITEM_SPACE_PT
+        for side in ("spaceAbove", "spaceBelow"))
+        or n["paragraph"].get("paragraphStyle", {}).get("spacingMode") != "NEVER_COLLAPSE"]
+    return [f"Overview: {len(bad)} list item(s) lack {LIST_ITEM_SPACE_PT}pt space before and after "
+            "(with spacing kept between list items)"] if bad else []
+
+
+def line_size(doc: dict, paragraph: dict) -> float | None:
+    """The point size a paragraph's own text renders in (explicit or inherited from its named style)."""
+    return next((st.get("fontSize", {}).get("magnitude") for _, st in plan_native.effective_runs(doc, paragraph)
+                 if st.get("fontSize", {}).get("magnitude")), None)
+
+
+def line_font(doc: dict, paragraph: dict) -> str:
+    """The font family a paragraph's own text renders in (explicit or inherited from its named style)."""
+    return next((st.get("weightedFontFamily", {}).get("fontFamily") for _, st in plan_native.effective_runs(doc, paragraph)
+                 if st.get("weightedFontFamily", {}).get("fontFamily")), plan_native.SANS)
+
+
+def chip_style_problems(doc: dict, paragraph: dict, role: str) -> list[str]:
+    """Each chip is RACI_PT; its font is unset (Docs ignores a family on person chips, like the team
+    template's own chips) or the line's own font. Plain text on the line carries no shading."""
+    family, line_pt, problems = line_font(doc, paragraph), line_size(doc, paragraph), []
+    if line_pt != RACI_PT:
+        problems.append(f"RACI {role}: the line is {line_pt or 'unset'}pt; it must be {RACI_PT}pt")
+    for x in paragraph.get("elements", []):
+        if "person" in x:
+            style = x["person"].get("textStyle", {})
+            size = style.get("fontSize", {}).get("magnitude")
+            font = style.get("weightedFontFamily", {}).get("fontFamily")
+            if size != line_pt or font not in (None, family):
+                problems.append(f"RACI {role}: a people chip is {size or 'unset'}pt {font or 'unset font'}; it must match the "
+                                f"line's {line_pt or 'unset'}pt size, in the line's font ({family}) or with no font set")
+                break
+    for x in paragraph.get("elements", []):
+        shade = x.get("textRun", {}).get("textStyle", {}).get("backgroundColor", {}).get("color")
+        if shade and x["textRun"].get("content", "").strip():
+            problems.append(f"RACI {role}: plain text is shaded like a chip ({plain(x['textRun']['content']).strip()!r}); "
+                            "a name left as plain text has no background, like [TBD — fill in]")
+            break
+    return problems
 
 
 def walk_runs(content: list):
@@ -543,8 +666,11 @@ def utf16_len(text: str) -> int:
     return len(text.encode("utf-16-le")) // 2
 
 
-def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[str]]:
-    """Replace names only in RACI paragraphs, and Google links only in Appendix value cells."""
+def chip_requests(doc: dict, people: dict[str, str], plain_names: list[str] | None = None) -> tuple[list[dict], list[str]]:
+    """Replace names only in RACI paragraphs, and Google links only in Appendix value cells.
+
+    A name mapped to "" in people.json stays plain text (appended to plain_names). Each person chip
+    gets the RACI line's size (RACI_PT) right after it is inserted; Docs ignores a font family on chips."""
     ops, missing = [], []
     content = doc["body"]["content"]
     for e in content:
@@ -565,10 +691,16 @@ def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[s
                 cursor = words.index(")", cursor) + 1
             if is_tbd(name):
                 continue
+            if people.get(name) == "":
+                if plain_names is not None:
+                    plain_names.append(name)
+                continue
             if not valid_email(people.get(name)):
                 missing.append(name); continue
             start = els[0]["startIndex"] + utf16_len(words[:pos])
-            ops.append((start, start + utf16_len(name), {"insertPerson": {"personProperties": {"email": people[name].strip()}}}))
+            style = {"updateTextStyle": {"range": {"startIndex": start, "endIndex": start + 1},
+                     "textStyle": {"fontSize": pt(RACI_PT)}, "fields": "fontSize"}}
+            ops.append((start, start + utf16_len(name), {"insertPerson": {"personProperties": {"email": people[name].strip()}}}, style))
 
     tables = [e["table"] for e in content if "table" in e]
     if len(tables) == 3:
@@ -589,9 +721,11 @@ def chip_requests(doc: dict, people: dict[str, str]) -> tuple[list[dict], list[s
                             start = group[0]["startIndex"]
                             ops.append((start, start + length, {"insertRichLink": {"richLinkProperties": {"uri": url}}}))
     reqs = []
-    for start, end, ins in sorted(ops, key=lambda o: -o[0]):
+    # Highest index first, so each delete/insert/style triple leaves every lower index unchanged.
+    for start, end, ins, *style in sorted(ops, key=lambda o: -o[0]):
         reqs.append({"deleteContentRange": {"range": {"startIndex": start, "endIndex": end}}})
         key = next(iter(ins)); ins[key]["location"] = {"index": start}; reqs.append(ins)
+        reqs.extend(style)
     return reqs, missing
 
 
@@ -664,6 +798,28 @@ def footer_setup_requests(doc: dict, footer: str | None) -> list[dict]:
     return reqs
 
 
+def trailing_paragraph_requests(doc: dict, footer: str | None) -> list[dict]:
+    """Batch 1, after footer_setup_requests: the body's final paragraph (Docs' required empty paragraph
+    after the Appendix table, or the moved footer's emptied paragraph, which kept its 8pt text and 14pt
+    space above) takes no space, so a table ending at a page bottom never spills a blank last page."""
+    content = doc.get("body", {}).get("content", [])
+    final = content[-1] if content else None
+    if not final or "paragraph" not in final:
+        return []
+    texts = [(e, norm(native_text(e["paragraph"]["elements"]))) for e in content if "paragraph" in e]
+    moved = next((e for e, t in reversed(texts) if t), None) if footer else None
+    moved = moved if moved is not None and norm(native_text(moved["paragraph"]["elements"])) == norm(footer or "") else None
+    if norm(native_text(final["paragraph"]["elements"])) and final is not moved:
+        return []
+    start = final["startIndex"]
+    if moved is not None and moved is not final:
+        start -= moved["endIndex"] - 1 - moved["startIndex"]   # footer_setup_requests deleted the text before it
+    rng = {"startIndex": start, "endIndex": start + 1}
+    return [{"updateParagraphStyle": {"range": rng, "paragraphStyle": {"spaceAbove": pt(0), "spaceBelow": pt(0), "lineSpacing": 100},
+             "fields": "spaceAbove,spaceBelow,lineSpacing"}},
+            {"updateTextStyle": {"range": rng, "textStyle": {"fontSize": pt(1)}, "fields": "fontSize"}}]
+
+
 def footer_text_requests(doc: dict, footer: str | None) -> list[dict]:
     """Batch 3: write the exact footer line into the Doc's default page footer."""
     if not footer:
@@ -696,8 +852,8 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
     page_evidence.preflight()
     check_html_banner(source.read_text(encoding="utf-8"), run_type)
     binary = resolve_gws(binary)  # resolve against the caller's cwd, before changing directories
-    if not isinstance(people, dict) or any(not valid_email(v) for v in people.values()):
-        raise LayoutError("--people must map confirmed names to work emails")
+    if not isinstance(people, dict) or any(not (v == "" or valid_email(v)) for v in people.values()):
+        raise LayoutError('--people must map confirmed names to work emails ("" keeps a name as plain text)')
     if people_path is not None:
         preflight = RaciPreflight()
         preflight.feed(source.read_text(encoding="utf-8")); preflight.close()
@@ -716,11 +872,16 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
             gws(binary, "docs", "documents", "batchUpdate", "--params", json.dumps({"documentId": doc_id}),
                 body={"requests": reqs, "writeControl": {"requiredRevisionId": rev}})
     footer = RUN_FOOTERS[run_type]
-    d = fetch(); batch(layout_requests(d) + footer_setup_requests(d, footer), d["revisionId"])
-    d = fetch(); reqs, missing = chip_requests(d, people); batch(reqs, d["revisionId"])
+    d = fetch(); batch(layout_requests(d) + footer_setup_requests(d, footer) + trailing_paragraph_requests(d, footer), d["revisionId"])
+    plain_names: list[str] = []
+    d = fetch(); reqs, missing = chip_requests(d, people, plain_names); batch(reqs, d["revisionId"])
     if footer:
         d = fetch(); batch(footer_text_requests(d, footer), d["revisionId"])
-    return {"id": doc_id, "url": created.get("webViewLink"), "chips": len(reqs) // 2, "names_without_email": missing}
+    chips = sum(1 for r in reqs if "insertPerson" in r or "insertRichLink" in r)
+    # names_plain_text: names people.json maps to "" (no email found); they stay plain text and are
+    # listed in the final message. They never block delivery.
+    return {"id": doc_id, "url": created.get("webViewLink"), "chips": chips, "names_without_email": missing,
+            "names_plain_text": plain_names}
 
 
 def norm(text: str) -> str:
@@ -786,7 +947,7 @@ def matches_content(cell: dict, lines: list[str]) -> bool:
     return _cell_text(cell) == expected and actual_links == links
 
 
-def verify_raci(content, first_table, plan, people, problems):
+def verify_raci(content, first_table, plan, people, problems, named_styles=None):
     role_entries = [raci_parts(line) for line in plan["raci"]]
     approved = dict(role_entries)
     if tuple(role for role, _ in role_entries) != RACI_ROLES:
@@ -801,9 +962,12 @@ def verify_raci(content, first_table, plan, people, problems):
             continue
         role = match[1]; roles.append(role)
         entries = approved.get(role, [])
-        expected_text = ", ".join((name if is_tbd(name) else "\ufffc") + team for name, team in entries)
+        # A name people.json maps to "" stays plain text (no directory email); it is not a chip.
+        plain_text = {name for name, _ in entries if people is not None and people.get(name) == ""}
+        expected_text = ", ".join((name if is_tbd(name) or name in plain_text else "\ufffc") + team for name, team in entries)
         chips = [x["person"].get("personProperties", {}) for x in els if "person" in x]
-        names = [name for name, _ in entries if not is_tbd(name)]
+        names = [name for name, _ in entries if not is_tbd(name) and name not in plain_text]
+        problems.extend(chip_style_problems({"namedStyles": named_styles or {}}, element["paragraph"], role))
         if people is None:
             wanted = [norm(name).casefold() for name in names]
             got = [norm(chip.get("name", "")).casefold() for chip in chips]
@@ -904,23 +1068,28 @@ def verify_content(doc: dict, markdown: str, people: dict[str, str] | None = Non
     tables = [(i, e["table"]) for i, e in enumerate(content) if "table" in e]
     if len(tables) != 3:
         return problems + [f"Expected 3 tables (overview, timeline, appendix); found {len(tables)}"]
-    verify_raci(content, tables[0][0], plan, people, problems)
+    verify_raci(content, tables[0][0], plan, people, problems, doc.get("namedStyles"))
     for segment in ("headers", "footers", "footnotes"):
         if any("person" in run for part in doc.get(segment, {}).values() for _, run in walk_runs(part.get("content", []))):
             problems.append(f"Person chip outside the RACI ({segment})")
     verify_overview(tables[0][1], plan, problems)
+    problems.extend(list_spacing_problems(doc, expect_lists=any(
+        LIST_PREFIX.match(line) for r in plan["rows"] if r["band"] != "APPENDIX" and r["label"] != "Timeline" for line in r["lines"])))
     verify_timeline(tables[1][1], plan, problems)
     verify_appendix(tables[2][1], plan, problems)
     return problems
 
 
-def verify(doc, markdown, people, *, run_type, pdf):
-    """Final verification requires rendered evidence; verify_content alone is not delivery."""
+def verify(doc, markdown, people, *, run_type, pdf, notes=None):
+    """Final verification requires rendered evidence; verify_content alone is not delivery.
+
+    `notes` (a list) collects non-blocking findings: a band row (Key Information, Project Details,
+    Appendix) that ends a page, which Docs can't keep with the next table row."""
     if not doc.get("revisionId"):
         raise LayoutError("Missing native revision")
     return (check_banner(markdown, run_type) + verify_content(doc, markdown, people)
             + plan_native.check(doc, parse(markdown), RUN_BANNERS[run_type], page_evidence.read_pages(pdf),
-                                footer=RUN_FOOTERS[run_type]))
+                                footer=RUN_FOOTERS[run_type], notes=notes))
 
 
 def main() -> int:
@@ -956,8 +1125,10 @@ def main() -> int:
             print(json.dumps(result)); return 0
         people = json.loads(Path(a.people).read_text()) if a.people else None
         doc, md = json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text()
-        problems = verify(doc, md, people, run_type=a.run_type, pdf=a.pdf)
+        notes: list[str] = []
+        problems = verify(doc, md, people, run_type=a.run_type, pdf=a.pdf, notes=notes)
         for pr in problems: print("FAIL:", pr)
+        for n in notes: print("NOTE:", n)
         print("PASS: native content, semantic styles and PDF page checks; inspect every page before handoff" if not problems else f"verify: {len(problems)} problem(s)")
         return 1 if problems else 0
     except (ValueError, OSError, KeyError, subprocess.SubprocessError) as e:

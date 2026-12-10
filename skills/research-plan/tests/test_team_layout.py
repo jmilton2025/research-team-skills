@@ -49,13 +49,13 @@ class TeamLayoutTest(unittest.TestCase):
             text = FIXTURE.replace(old, new)
             self.assertNotEqual(text, FIXTURE, old)
             return tl.lint(text)
-        objectives = "1. Establish whether customers notice the shortcut. This decides its label."
-        many = "<br>".join(f"{k}. Identify synthetic need {k}. This decides item {k}." for k in range(1, 6))
-        failures, flags, _ = run_lint(objectives + "<br>2. Identify which design gets customers through the task fastest. This decides the design to ship.", many)
+        objectives = "- Establish whether customers notice the shortcut. This decides its label."
+        many = "<br>".join(f"- Identify synthetic need {k}. This decides item {k}." for k in range(1, 6))   # the cap counts bullets
+        failures, flags, _ = run_lint(objectives + "<br>- Identify which design gets customers through the task fastest. This decides the design to ship.", many)
         self.assertEqual(failures, [])
         self.assertTrue(any("Objectives has 5 items; at most four" in f for f in flags), flags)
         for verb in ("Understand", "Explore", "*Explore*", "To understand", "To explore"):
-            failures, flags, _ = run_lint(objectives, f"1. {verb} whether customers notice the shortcut. This decides its label.")
+            failures, flags, _ = run_lint(objectives, f"- {verb} whether customers notice the shortcut. This decides its label.")
             self.assertEqual(failures, [])
             self.assertTrue(any("Objective starts with" in f and "output verb" in f for f in flags), flags)
         question = "- How do customers find the shortcut, and what makes them miss it?"
@@ -64,7 +64,11 @@ class TeamLayoutTest(unittest.TestCase):
             self.assertEqual(failures, [])
             self.assertTrue(any("closed wording" in f and repr(word) in f for f in flags), (word, flags))
         self.assertEqual(tl.lint(FIXTURE.replace(question, "- Where do customers look for the shortcut?"))[1], [])
-        self.assertEqual(tl.lint(FIXTURE.replace(objectives, "1. Identify what to understand first. This decides the label."))[1], [])
+        self.assertEqual(tl.lint(FIXTURE.replace(objectives, "- Identify what to understand first. This decides the label."))[1], [])
+        _, flags, _ = run_lint(objectives, "1. Establish whether customers notice the shortcut. This decides its label.")
+        self.assertTrue(any("Objectives: use bullets" in f for f in flags), flags)
+        _, flags, _ = run_lint("- How do customers find", "- **Q1:** How do customers find")
+        self.assertTrue(any("Key research questions: no bold" in f for f in flags), flags)
         wont = "<br>- <u>Won't tell us:</u> whether customers use the shortcut in their own shopping; the test shows only whether they can find and use it in a prototype."
         failures, flags, _ = run_lint(wont, "")
         self.assertEqual(failures, [])
@@ -82,6 +86,25 @@ class TeamLayoutTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(p.stdout.count("FIX OR ACCEPT:"), 2, p.stdout)
         self.assertNotIn("FAIL:", p.stdout)
+
+    def test_lint_flags_raci_grouping_rule(self):
+        consulted = "- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design)"
+        self.assertEqual(tl.lint(FIXTURE)[1], [])                         # the fixture follows the rule
+        for new, needle in (("- **Consulted:** Example Engineer (Engineering), Example Designer (Design), Example Writer (Design)",
+                             "'(Design)' is repeated after Example Designer and Example Writer"),
+                            ("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design, Checkout Team)",
+                             "more than a function name"),
+                            ("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design for Example Feature)",
+                             "more than a function name")):
+            with self.subTest(new=new):
+                failures, flags, _ = tl.lint(FIXTURE.replace(consulted, new))
+                self.assertEqual(failures, [])                            # FIX OR ACCEPT, never a layout failure
+                self.assertTrue(any(needle in f for f in flags), flags)
+        for function in ("R&D", "Ops & Strategy"):                       # real function names with "&" are fine
+            self.assertEqual(tl.lint(FIXTURE.replace(consulted, f"- **Consulted:** Example Engineer ({function})"))[1], [])
+        html = tl.to_html(FIXTURE)
+        self.assertIn('<span class="chip">Example Designer</span>, <span class="chip">Example Writer</span> (Design)', html)
+        self.assertNotIn('<ol>', html)                                    # Objectives are bullets in the Doc too
 
     def test_lint_requires_clickable_appendix(self):
         failures, _, _ = tl.lint(FIXTURE.replace("- *TBD - test script*", "- test script"))

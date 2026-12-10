@@ -133,7 +133,10 @@ def strip_footer(pages, footer):
     return kept, problems
 
 
-def check(doc, plan, expected_banner, pages, footer=None):
+def check(doc, plan, expected_banner, pages, footer=None, notes=None):
+    """Native and rendered acceptance. A paragraph heading that ends a page alone fails; a band row
+    (Key Information, Project Details, Appendix) that ends a page is only a note, appended to `notes`:
+    Docs can't keep a table row with the next one, and no row is stretched to move it."""
     footer_errors = footer_problems(doc, footer)
     if footer:
         pages, page_errors = strip_footer(pages, footer)
@@ -149,6 +152,8 @@ def check(doc, plan, expected_banner, pages, footer=None):
     if decision and (len(top) < 3 or ' '.join(top[2].split()) != decision
                      or sum(t.startswith(DECISION_LABELS) for t in top) != 1):
         errors.append(f'The decision rule must appear once, right under the title, reading: {decision}')
+    elif not decision and any(t.startswith(DECISION_LABELS) for t in top):
+        errors.append('The approved decision row has no decision (it is [TBD — fill in]), so no decision rule goes under the title')
     warnings = [visible(el['paragraph']) for el, *_ in nodes if visible(el['paragraph']).startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
     informed = next((i for i,t in enumerate(top) if t.startswith('Informed:')), -1)
     if warnings != ([expected_banner] if expected_banner else []) or (expected_banner and top[informed+1:informed+2] != [expected_banner]):
@@ -173,8 +178,12 @@ def check(doc, plan, expected_banner, pages, footer=None):
             continue
         first, last = where
         if prev_heading and prev_heading[0] != first:
-            errors.append(f'Page {prev_heading[0]}: isolated heading {prev_heading[1]}')
-        prev_heading = (last, txt) if role in ('heading','band') else None
+            if prev_heading[2] == 'band':
+                if notes is not None:
+                    notes.append(f'Page {prev_heading[0]}: the {prev_heading[1]} band ends the page; its rows start on page {first}.')
+            else:
+                errors.append(f'Page {prev_heading[0]}: isolated heading {prev_heading[1]}')
+        prev_heading = (last, txt, role) if role in ('heading','band') else None
         if txt == expected_banner and (first, last) != (1,1):
             errors.append('Test banner must render on page 1')
         if row and row_starts.setdefault(row, first) != last:

@@ -33,6 +33,7 @@ FILES = {
     "team_script": SKILL_DIR / "scripts" / "team_layout.py",
     "native_script": SKILL_DIR / "scripts" / "plan_native.py",
     "review_template": SKILL_DIR / "assets" / "section-review.html",
+    "review_script": SKILL_DIR / "scripts" / "review_page.py",
 }
 
 texts = {name: path.read_text(encoding="utf-8") for name, path in FILES.items()}
@@ -218,16 +219,16 @@ require_order(
     (
         "### Connection check",
         "### Decision audit — before discovery",
-        "### Source-use authorization gate",
-        "### Kickoff pop-up",
+        "### Source use — authorized by default, no question",
+        "### The preparing message",
         "## Step 2: Discover existing context — time-boxed",
     ),
-    "connection check first, then decision and source-use authorization before discovery",
+    "connection check first, then decision, standing source authorization and the preparing message before discovery",
 )
 require_order(
     "skill",
     (
-        "### Source-use authorization gate",
+        "### Source use — authorized by default, no question",
         "## Step 2: Discover existing context — time-boxed",
         "authorized design link",
     ),
@@ -264,15 +265,10 @@ for term in (
     "Don't ask about the run type.",
     "A run is a test only when the person starting it says so",
     "Test on invented inputs",
-    "or already asked to skip the review",
+    "If the researcher themselves said to skip the review, honor that and record the skip.",
     "Never answer a factual question for the researcher",
-    "Run the review (Recommended)",
-    "Skip review (critique-only)",
     "python3 scripts/team_layout.py lint",
-    "Keep my picks as they are",
     "recorded as an accepted exception",
-    "Step 5: Reviewer questions",
-    "I'll fold in any fixes before I build your Google Doc",
 ):
     require("skill", term)
 for status in (
@@ -280,7 +276,6 @@ for status in (
     "self-review only — independent reviewers unavailable here",
     "critique-only review — two-reviewer check skipped at researcher's request",
     "critique-only review — two-reviewer-agent-check not installed",
-    "critique-only review — reviewer processing not authorized",
     "critique-only review — two-reviewer check failed",
 ):
     require("skill", status)
@@ -296,7 +291,7 @@ for retired in (
 # 2026-10-05: layout default, no run-type question, explicit recovery limits and blocked result.
 for term in (
     "Don't ask which style to use",
-    "**“Kickoff: Decision audit”**",
+    "pop-up labeled **“Decision audit”**",
     "stays out of the plan, Appendix included",
     "rerun only the failed reviewer, once",
     "never change sharing yourself",
@@ -308,7 +303,7 @@ for term in (
 ):
     require("skill", term)
 for term in (
-    "Google Docs write route",
+    "with no write-route or partial-Doc question",
     "Make at most one new attempt",
     "Never keep or revert it silently.",
     "give the blocked result",
@@ -323,7 +318,7 @@ for name in ("skill", "rules"):
         r"quote marks mean word for word from the cited source artifact",
         "quotes come word for word from the source artifact",
     )
-require_regex("rules", r"check these rules before the background pop-up", "Background rules checked before its pop-up")
+require_regex("rules", r"check these rules before the review page", "Background rules checked before the review page")
 for name in ("rules", "style"):
     require(name, "544.4pt")
 require_regex(
@@ -331,8 +326,9 @@ require_regex(
     r"request-body parameter.{0,300}file or standard-input option.{0,600}`send` helper",
     "ordered request-body routes",
 )
-require("safety", "If none of these is available or approved, block the write.")
-require_regex("safety", r"`send` helper.{0,200}ask once", "send helper disclosed and approved at the preflight")
+require("safety", "If none of these is available, block the write.")
+require_regex("safety", r"`send` helper\) calling `gws`, with no write-route or partial-Doc question",
+              "publish (or the send helper) calls gws by default, with no write-route question")
 
 # Safety reference: validate destination, local handling, runtime capability, and write idempotency.
 require("skill", "references/source-and-delivery-safety.md")
@@ -350,7 +346,7 @@ for term in (
     "exact folder, title, and attempt-time window",
     "required revision ID",
     "partial document",
-    "quarantine",
+    "never delete or trash it, and ask no question about it",
 ):
     require("safety", term)
 for term in ("Full capability preflight", "Never blindly retry a create or update.", "required revision ID", "partial document"):
@@ -440,7 +436,7 @@ require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenari
 require("readme", "Draft the whole plan at once")
 require("readme", "Review on a short step-by-step HTML page")
 require_order("readme", ("Background & Context", "Research Methodology", "Outputs"), "three interactive approval sections")
-require("readme", "Here are the corrections")
+require("readme", "No approval step after the page")
 require("methodology", "broad, project-level question")
 require("methodology", "do not belong in the research plan")
 require("methodology", "researcher running the study as Responsible")
@@ -469,7 +465,6 @@ for term in (
     "multiSelect: true",
     "Other / comments",
     "Inline fallback — native checklist unavailable in this environment",
-    "Accept",
     "Brainstorm with me",
 ):
     require("skill", term)
@@ -652,23 +647,19 @@ for label in ("Method & approach", "Measures & analysis", "Deliverables", "Timel
         f"multiple fixture bullets for {label!r}",
     )
 
-# 2026-11-16: one kickoff pop-up and one review page replace the row-by-row pop-ups (15-minute target).
+# 2026-11-16: one review page replaces the row-by-row pop-ups (the kickoff pop-up went on 2026-12-10).
 for term in (
-    "**“Kickoff: Sources”**",
-    "**“Kickoff: Multi-agent check”**",
     "Don't ask where the Doc goes: it goes in the same Drive folder as the PRD.",
     "an Evidence checker, who checks every claim against its source, and a Stakeholder reader",
     "python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json",
     "python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md",
     "Copy my review",
     "Inline fallback — review page unavailable in this environment",
-    "Review: Approve the corrections",
-    "**“Here are the corrections.”**",
     "Everything the researcher already approved stays approved",
     "starts **unchecked**",
     "“(Recommended)” appears only on the methodology and timeline choices",
     "**“Comment for Claude to edit”**",
-    "Target: about 15 minutes from kickoff to the returned Doc",
+    "Target: the review page opens about 5 minutes after the PRD is shared, and the Doc comes back 10–15 minutes after the review is submitted.",
     "time-boxed to about 2 minutes",
     "Start it alongside the critique",
     "with a file-writing tool (never on a command line)",
@@ -698,14 +689,12 @@ for term in ("one short screen at a time", "Do not reinsert rejected objectives"
 for term in (
     "**“Edit wording”**",
     "`REWORDED`",
-    "**“Build the Doc (Recommended)”**",
-    "**“Approve the corrections (Recommended)”**",
     "mkdir -m 700",
 ):
     require("skill", term)
 require_regex("skill", r"edit on an unchecked item never brings it back", "edits on rejected items are ignored")
-require_regex("skill", r"test run.{0,200}no test Doc.{0,200}“Approve the corrections \(Recommended\)”.{0,40}no Doc is built",
-              "test-run corrections label when no Doc is built")
+require_regex("skill", r"test run with no test Doc requested.{0,120}“your finished research plan as approved Markdown”",
+              "test-run review-received wording when no Doc is built")
 require_regex("skill", r"local file or pasted text.{0,300}ask once for the Drive folder.{0,300}fresh permissions read",
               "local-file brief asks once for a Drive folder")
 require_regex("skill", r"ask once for the Drive folder.{0,500}no Doc will be created.{0,120}don't ask", "no folder question when no Doc is made")
@@ -747,6 +736,58 @@ for term in ("MAX_OBJECTIVES = 4", 'VAGUE_OBJECTIVE_VERBS = ("understand", "expl
              "WONT_TELL_US", "must be the closing bullet"):
     require("team_script", term)
 require("team_fixture", "<u>Won't tell us:</u>")
+
+# 2026-12-10 skill owner's flow decision: after the PRD is shared the review page is the only stop.
+# Two exact messages; no kickoff, sources, multi-agent, corrections-approval, write-route or
+# partial-Doc pop-ups; Topic and the decision row approved on the page; bullets everywhere; RACI
+# functions written once per group; chips styled like the RACI line; spaced Overview list items.
+PREPARING = ("Thanks! I'm preparing your planning doc: an interactive page where you can approve each part of the plan "
+             "and brainstorm with me. It will open in about 5 minutes.")
+REVIEW_RECEIVED = ("Thanks, I have everything I need. Give me about 10–15 minutes and I'll come back with your finished "
+                   "research plan as a Google Doc. Here's what I'm doing:",
+                   "- Checking every claim against the existing research and the documents I found",
+                   "- Running a multi-agent review: an Evidence checker and a Stakeholder reader",
+                   "- Folding in their fixes and building your Google Doc in the team template")
+require("skill", "> " + PREPARING)
+for line in REVIEW_RECEIVED:
+    require("skill", "> " + line)
+require_order("skill", ("## Step 4: Review page", "> " + REVIEW_RECEIVED[0],
+                        "python3 scripts/review_page.py apply DRAFT.md review.txt APPROVED.md"),
+              "review-received message sent as soon as the review arrives, before apply")
+REMOVED_POPUPS = (
+    "Kickoff: Sources", "Kickoff: Multi-agent check", "Kickoff: Decision audit", "### Kickoff pop-up",
+    "Review: Approve the corrections", "Approve the corrections (Recommended)", "Here are the corrections.",
+    "Build the Doc (Recommended)", "Keep my picks as they are", "Google Docs write route", "Use gws (Recommended)",
+    "Run the review (Recommended)", "Skip review (critique-only)", "Step 5: Reviewer questions",
+    "critique-only review — reviewer processing not authorized", "### Source-use authorization gate",
+)
+for label in REMOVED_POPUPS:
+    forbid("skill", label)
+for label in ("Google Docs write route", "Use gws (Recommended)", "quarantine"):
+    forbid("safety", label)
+require("skill", "Topic and the decision row are on the page too")
+require("skill", "“PARTIAL — <title>”, never delete it")
+for term in ('REQUIRED_HINT = {"Topic"', 'NO_BOLD_ROWS = {"Existing insights", "Objectives", "Key research questions"}',
+             "DECISION RULE (under the Doc title)", "def as_bullet("):
+    require("review_script", term)
+for term in ("CORRECTIONS_ROWS", "NOT ON PAGE", "off_page"):
+    forbid("review_script", term)
+for term in ('["Select all",true],["Clear all",false]', "s.checks[k]=v});save()"):
+    require("review_template", term)
+forbid("review_template", "off_page")
+for term in ("RACI_PT = 9", "LIST_ITEM_SPACE_PT = 10", "def raci_grouping_flags(", "def chip_style_problems(",
+             "def list_spacing_problems(", "def trailing_paragraph_requests(", '"names_plain_text"',
+             'want = "ul"', '"Key research questions"):', "def raci_unshade_requests(", 'print("NOTE:", n)'):
+    require("team_script", term)
+forbid("team_script", 'want = "ol"')
+for retired in ("BAND_FIX_PASSES", "def fix_band_breaks(", "def band_break_requests(", '"band_breaks"', "LAYOUT_PDF"):
+    forbid("team_script", retired)          # no row height or space is ever added to move a band (2026-12-10)
+require("native_script", "band ends the page; its rows start on page")
+forbid("native_script", "def heading_breaks(")
+require("team_fixture", "Example Designer, Example Writer (Design)")
+require_regex("team_fixture", r"\| \*\*Objectives\*\* \| - ", "Objectives written as bullets in the team fixture")
+forbid("team_fixture", "| **Objectives** | 1. ")
+require("rules", "2026-12-10")
 
 if failures:
     print(f"FAIL: {len(failures)} research-plan contract check(s) failed")

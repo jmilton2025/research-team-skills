@@ -7,7 +7,7 @@ Last updated: January 2027
 
 - **Responsible:** Example Researcher (UX Research)
 - **Accountable:** Example Owner (Product)
-- **Consulted:** Example Engineer (Engineering), Example Designer (Design)
+- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design)
 - **Informed:** [TBD — fill in]
 
 > ⚠️ **TEST ARTIFACT — mock inputs, not a real study. Do not use as a deliverable.**
@@ -21,7 +21,7 @@ Last updated: January 2027
 | **KEY INFORMATION** | |
 | **Background** | **Business context**<br>- <u>What the feature is:</u> a one-tap shortcut for the example task. Source: [Example PRD](https://docs.google.com/document/d/example-prd).<br>**Motivation for research**<br>- <u>Why now:</u> [TBD — fill in] <u>Strategic fit:</u> [TBD — fill in] (the H2 / OKR priority this supports).<br>- <u>The problem:</u> the task takes several manual steps today. Source: [Example PRD](https://docs.google.com/document/d/example-prd).<br>- <u>Evidence gap:</u> no prior research on the shortcut (interpretation). |
 | **Existing insights** | - Participants missed an icon-only control (5 moderated sessions, 2026). — [Example study](https://docs.google.com/document/d/example-study) |
-| **Objectives** | 1. Establish whether customers notice the shortcut. This decides its label.<br>2. Identify which design gets customers through the task fastest. This decides the design to ship. |
+| **Objectives** | - Establish whether customers notice the shortcut. This decides its label.<br>- Identify which design gets customers through the task fastest. This decides the design to ship. |
 | **Key research questions** | - How do customers find the shortcut, and what makes them miss it?<br>- Which design gets customers through the task, and where does each stall? |
 | **Hypotheses** | **Leading hypotheses**<br>- **H1 —** A labeled shortcut is found more often than an icon. *(Researcher hypothesis, inferred from the missed icon-only control in the example study.)* |
 | **What decisions will be made with this research?** | - Decide go, revise, or rethink for each design.<br>- <u>Proposed definitions, to confirm with the decision owner in Week 1:</u> go = ship as designed; revise = fix named issues first; rethink = needs a new design. |

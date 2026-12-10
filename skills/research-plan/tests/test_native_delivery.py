@@ -54,7 +54,11 @@ class NativeDelivery(unittest.TestCase):
         self.assertEqual(native.check(doc, plan, banner, [spans]), [])
         before,after = spans[:7],spans[7:]; before[-1:] = [('Choose the',sans)]
         self.assertTrue(any('split row Topic' in e for e in native.check(doc,plan,banner,[before,[('next test',sans)]+after])))
-        self.assertTrue(any('isolated heading Appendix' in e for e in native.check(doc,plan,banner,[spans[:-2],spans[-2:]])))
+        notes = []                                 # a band at a page end is a note (2026-12-10), a paragraph heading still fails
+        self.assertFalse(any('isolated heading' in e for e in native.check(doc,plan,banner,[spans[:-2],spans[-2:]],notes=notes)))
+        self.assertEqual(notes, ['Page 1: the Appendix band ends the page; its rows start on page 2.'])
+        cut = spans.index(('Research Timeline', serif)) + 1
+        self.assertTrue(any('isolated heading Research Timeline' in e for e in native.check(doc,plan,banner,[spans[:cut],spans[cut:]])))
         wrong = deepcopy(doc); wrong['body']['content'].pop(3)
         self.assertTrue(any('banner' in e for e in native.check(wrong,plan,banner,[spans])))
         wrong = list(spans); wrong[0] = (wrong[0][0],sans)
@@ -242,13 +246,16 @@ class PreLaunchQA(unittest.TestCase):
         start = [k for k, (t, _) in enumerate(spans) if t == 'Background'][0]
         self.assertEqual(native.check(doc, MINI, team.BANNERS[0], _pages(spans, start), footer=MOCK_FOOTER), [])
 
-    def test_appendix_band_at_a_page_break_fails(self):
+    def test_appendix_band_at_a_page_break_is_a_note_but_a_heading_still_fails(self):
         doc = _doc(); spans = _spans(doc)
         band = [k for k, (t, _) in enumerate(spans) if t == 'Appendix'][0]
         heading = [k for k, (t, _) in enumerate(spans) if t == 'Research Timeline'][0]
-        problems = ' '.join(native.check(doc, MINI, team.BANNERS[0], _pages(spans, heading, band + 1), footer=MOCK_FOOTER))
-        self.assertIn('Page 2: isolated heading Appendix', problems)
+        notes = []                                # a band row can't be kept with the next row: NOTE only
+        self.assertEqual(native.check(doc, MINI, team.BANNERS[0], _pages(spans, heading, band + 1), footer=MOCK_FOOTER, notes=notes), [])
+        self.assertEqual(notes, ['Page 2: the Appendix band ends the page; its rows start on page 3.'])
         self.assertEqual(native.check(doc, MINI, team.BANNERS[0], _pages(spans, heading), footer=MOCK_FOOTER), [])
+        problems = ' '.join(native.check(doc, MINI, team.BANNERS[0], _pages(spans, heading, heading + 1), footer=MOCK_FOOTER))
+        self.assertIn('Page 2: isolated heading Research Timeline', problems)
 
     # Banner failures name the exact expected text, including the em dash
     def test_banner_messages_name_the_exact_expected_text(self):

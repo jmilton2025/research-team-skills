@@ -55,8 +55,13 @@ class ReviewPageTest(unittest.TestCase):
         self.assertNotIn("<script src", page)
         data = json.loads(page.split("const DATA=", 1)[1].split(";\n", 1)[0])
         first = data["steps"][0]["blocks"][0]
-        self.assertEqual(first["h"], "Business context")
-        self.assertEqual([b["h"] for b in data["steps"][0]["blocks"]][1:], ["Motivation for research", "Prior insights", "Hypotheses"])
+        self.assertEqual(first["h"], "Topic")          # Topic is approved on the page, right before Business context
+        self.assertIn("required", first["hint"])
+        self.assertEqual([b["h"] for b in data["steps"][0]["blocks"]][1:], ["Business context", "Motivation for research", "Prior insights", "Hypotheses"])
+        decision = data["steps"][1]["blocks"][-1]
+        self.assertEqual(decision["h"], "What decisions will be made with this research?")
+        self.assertIn("decision rule under the Doc title", decision["hint"])
+        self.assertNotIn("off_page", data)
         self.assertEqual(len([s for s in data["steps"] if not s.get("finish")]), 6)
 
     def test_recommended_only_on_choices(self):
