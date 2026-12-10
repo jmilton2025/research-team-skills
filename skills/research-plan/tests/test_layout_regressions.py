@@ -72,7 +72,8 @@ def source_paragraph(line):
     if match:
         p["paragraph"]["bullet"] = {"listId": "synthetic-list", "nestingLevel": 0}
         space = {"magnitude": tl.LIST_ITEM_SPACE_PT, "unit": "PT"}   # publish adds space around each list item
-        p["paragraph"]["paragraphStyle"] = {"spaceAbove": dict(space), "spaceBelow": dict(space)}
+        p["paragraph"]["paragraphStyle"] = {"spaceAbove": dict(space), "spaceBelow": dict(space),
+                                            "spacingMode": "NEVER_COLLAPSE"}
     return p
 
 
@@ -84,6 +85,10 @@ def good_doc():
                  person("Example Designer", PEOPLE["Example Designer"]), text(", "),
                  person("Example Writer", PEOPLE["Example Writer"]), text(" (Design)\n")),
             para(text("Informed: [TBD — fill in]\n"))]
+    for p in raci:                                   # the RACI line is 9pt text (the HTML's .raci li size)
+        for x in p["paragraph"]["elements"]:
+            if "textRun" in x:
+                x["textRun"]["textStyle"]["fontSize"] = {"magnitude": tl.RACI_PT, "unit": "PT"}
     rows, band = [], ""
     for r in plan["rows"]:
         if r["band"] == "APPENDIX":
@@ -131,7 +136,8 @@ class ImportedRaci(HTMLParser):
         for piece in ([words[:3], words[3:]] if self.in_chip else [words]):
             if not piece: continue
             end = self.pos + len(piece.encode('utf-16-le')) // 2
-            self.els.append(dict(text(piece), startIndex=self.pos, endIndex=end)); self.pos = end
+            run = text(piece); run["textRun"]["textStyle"]["fontSize"] = {"magnitude": tl.RACI_PT, "unit": "PT"}
+            self.els.append(dict(run, startIndex=self.pos, endIndex=end)); self.pos = end
         if self.in_chip: self.ranges[(start, self.pos)] = words
 
 
@@ -291,11 +297,11 @@ class LayoutRegressionTest(unittest.TestCase):
                 name = imported.ranges.pop((a, b)); payload = insert['insertPerson']
                 self.assertEqual(payload['location']['index'], a)
                 self.assertEqual(payload['personProperties']['email'], PEOPLE[name])
-                # Same revision-bound batch: the new chip (one index wide) takes the RACI line's 9pt font.
+                # Same revision-bound batch: the new chip (one index wide) takes the RACI line's 9pt size.
+                # Docs ignores a font family on person chips, so none is sent (live run, 2026-12-10).
                 self.assertEqual(style['updateTextStyle']['range'], {'startIndex': a, 'endIndex': a + 1})
-                self.assertEqual(style['updateTextStyle']['textStyle'],
-                                 {'fontSize': {'magnitude': 9, 'unit': 'PT'}, 'weightedFontFamily': {'fontFamily': 'DM Sans'}})
-                self.assertEqual(style['updateTextStyle']['fields'], 'fontSize,weightedFontFamily')
+                self.assertEqual(style['updateTextStyle']['textStyle'], {'fontSize': {'magnitude': 9, 'unit': 'PT'}})
+                self.assertEqual(style['updateTextStyle']['fields'], 'fontSize')
                 for row in imported.rows:
                     els = row['paragraph']['elements']
                     replace = [i for i, x in enumerate(els) if 'startIndex' in x and a <= x['startIndex'] < b]
@@ -307,8 +313,12 @@ class LayoutRegressionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             html = Path(tmp) / 'plan.html'; html.write_text(tl.to_html(md)); people_path = Path(tmp) / 'people.json'
             people_path.write_text(json.dumps(PEOPLE))
-            with mock.patch.object(tl, 'gws', side_effect=gws):
+            with mock.patch.object(tl, 'gws', side_effect=gws), \
+                    mock.patch.object(tl, 'fix_band_breaks', return_value={'passes': 0, 'moved': [], 'still_isolated': []}) as bands:
                 result = tl.publish(str(html), 'Example', 'fixture-folder', str(people_path), sys.executable, run_type="mock")
+            bands.assert_called_once()        # the post-render band pass runs last, in the file's own folder
+            self.assertEqual(bands.call_args.args[4], str(Path(tmp).resolve()))
+            self.assertEqual(result['band_breaks'], {'passes': 0, 'moved': [], 'still_isolated': []})
             self.assertEqual(result['names_without_email'], []); self.assertEqual(result['chips'], len(PEOPLE))
             self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips', 'fetch', 'footer']); self.assertFalse(imported.ranges)
             self.assertEqual(tl.verify_content(doc, md, json.loads(people_path.read_text())), [])
@@ -373,6 +383,16 @@ class FlowChangeTest(unittest.TestCase):
                 if change == "font": chip["person"]["textStyle"]["weightedFontFamily"]["fontFamily"] = "Arial"
                 if change == "unset": chip["person"].pop("textStyle")
                 self.assertIn("people chip", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
+        doc = good_doc()                      # the chip is compared to the line's own size, and the line must be 9pt
+        for x in doc["body"]["content"][1]["paragraph"]["elements"]:
+            if "textRun" in x: x["textRun"]["textStyle"]["fontSize"]["magnitude"] = 10
+        joined = " ".join(tl.verify_content(doc, FIXTURE, PEOPLE))
+        self.assertIn("RACI Accountable: the line is 10pt; it must be 9pt", joined)
+        self.assertIn("RACI Accountable: a people chip is 9pt", joined)
+        doc = good_doc()                      # live Docs: 9pt kept, family dropped (like the template's own chips)
+        for chip in self.raci_chips(doc):
+            chip["person"]["textStyle"].pop("weightedFontFamily")
+        self.assertEqual(tl.verify_content(doc, FIXTURE, PEOPLE), [])
         doc = good_doc()                      # the line's own font (here Arial runs) is the target, not a fixed name
         for e in doc["body"]["content"][:4]:
             for x in e["paragraph"]["elements"]:
@@ -388,8 +408,26 @@ class FlowChangeTest(unittest.TestCase):
         self.assertEqual([next(iter(r)) for r in reqs], ["deleteContentRange", "insertPerson", "updateTextStyle"])
         start = 1 + len("Consulted: ")
         self.assertEqual(reqs[2]["updateTextStyle"], {"range": {"startIndex": start, "endIndex": start + 1},
-                         "textStyle": {"fontSize": {"magnitude": 9, "unit": "PT"}, "weightedFontFamily": {"fontFamily": "DM Sans"}},
-                         "fields": "fontSize,weightedFontFamily"})
+                         "textStyle": {"fontSize": {"magnitude": 9, "unit": "PT"}}, "fields": "fontSize"})
+
+    def test_plain_text_names_carry_no_chip_shading(self):
+        mapping = dict(PEOPLE, **{"Example Writer": ""})
+        doc = good_doc(); consulted = doc["body"]["content"][2]["paragraph"]["elements"]
+        gray = {"color": {"rgbColor": {"red": 0.91, "green": 0.918, "blue": 0.929}}}
+        consulted[-2:] = [{"textRun": {"content": "Example Writer", "textStyle": {"backgroundColor": gray}}}, text(" (Design)\n")]
+        self.assertIn("plain text is shaded like a chip ('Example Writer')", " ".join(tl.verify_content(doc, FIXTURE, mapping)))
+        consulted[-2]["textRun"]["textStyle"] = {}
+        self.assertEqual(tl.verify_content(doc, FIXTURE, mapping), [])
+        # publish clears the HTML's chip background on every RACI line in the first batch, before chips go in
+        for i, e in enumerate(doc["body"]["content"]):
+            e["startIndex"], e["endIndex"] = 100 * i + 1, 100 * i + 60
+        reqs = tl.raci_unshade_requests(doc)
+        self.assertEqual(len(reqs), 4)
+        self.assertEqual(reqs[2], {"updateTextStyle": {"range": {"startIndex": 201, "endIndex": 259}, "textStyle": {},
+                                                       "fields": "backgroundColor"}})
+        with mock.patch.object(tl.plan_native, "style_requests", return_value=[]), \
+                mock.patch.object(tl, "list_spacing_requests", return_value=[]):
+            self.assertTrue(all(r in tl.layout_requests(doc) for r in reqs))
 
     def test_empty_mapping_keeps_a_plain_text_name_without_blocking(self):
         mapping = dict(PEOPLE, **{"Example Writer": ""})
@@ -433,14 +471,18 @@ class FlowChangeTest(unittest.TestCase):
                    for n in row["tableCells"][1]["content"] if "bullet" in n["paragraph"]]
         self.assertEqual(len(reqs), len(bullets)); self.assertTrue(bullets)
         self.assertEqual(reqs[0]["updateParagraphStyle"]["paragraphStyle"],
-                         {"spaceAbove": {"magnitude": 6, "unit": "PT"}, "spaceBelow": {"magnitude": 6, "unit": "PT"}})
-        self.assertEqual(reqs[0]["updateParagraphStyle"]["fields"], "spaceAbove,spaceBelow")
+                         {"spaceAbove": {"magnitude": tl.LIST_ITEM_SPACE_PT, "unit": "PT"}, "spaceBelow": {"magnitude": tl.LIST_ITEM_SPACE_PT, "unit": "PT"},
+                          "spacingMode": "NEVER_COLLAPSE"})
+        self.assertEqual(reqs[0]["updateParagraphStyle"]["fields"], "spaceAbove,spaceBelow,spacingMode")
         for i, el in enumerate(doc["body"]["content"]):
             el.setdefault("startIndex", 1000 + i)
         with mock.patch.object(tl.plan_native, "style_requests", return_value=[]):   # font repair is tested elsewhere
             self.assertTrue(all(r in tl.layout_requests(doc) for r in reqs), "layout batch carries the list spacing")
         bullets[0]["paragraph"]["paragraphStyle"].pop("spaceBelow")
         self.assertIn("list item", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
+        for b in bullets:                     # approved list items shown as plain paragraphs: not silently "spaced"
+            b["paragraph"].pop("bullet")
+        self.assertIn("the Doc shows none as a list", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
 
     def footer_doc(self):
         doc = good_doc()
@@ -475,6 +517,101 @@ class FlowChangeTest(unittest.TestCase):
         doc["body"]["content"].append({"paragraph": {"elements": [{"textRun": {"content": "\n", "textStyle": {"fontSize": {"magnitude": 1, "unit": "PT"}}}}],
                                        "paragraphStyle": {"spaceAbove": {"magnitude": 0, "unit": "PT"}, "spaceBelow": {"magnitude": 0, "unit": "PT"}}}})
         self.assertEqual(tl.verify_content(doc, FIXTURE, PEOPLE), [])
+
+    # Live run 2026-12-10: with 6pt list spacing, "Key Information" ended page 1 alone and "Project
+    # Details" ended page 2 alone. publish now pushes such a band to the next page by itself.
+    def band_layout(self, doc, isolated=("Key Information",), footer=None):
+        """Synthetic PDF evidence for doc: everything up to and including each isolated band on one page."""
+        import plan_native
+        pages, page, top = [], [], 60
+        for el, family, role, row in plan_native.paragraphs(doc):
+            txt = plan_native.visible(el["paragraph"])
+            label = txt == "TL;DR Summary of findings"
+            span_top = 380 if label else 470 if txt in isolated else top
+            page.append((span_top, 60 if role in ("label", "band") else 222, 21 if role == "band" else 13, txt, family.replace(" ", "")))
+            top += 1
+            if txt in isolated:
+                if footer: page.append((563, 54, 10, footer, "DMSans"))
+                pages.append({"height": 612.0, "spans": page}); page, top = [], 60
+        if footer: page.append((563, 54, 10, footer, "DMSans"))
+        return pages + [{"height": 612.0, "spans": page}]
+
+    def indexed_doc(self):
+        doc = good_doc()
+        content = doc["body"]["content"]
+        content.insert(6, {"paragraph": {"elements": [text(" \n")]}})          # the spacer before the Appendix table
+        for i, e in enumerate(content):
+            e["startIndex"], e["endIndex"] = 1000 * i + 1, 1000 * i + 900
+        return doc
+
+    def test_isolated_band_gets_pushed_by_the_row_before_it(self):
+        import plan_native
+        doc = self.indexed_doc(); layout = self.band_layout(doc)
+        pages = [[(t, f) for *_, t, f in p["spans"]] for p in layout]
+        self.assertEqual(plan_native.heading_breaks(doc, pages), [(1, "Key Information")])
+        self.assertIn("Page 1: isolated heading Key Information",
+                      plan_native.check(doc, tl.parse(FIXTURE), None, pages))   # the same finding verify reports
+        reqs, bands = tl.band_break_requests(doc, layout, None)
+        self.assertEqual(bands, ["Key Information"])
+        # bottom margin at 612 - 54 = 558; the band row (21 + 6 + 9 + 2 = 38pt) is centred on it, so the
+        # TL;DR row (label at 380, row top 373) must reach 558 - 19 = 539: a 166pt minimum height.
+        self.assertEqual(reqs, [{"updateTableRowStyle": {"tableStartLocation": {"index": 4001}, "rowIndices": [1],
+                                 "tableRowStyle": {"minRowHeight": {"magnitude": 166.0, "unit": "PT"}}, "fields": "minRowHeight"}}])
+        footer = tl.RUN_FOOTERS["mock"]                   # a mock run's page footer is stripped before the check
+        self.assertEqual(tl.band_break_requests(doc, self.band_layout(doc, footer=footer), footer)[0], reqs)
+        self.assertEqual(tl.band_break_requests(doc, self.band_layout(doc, isolated=()), None), ([], []))
+        # Two isolated bands: fix only the first this pass (moving it shifts every later position).
+        two, bands = tl.band_break_requests(doc, self.band_layout(doc, isolated=("Key Information", "Project Details")), None)
+        self.assertEqual(bands, ["Key Information", "Project Details"]); self.assertEqual(two, reqs)
+
+    def test_isolated_appendix_band_gets_space_after_the_paragraph_before_its_table(self):
+        doc = self.indexed_doc()
+        doc["body"]["content"][6]["paragraph"]["paragraphStyle"] = {"spaceBelow": {"magnitude": 4, "unit": "PT"}}
+        reqs, bands = tl.band_break_requests(doc, self.band_layout(doc, isolated=("Appendix",)), None)
+        self.assertEqual(bands, ["Appendix"])
+        # band row top 470 - 7 = 463 must move to 539: 76pt more than the 4pt already below the spacer.
+        self.assertEqual(reqs, [{"updateParagraphStyle": {"range": {"startIndex": 6001, "endIndex": 6900},
+                                 "paragraphStyle": {"spaceBelow": {"magnitude": 80.0, "unit": "PT"}}, "fields": "spaceBelow"}}])
+
+    def test_fix_band_breaks_rechecks_with_fresh_revisions_and_stops(self):
+        doc = self.indexed_doc()
+        for still, expected_batches in ((False, 1), (True, tl.BAND_FIX_PASSES)):
+            with self.subTest(still_isolated=still):
+                revisions, batches, exports = iter(range(1, 10)), [], []
+                def fetch():
+                    return dict(doc, revisionId=f"r{next(revisions)}")
+                def batch(reqs, rev):
+                    batches.append((rev, reqs))
+                def gws(_binary, *args, body=None, cwd=None):
+                    exports.append((args, cwd)); return {}
+                layouts = lambda _pdf: self.band_layout(doc, isolated=("Key Information",) if still or not batches else ())
+                with mock.patch.object(tl, "gws", side_effect=gws), mock.patch.object(tl.page_evidence, "read_layout", side_effect=layouts):
+                    report = tl.fix_band_breaks("gws", "DOC", fetch, batch, "/private/work", None)
+                self.assertEqual(len(batches), expected_batches)
+                self.assertEqual([rev for rev, _ in batches], [f"r{k}" for k in range(1, expected_batches + 1)])  # each from a fresh fetch
+                self.assertTrue(all("updateTableRowStyle" in r[0] for _, r in batches))
+                self.assertEqual(exports[0], (("drive", "files", "export", "--params", json.dumps({"fileId": "DOC", "mimeType": "application/pdf"}),
+                                               "--output", tl.LAYOUT_PDF), "/private/work"))
+                self.assertEqual(len(exports), expected_batches + 1)          # every fix is re-checked once more
+                self.assertEqual(report["still_isolated"], ["Key Information"] if still else [])
+                self.assertEqual(report["passes"], expected_batches)
+
+    def test_tbd_only_decision_row_puts_no_decision_rule_under_the_title(self):
+        import plan_native
+        md = FIXTURE.replace("| **What decisions will be made with this research?** | - Decide go, revise, or rethink for each design.<br>- "
+                             "<u>Proposed definitions, to confirm with the decision owner in Week 1:</u> go = ship as designed; revise = "
+                             "fix named issues first; rethink = needs a new design. |",
+                             "| **What decisions will be made with this research?** | [TBD — fill in] |")
+        self.assertNotEqual(md, FIXTURE)
+        plan = tl.parse(md)
+        self.assertEqual((plan["decision"], plan["decision_text"]), (None, None))
+        self.assertNotIn('class="decision"', tl.to_html(md))
+        doc = {"body": {"content": [{"paragraph": {"elements": [text(plan["crumb"] + "\n")]}},
+                                    {"paragraph": {"elements": [text(plan["title"] + "\n")]}},
+                                    {"paragraph": {"elements": [text("Proposed decision rule: [TBD — fill in]\n")]}}]}}
+        self.assertIn("no decision rule goes under the title", " ".join(plan_native.check(doc, plan, None, [[("x", "DMSans")]])))
+        doc["body"]["content"].pop()
+        self.assertNotIn("decision", " ".join(plan_native.check(doc, plan, None, [[("x", "DMSans")]])))
 
     def test_page_ending_table_without_a_spilled_page_has_no_blank_page(self):
         # Page evidence for a mock run whose Appendix table ends at the bottom of page 2. Before the

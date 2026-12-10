@@ -100,6 +100,9 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn("RULE: Topic is required but nothing was kept", result.stdout)
         self.assertIn(f"RULE: {rp.DECISION_ROW} is required but nothing was kept", result.stdout)
         self.assertNotIn("Proposed definitions", (self.tmp / "APPROVED.md").read_text())
+        self.assertIn("stays as a rule line; list it in the final message", result.stdout)
+        self.assertNotIn("corrections step", result.stdout)
+        self.assertIn("RULE: the decision row has no approved item, so the Doc has no decision rule under its title", result.stdout)
         def keep_first(rv):                          # the definitions bullet left out: the title falls back, and says so
             rv[f"row:{rp.DECISION_ROW}:0"]["checks"] = {"0": True}
         result = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, keep_first))

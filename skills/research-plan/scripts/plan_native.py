@@ -133,6 +133,25 @@ def strip_footer(pages, footer):
     return kept, problems
 
 
+def heading_breaks(doc, pages, footer=None):
+    """(page, text) for each heading or band whose next paragraph starts on a later page: the same
+    reading-order locate that `check` reports as "isolated heading", so publish can repair it first."""
+    if footer:
+        pages, _ = strip_footer(pages, footer)
+    evidence, found, prev = PageEvidence(pages), [], None
+    for el, family, role, row in paragraphs(doc):
+        p = el['paragraph']; txt = visible(p)
+        chip = any('person' in e or 'richLink' in e for e in p['elements'])
+        where = evidence.locate(txt, row[1] if row else role, None if chip else family)
+        if not where:
+            continue
+        first, last = where
+        if prev and prev[0] != first:
+            found.append(prev)
+        prev = (last, txt) if role in ('heading', 'band') else None
+    return found
+
+
 def check(doc, plan, expected_banner, pages, footer=None):
     footer_errors = footer_problems(doc, footer)
     if footer:
@@ -149,6 +168,8 @@ def check(doc, plan, expected_banner, pages, footer=None):
     if decision and (len(top) < 3 or ' '.join(top[2].split()) != decision
                      or sum(t.startswith(DECISION_LABELS) for t in top) != 1):
         errors.append(f'The decision rule must appear once, right under the title, reading: {decision}')
+    elif not decision and any(t.startswith(DECISION_LABELS) for t in top):
+        errors.append('The approved decision row has no decision (it is [TBD — fill in]), so no decision rule goes under the title')
     warnings = [visible(el['paragraph']) for el, *_ in nodes if visible(el['paragraph']).startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
     informed = next((i for i,t in enumerate(top) if t.startswith('Informed:')), -1)
     if warnings != ([expected_banner] if expected_banner else []) or (expected_banner and top[informed+1:informed+2] != [expected_banner]):

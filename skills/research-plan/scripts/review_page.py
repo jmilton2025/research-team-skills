@@ -347,7 +347,7 @@ def apply(text, choices, review_path, output):
                 notes.append("RULE: Hypotheses — nothing kept; the row now says no hypotheses are confirmed")
             elif label in REQUIRED:
                 lines[i] = f"| **{label}** | {PLACEHOLDER} |"
-                notes.append(f"RULE: {label} is required but nothing was kept; it is now {PLACEHOLDER} — resolve it in the corrections step")
+                notes.append(f"RULE: {label} is required but nothing was kept; it is now {PLACEHOLDER}, which stays as a rule line; list it in the final message")
             else:
                 notes.append(f"REMOVED ROW: {label}")
                 lines[i] = None

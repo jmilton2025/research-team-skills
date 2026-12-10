@@ -775,11 +775,13 @@ for term in ("CORRECTIONS_ROWS", "NOT ON PAGE", "off_page"):
 for term in ('["Select all",true],["Clear all",false]', "s.checks[k]=v});save()"):
     require("review_template", term)
 forbid("review_template", "off_page")
-for term in ("RACI_PT = 9", "LIST_ITEM_SPACE_PT = 6", "def raci_grouping_flags(", "def chip_style_problems(",
+for term in ("RACI_PT = 9", "LIST_ITEM_SPACE_PT = 10", "def raci_grouping_flags(", "def chip_style_problems(",
              "def list_spacing_problems(", "def trailing_paragraph_requests(", '"names_plain_text"',
-             'want = "ul"', '"Key research questions"):'):
+             'want = "ul"', '"Key research questions"):', "BAND_FIX_PASSES = 3", "def fix_band_breaks(",
+             "def band_break_requests(", "def raci_unshade_requests(", '"band_breaks"'):
     require("team_script", term)
 forbid("team_script", 'want = "ol"')
+require("native_script", "def heading_breaks(")
 require("team_fixture", "Example Designer, Example Writer (Design)")
 require_regex("team_fixture", r"\| \*\*Objectives\*\* \| - ", "Objectives written as bullets in the team fixture")
 forbid("team_fixture", "| **Objectives** | 1. ")

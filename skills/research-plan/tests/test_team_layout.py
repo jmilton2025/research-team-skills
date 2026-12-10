@@ -92,7 +92,7 @@ class TeamLayoutTest(unittest.TestCase):
         self.assertEqual(tl.lint(FIXTURE)[1], [])                         # the fixture follows the rule
         for new, needle in (("- **Consulted:** Example Engineer (Engineering), Example Designer (Design), Example Writer (Design)",
                              "'(Design)' is repeated after Example Designer and Example Writer"),
-                            ("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design, Cart Assistant)",
+                            ("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design, Checkout Team)",
                              "more than a function name"),
                             ("- **Consulted:** Example Engineer (Engineering), Example Designer, Example Writer (Design for Example Feature)",
                              "more than a function name")):
@@ -100,6 +100,8 @@ class TeamLayoutTest(unittest.TestCase):
                 failures, flags, _ = tl.lint(FIXTURE.replace(consulted, new))
                 self.assertEqual(failures, [])                            # FIX OR ACCEPT, never a layout failure
                 self.assertTrue(any(needle in f for f in flags), flags)
+        for function in ("R&D", "Ops & Strategy"):                       # real function names with "&" are fine
+            self.assertEqual(tl.lint(FIXTURE.replace(consulted, f"- **Consulted:** Example Engineer ({function})"))[1], [])
         html = tl.to_html(FIXTURE)
         self.assertIn('<span class="chip">Example Designer</span>, <span class="chip">Example Writer</span> (Design)', html)
         self.assertNotIn('<ol>', html)                                    # Objectives are bullets in the Doc too
