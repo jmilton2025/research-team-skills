@@ -677,6 +677,26 @@ for required in ("scripts/review_page.py", "assets/section-review.html", "script
 for term in ("one short screen at a time", "Do not reinsert rejected objectives", "same choices file"):
     require("skill", term)
 
+# 2026-12-09 simulated teammate run: in-place wording edits, an honest test-run approval label,
+# owner-only working files, and a Drive folder question when the brief has no Drive folder.
+for term in (
+    "**“Edit wording”**",
+    "`REWORDED`",
+    "**“Build the Doc (Recommended)”**",
+    "**“Approve the corrections (Recommended)”**",
+    "mkdir -m 700",
+):
+    require("skill", term)
+require_regex("skill", r"edit on an unchecked item never brings it back", "edits on rejected items are ignored")
+require_regex("skill", r"test run.{0,200}no test Doc.{0,200}“Approve the corrections \(Recommended\)”.{0,40}no Doc is built",
+              "test-run corrections label when no Doc is built")
+require_regex("skill", r"local file or pasted text.{0,300}ask once for the Drive folder.{0,300}fresh permissions read",
+              "local-file brief asks once for a Drive folder")
+require_regex("skill", r"ask once for the Drive folder.{0,500}no Doc will be created.{0,120}don't ask", "no folder question when no Doc is made")
+require_regex("safety", r"local file or pasted text.{0,300}ask once for the Drive folder", "local-file brief destination rule")
+require_regex("safety", r"mkdir -m 700.{0,200}0600", "owner-only folder and files")
+require("rules", "2026-12-09")
+
 if failures:
     print(f"FAIL: {len(failures)} research-plan contract check(s) failed")
     for failure in failures:

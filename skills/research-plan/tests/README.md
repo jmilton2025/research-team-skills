@@ -16,7 +16,7 @@ python3 skills/research-plan/tests/test_option4_layout.py
 python3 skills/research-plan/tests/test_review_page.py
 ```
 
-The optional real-browser release test is `node skills/research-plan/tests/test_section_review_browser.cjs` from the repository root with Playwright and a supported browser available to the tester (not required by researchers). It builds and opens a local HTML file, exercises section approval, individual objective selection and edits, and checks the Markdown written by the actual `apply` command. Do not call a page ready on the strength of a text search alone.
+The optional real-browser release test is `node skills/research-plan/tests/test_section_review_browser.cjs` from the repository root with Playwright and a supported browser available to the tester (not required by researchers). It builds and opens a local HTML file, exercises section approval, individual objective selection, in-place wording edits (an edited but unchecked objective stays out), and checks the Markdown written by the actual `apply` command. Do not call a page ready on the strength of a text search alone.
 
 `validate_contract.py` checks:
 

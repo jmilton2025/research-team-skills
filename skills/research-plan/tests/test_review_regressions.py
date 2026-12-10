@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -193,6 +194,111 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn("Example Engineer", dict(raci["fields"])["Consulted"])
         self.apply(text, review_text(text, CHOICES))
         self.assertIn("- **Consulted:** Example Engineer (Engineering), [TBD — fill in]", (self.tmp / "APPROVED.md").read_text())
+
+
+    # 2026-12-09 teammate run, fix 1: inline wording edits on the review page
+    def overview_row(self, label):
+        return next(l for l in (self.tmp / "APPROVED.md").read_text().splitlines() if l.startswith(f"| **{label}** |"))
+
+    def test_page_offers_source_wording_for_every_checkable_item(self):
+        data, _ = rp.screens(FIXTURE, CHOICES)
+        blocks = {b["id"]: b for s in data["steps"] for b in s.get("blocks", [])}
+        self.assertEqual([it[1] for it in blocks["row:Objectives:0"]["items"]],
+                         ["Establish whether customers notice the shortcut. This decides its label.",
+                          "Identify which design gets customers through the task fastest. This decides the design to ship."])
+        self.assertEqual(blocks["timeline"]["items"][0][1], "Finalize the prototypes and launch the test.")
+        for b in blocks.values():
+            if b["type"] == "check":
+                self.assertTrue(all(len(it) == 2 and isinstance(it[1], str) for it in b["items"]), b["id"])
+        tpl = (SKILL_DIR / "assets" / "section-review.html").read_text()
+        self.assertIn("Edit wording", tpl)
+        self.assertIn("edits:{}", tpl)
+
+    def test_edited_wording_replaces_the_kept_item_and_is_reported(self):
+        def tweak(rv):
+            rv["row:Objectives:0"]["edits"] = {"1": "2. Identify the fastest design.\nThis decides <br> the design | to ship."}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.overview_row("Objectives"),
+                         "| **Objectives** | 1. Establish whether customers notice the shortcut. This decides its label.<br>"
+                         "2. Identify the fastest design. This decides the design \\| to ship. |")
+        self.assertIn("REWORDED: Objectives: Identify the fastest design. This decides the design | to ship. "
+                      "(was: Identify which design gets customers through the task fastest.", r.stdout)
+        objectives = next(x for x in tl.parse((self.tmp / "APPROVED.md").read_text())["rows"] if x["label"] == "Objectives")
+        self.assertEqual(objectives["lines"][1], "2. Identify the fastest design. This decides the design | to ship.")
+
+    def test_edit_on_an_unchecked_item_does_not_bring_it_back(self):
+        def tweak(rv):
+            rv["row:Objectives:0"]["checks"] = {"0": True}
+            rv["row:Objectives:0"]["edits"] = {"1": "Synthetic rewording that must stay out."}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        approved = (self.tmp / "APPROVED.md").read_text()
+        self.assertNotIn("Synthetic rewording", approved)
+        self.assertNotIn("Identify which design gets customers", approved)
+        self.assertNotIn("REWORDED", r.stdout)
+        self.assertIn("LEFT OUT: Objectives: 2. Identify which design gets customers", r.stdout)
+        self.assertIn("edited but not checked", r.stdout)
+
+    def test_unchanged_or_blank_edit_keeps_the_original_exactly(self):
+        plain_run = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
+        baseline = (self.tmp / "APPROVED.md").read_text()
+        def tweak(rv):
+            rv["row:Objectives:0"]["edits"] = {"0": "  Establish whether customers notice the shortcut.\nThis decides its label. ", "1": "   "}
+            rv["row:Background:1"]["edits"] = {"1": "<u>The problem:</u> the task takes several manual steps today. Source: [Example PRD](https://docs.google.com/document/d/example-prd)."}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.tmp / "APPROVED.md").read_text(), baseline)
+        self.assertNotIn("REWORDED", r.stdout)
+        self.assertEqual(r.stdout, plain_run.stdout)
+
+    def test_timeline_edit_rewrites_only_a_kept_milestone_text(self):
+        def tweak(rv):
+            rv["timeline"]["checks"] = {"0": True, "1": True, "3": True}
+            rv["timeline"]["edits"] = {"1": "Watch every session and log task success.", "2": "Synthetic phase text that must stay out."}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        approved = (self.tmp / "APPROVED.md").read_text()
+        self.assertIn("| Week 2: Review results | Watch every session and log task success. |", approved)
+        self.assertIn("| Weeks 2–3: Synthesis | Rank issues by severity and draft the fix list. |", approved)
+        self.assertNotIn("Synthetic phase text", approved)
+        self.assertIn("REWORDED: Timeline: Week 2: Review results: Watch every session and log task success.", r.stdout)
+        self.assertIn("RULE: Timeline needs all 4 phases", r.stdout)
+
+    def test_malformed_edits_are_rejected(self):
+        for bad in ({"9": "x"}, {"0": 5}, ["x"], {"a": "x"}):
+            with self.subTest(bad=bad):
+                r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, lambda rv: rv["row:Objectives:0"].update(edits=bad)))
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("edit", r.stderr.lower())
+                self.assertFalse((self.tmp / "APPROVED.md").exists())
+
+    # 2026-12-09 teammate run, fix 3: working files come out owner-only (0600), even over an existing file
+    def test_working_files_are_owner_only(self):
+        old = os.umask(0o022)
+        try:
+            (self.tmp / "draft.md").write_text(FIXTURE)
+            for name in ("review.html", "APPROVED.md", "plan.html"):
+                (self.tmp / name).write_text("stale")
+                os.chmod(self.tmp / name, 0o644)
+            fresh = self.tmp / "fresh.html"
+            runs = [
+                [SCRIPT, "build", self.tmp / "draft.md", self.tmp / "review.html"],
+                [SCRIPT, "build", self.tmp / "draft.md", fresh],
+                [SKILL_DIR / "scripts" / "team_layout.py", "html", self.tmp / "draft.md", self.tmp / "plan.html"],
+            ]
+            for args in runs:
+                r = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+            (self.tmp / "review.txt").write_text(review_text(FIXTURE, []))
+            r = subprocess.run([sys.executable, str(SCRIPT), "apply", str(self.tmp / "draft.md"), str(self.tmp / "review.txt"),
+                                str(self.tmp / "APPROVED.md")], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            for path in (self.tmp / "review.html", fresh, self.tmp / "APPROVED.md", self.tmp / "plan.html"):
+                self.assertEqual(os.stat(path).st_mode & 0o777, 0o600, path.name)
+                self.assertNotEqual(path.read_text(), "stale")
+        finally:
+            os.umask(old)
 
 
 if __name__ == "__main__":
