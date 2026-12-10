@@ -8,7 +8,7 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 
 | Command | Skill | What it does |
 |---------|-------|--------------|
-| `/research-plan` | Research Plan | Generates a structured research plan and delivers it as an edited, verified Google Doc in the exact Option 4 — Leadership visual system |
+| `/research-plan` | Research Plan | Generates a structured research plan from your PRD, lets you approve it on a short review page, and delivers a verified Google Doc in the team research plan template (Claude Code only: it needs `gws`) |
 | `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Google Doc in the team template (the same design as the unmoderated script Doc) |
 | `/analysis` | Analysis | Coded Google Sheet first (five study-type lenses: usability, interview, unmoderated, concept test, diary check-in), then a short findings Doc written from it; pilot signals, affinity, thematic analysis and tagging |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
@@ -22,7 +22,7 @@ All skills use collaborative approval gates: Claude recommends starting content,
 
 **`/research-plan` contract:**
 
-**Target: about 15 minutes from kickoff to Google Doc.** The researcher stops three times: one kickoff pop-up, one review page, and one short approval of the corrections.
+**Target: about 15 minutes from kickoff to Google Doc.** The researcher stops four times: one kickoff pop-up, one review page, one short approval of the corrections, and one Google Docs write-route pop-up right before the Doc is built.
 
 1. **Read the PRD under the researcher-shared PRD basis:** the researcher running the study shares it in this run for this study, it opens under their own signed-in account, and it is an internal product document (not participant data, partner-confidential material, or a restricted-label file). If any condition is unmet or unclear, stop and ask before reading. Record the basis; permission to read is not permission to quote, redistribute, or send to reviewers. See [source and delivery safety](skills/research-plan/references/source-and-delivery-safety.md#1-authorize-sources-before-access).
 2. **Kickoff (one pop-up):** audit the decision (stop or reframe when the answer is already closed), authorize other sources, and choose whether to run the multi-agent check (`/two-reviewer-agent-check`: an Evidence checker and a Stakeholder reader).
@@ -60,15 +60,14 @@ See [INSTALL.md](./INSTALL.md).
 
 Found a better methodology? Want to add a new skill? Open a PR. Each skill lives in `skills/{skill-name}/SKILL.md`. Heavy methodology references live in `skills/{skill-name}/references/`.
 
-Before changing `/research-plan`, run its contract test:
+Before changing `/research-plan`, run its contract check and every test suite:
 
 ```bash
 python3 skills/research-plan/tests/validate_contract.py
-python3 skills/research-plan/tests/test_option4_layout.py
-python3 skills/research-plan/tests/test_review_page.py
+python3 -m unittest discover -s skills/research-plan/tests -p 'test_*.py'
 ```
 
-Behavioral pressure scenarios, the Option 4 fixture, and the exact visual-contract test are documented in `skills/research-plan/tests/README.md`.
+The behavioral release gate (pressure scenarios), the team-template fixture, and the legacy Option 4 tests are documented in `skills/research-plan/tests/README.md`. Rerun the behavioral gate whenever the flow changes.
 
 Before changing `/mod-guide`, run every one of its tests:
 

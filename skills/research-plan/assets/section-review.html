@@ -21,6 +21,13 @@ h2{font:600 15px/1.35 Inter,"DM Sans",system-ui,sans-serif;margin:0 0 6px}
 .row:first-of-type{border-top:0}
 .row input{margin-top:4px;width:14px;height:14px;accent-color:var(--green);flex:none}
 .row small{display:block;color:var(--muted);font-size:12px}
+.item{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 10px;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}.item .row{flex:1;border-top:0}
+.edit{flex:none;margin-top:7px;font:inherit;font-size:12px;color:var(--link);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
+textarea.ew{flex-basis:100%;width:calc(100% - 24px);height:auto;min-height:52px;margin:0 0 8px 24px}
+input.lw{flex-basis:100%;width:calc(100% - 24px);margin:0 0 4px 24px}
+.lwarn{flex-basis:100%;margin:0 0 6px 24px;color:var(--amber);font-size:12px}.lwarn:empty{display:none}
+.reset{font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-underline-offset:.15em}
 .rec{font-size:11px;font-weight:600;color:var(--green);margin-left:6px}
 .q{font-size:12.5px;font-weight:600;color:var(--muted);margin:12px 0 2px}
 .q:first-of-type{margin-top:2px}
@@ -46,7 +53,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#f3f5f6;border:1px sol
   <nav class="sections" id="sections" aria-label="Sections"></nav>
 </div></header>
 <main id="main" aria-live="polite"></main>
-<footer><div class="foot"><span class="count" id="count"></span><button class="back" id="back">Back</button><button class="next" id="next">Next →</button></div></footer>
+<footer><div class="foot"><span class="count" id="count"></span><button class="reset" id="reset" type="button">Clear saved picks</button><button class="back" id="back">Back</button><button class="next" id="next">Next →</button></div></footer>
 <script>
 const DATA=__DATA__;
 const SECTIONS=DATA.sections, STEPS=DATA.steps;
@@ -56,15 +63,44 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);for(const[k,v
 // http(s) links added. Everything else (headings, labels, fields, comments) is set as plain text.
 function itemSpan(markup){const s=el("span");s.innerHTML=markup;return s}
 $("#ptitle").textContent=DATA.title;$("#psub").textContent=DATA.subtitle;document.title="Review: "+DATA.title;
-const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries(b.fields||[]),comment:""}));
+const st={};STEPS.forEach(x=>(x.blocks||[]).forEach(b=>st[b.id]={checks:{},picks:{},fields:Object.fromEntries(b.fields||[]),comment:"",edits:{},labels:{}}));
 const visited=new Set();let i=0;
 const screenIds=STEPS.map((x,k)=>x.finish?null:k).filter(k=>k!==null);
+const TIMING=/^(Weeks?|Days?|Months?) (\d+)(?:\s*[–-]\s*(\d+))?: (.+)$/;
+// Picks and edits are kept in this browser's local storage under this exact draft's digest, so a
+// reload restores them and a different draft never does. Saved reviews expire after 14 days (this
+// draft's included) and are removed as soon as the finished review is copied.
+const SAVE_PREFIX="research-plan-review:",SAVE_KEY=SAVE_PREFIX+DATA.digest,SAVE_DAYS=14;
+function storage(){try{return window.localStorage}catch(e){return null}}
+function save(){const ls=storage();if(!ls)return;try{ls.setItem(SAVE_KEY,JSON.stringify({saved:Date.now(),i,visited:[...visited],st}))}catch(e){}}
+function restore(){const ls=storage();if(!ls)return;
+ try{for(let k=ls.length-1;k>=0;k--){const name=ls.key(k);if(!name||!name.startsWith(SAVE_PREFIX))continue;
+   let old=null;try{old=JSON.parse(ls.getItem(name))}catch(e){}if(!old||!(Date.now()-old.saved<SAVE_DAYS*864e5))ls.removeItem(name)}
+  const v=JSON.parse(ls.getItem(SAVE_KEY)||"null");if(!v||typeof v!=="object")return;
+  for(const[id,b]of Object.entries(v.st||{})){if(!st[id]||!b||typeof b!=="object")continue;
+   for(const f of["checks","picks","edits","labels"])if(b[f]&&typeof b[f]==="object"&&!Array.isArray(b[f]))st[id][f]=b[f];
+   if(b.fields&&typeof b.fields==="object")st[id].fields={...st[id].fields,...b.fields};if(typeof b.comment==="string")st[id].comment=b.comment}
+  (v.visited||[]).forEach(k=>{if(screenIds.includes(k))visited.add(k)});if(Number.isInteger(v.i)&&v.i>=0&&v.i<STEPS.length)i=v.i}catch(e){}}
+function clearSaved(){const ls=storage();if(ls)try{ls.removeItem(SAVE_KEY)}catch(e){}}
+restore();
+document.addEventListener("input",save);document.addEventListener("change",save);
 function nav(){const box=$("#sections");box.replaceChildren();SECTIONS.forEach((n,k)=>{const cur=STEPS[i].s;const done=screenIds.filter(q=>STEPS[q].s===k).every(q=>visited.has(q));
  const b=el("button",{class:"sec"+(cur>k&&done?" done":""),text:`${k+1}. ${n}${cur>k&&done?" ✓":""}`});if(cur===k)b.setAttribute("aria-current","step");
  b.onclick=()=>{i=STEPS.findIndex(x=>x.s===k);render()};box.append(b)})}
 function block(b){const s=st[b.id];const sec=el("section",{class:"block"});
  sec.append(el("h2",{},b.h,el("span",{class:"hint",text:b.hint||"(check whichever you want to approve)"})));
- if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};sec.append(el("label",{class:"row"},cb,itemSpan(it[0])))});
+ // "Edit wording" opens a box with the bullet's wording; the new wording is used only if the bullet is checked.
+ if(b.type==="check")b.items.forEach((it,k)=>{const cb=el("input",{type:"checkbox"});cb.checked=!!s.checks[k];cb.onchange=()=>{s.checks[k]=cb.checked};
+  const item=el("div",{class:"item"},el("label",{class:"row"},cb,itemSpan(it[0])));const btn=el("button",{type:"button",class:"edit",text:"Edit wording","aria-expanded":"false"});
+  const open=focus=>{let ta=item.querySelector("textarea");if(!ta){
+   // A Timeline phase also has its "Week N: Name" label; apply rejects a label without its timing.
+   if(it[2]!=null){const lw=el("input",{class:"txt lw","aria-label":"Phase label (used only if checked)"});lw.value=s.labels[k]!=null?s.labels[k]:it[2];
+    const warn=el("small",{class:"lwarn"});const test=()=>{warn.textContent=TIMING.test(lw.value.trim())?"":"Keep the timing first, e.g. Week 2: Review results or Weeks 2–3: Synthesis."};
+    lw.oninput=()=>{s.labels[k]=lw.value;test()};test();item.append(lw,warn)}
+   ta=el("textarea",{class:"ew","aria-label":"New wording (used only if checked)"});ta.value=s.edits[k]!=null?s.edits[k]:it[1];
+   ta.oninput=()=>{s.edits[k]=ta.value};item.append(ta);btn.setAttribute("aria-expanded","true")}if(focus)ta.focus()};
+  btn.onclick=()=>open(true);item.append(btn);
+  if((s.edits[k]!=null&&s.edits[k]!==it[1])||(it[2]!=null&&s.labels[k]!=null&&s.labels[k]!==it[2]))open(false);sec.append(item)});
  if(b.type==="choice")b.groups.forEach((g,gi)=>{if(g[0])sec.append(el("div",{class:"q",text:g[0]}));g[1].forEach((o,oi)=>{const r=el("input",{type:"radio",name:b.id+"-"+gi});r.checked=s.picks[gi]===oi;r.onchange=()=>{s.picks[gi]=oi};
   const lab=el("span",{},el("b",{text:o[0]}),o[2]?el("span",{class:"rec",text:"(Recommended)"}):null,o[1]?el("small",{text:o[1]}):null);sec.append(el("label",{class:"row"},r,lab))})});
  if(b.type==="fields")b.fields.forEach(([k])=>{const inp=el("input",{class:"txt",id:"f-"+k,placeholder:"[TBD — fill in]"});inp.value=s.fields[k]||"";inp.oninput=()=>{s.fields[k]=inp.value};sec.append(el("div",{class:"field"},el("label",{for:"f-"+k,text:k}),inp))});
@@ -78,16 +114,19 @@ function render(){const x=STEPS[i];if(!x.finish)visited.add(i);nav();$("#back").
  const main=$("#main");main.replaceChildren();
  if(x.finish){const missing=screenIds.filter(k=>!visited.has(k));const box=el("section",{class:"block"},el("h2",{text:missing.length?"A few screens left":"All set"}));
   if(missing.length){box.append(el("p",{text:"Open these screens before copying your review: "+missing.map(k=>"screen "+(screenIds.indexOf(k)+1)+" ("+SECTIONS[STEPS[k].s]+")").join(", ")+"."}))}
-  else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan. Any choice you skipped uses the Recommended option."}));
+  else box.append(el("p",{text:"Press Copy my review and paste it into the Claude chat. Anything you didn't check is left out of the plan, even if you edited its wording. Any choice you skipped uses the Recommended option."}));
+  box.append(el("p",{class:"hint",text:"Your picks are saved in this browser for this draft until you copy your review, so a reload keeps them. Press Clear saved picks to remove them sooner."}));
   if(DATA.off_page&&DATA.off_page.length)box.append(el("p",{class:"hint",text:"Claude will ask you to approve these in chat: "+DATA.off_page.join(", ")+"."}));
   box.append(el("pre",{id:"out",hidden:""}));main.append(box)}
  else x.blocks.forEach(b=>main.append(block(b)));
- window.scrollTo(0,0)}
+ save();window.scrollTo(0,0)}
+$("#reset").onclick=()=>{if(!confirm("Clear your saved picks and edits for this draft and start over?"))return;
+ clearSaved();document.removeEventListener("input",save);document.removeEventListener("change",save);location.reload()};
 $("#back").onclick=()=>{if(i>0){i--;render()}};
 $("#next").onclick=async()=>{if(!STEPS[i].finish){i++;render();return}
  const missing=screenIds.filter(k=>!visited.has(k));if(missing.length){i=missing[0];render();return}
  const text="PLAN REVIEW — "+DATA.title+"\n"+DATA.begin+"\n"+JSON.stringify({version:3,digest:DATA.digest,visited:[...visited].sort((a,b)=>a-b),review:st})+"\n"+DATA.end;
- const out=$("#out");out.hidden=false;out.textContent=text;try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
+ const out=$("#out");out.hidden=false;out.textContent=text;clearSaved();try{await navigator.clipboard.writeText(text);$("#next").textContent="Copied ✓"}catch(e){$("#next").textContent="Select the text and copy it"}};
 const q=new URLSearchParams(location.search).get("step");if(q)i=+q;
 render();
 </script></body></html>

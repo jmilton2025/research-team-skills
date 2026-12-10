@@ -129,7 +129,7 @@ class ImportedRaci(HTMLParser):
 
 class LayoutRegressionTest(unittest.TestCase):
     def test_correct_doc_passes(self):
-        self.assertEqual(tl.verify(good_doc(), FIXTURE, PEOPLE), [])
+        self.assertEqual(tl.verify_content(good_doc(), FIXTURE, PEOPLE), [])
 
     # Finding 5 — verify compares against the approved plan, not just keywords anywhere
     def test_codex_counterexample_fails(self):
@@ -140,7 +140,7 @@ class LayoutRegressionTest(unittest.TestCase):
             table([[cell(para(text(everything))), cell(para(text("x")))]]),
             table([[cell(para(text("Phase")))]] + [[cell(para(text("dummy")))] for _ in plan["milestones"]]),
             table([[cell(para(text("Appendix")))], [cell(para(text("Additional UXR docs"))), cell(para(rich("https://docs.google.com/document/d/unrelated")))]])]}}
-        problems = tl.verify(bad, FIXTURE, PEOPLE)
+        problems = tl.verify_content(bad, FIXTURE, PEOPLE)
         joined = " | ".join(problems)
         for expected in ("Overview rows", "Timeline row 1", "RACI", "Appendix"):
             self.assertIn(expected, joined)
@@ -150,7 +150,7 @@ class LayoutRegressionTest(unittest.TestCase):
         timeline = doc["body"]["content"][5]["table"]["tableRows"]
         timeline[1]["tableCells"][1].pop("tableCellStyle")          # Phase 1 loses its Week 1 bar
         doc["body"]["content"][4]["table"]["tableRows"][1]["tableCells"][1]["content"].append(para(person("Example Owner", "owner@example.com")))
-        problems = " | ".join(tl.verify(doc, FIXTURE, PEOPLE))
+        problems = " | ".join(tl.verify_content(doc, FIXTURE, PEOPLE))
         self.assertIn("Timeline row 1", problems)
         self.assertIn("outside the RACI", problems)
 
@@ -165,7 +165,7 @@ class LayoutRegressionTest(unittest.TestCase):
                 if corrupt == "swap": topic["content"], bg["content"] = bg["content"], topic["content"]
                 if corrupt == "wrong link": bg["content"][1]["paragraph"]["elements"][1]["textRun"]["textStyle"]["link"]["url"] = "https://example.org/other"
                 if corrupt == "missing subheading": del bg["content"][0]
-                self.assertIn("Overview", " ".join(tl.verify(doc, FIXTURE, PEOPLE)))
+                self.assertIn("Overview", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
 
     def test_milestone_sentences_position_and_fill(self):
         for change in ("wrong sentence", "moved sentence", "extra content", "red", "gray", "missing cell"):
@@ -178,7 +178,7 @@ class LayoutRegressionTest(unittest.TestCase):
                 if change in ("red", "gray"):
                     rgb = {"red": 1} if change == "red" else {"red": .8, "green": .8, "blue": .8}
                     cells[2]["tableCellStyle"] = {"backgroundColor": {"color": {"rgbColor": rgb}}}
-                self.assertIn("Timeline", " ".join(tl.verify(doc, FIXTURE, PEOPLE)))
+                self.assertIn("Timeline", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
 
     def test_roles_not_global_people_count(self):
         for change in ("moved role", "outside", "duplicate", "missing TBD", "missing map", "empty map", "wrong address"):
@@ -194,10 +194,10 @@ class LayoutRegressionTest(unittest.TestCase):
                 if change == "empty map": mapping = {}
                 if change == "missing map":
                     del mapping["Example Researcher"]; rows[0]["paragraph"]["elements"].pop(2)
-                problems = " ".join(tl.verify(doc, FIXTURE, mapping))
+                problems = " ".join(tl.verify_content(doc, FIXTURE, mapping))
                 self.assertIn("RACI", problems)
                 if change == "outside": self.assertIn("outside the RACI", problems)
-        self.assertEqual(tl.verify(good_doc(), FIXTURE), [])
+        self.assertEqual(tl.verify_content(good_doc(), FIXTURE), [])
 
     def test_google_file_must_be_rich_and_external_must_be_plain_link(self):
         for row, idx, el in ((1, 0, text("Example study", "https://docs.google.com/document/d/example-study")),
@@ -205,28 +205,28 @@ class LayoutRegressionTest(unittest.TestCase):
             with self.subTest(row=row):
                 doc = good_doc(); items = doc["body"]["content"][6]["table"]["tableRows"][row]["tableCells"][1]["content"]
                 items[idx] = para(el)
-                self.assertIn("Appendix", " ".join(tl.verify(doc, FIXTURE, PEOPLE)))
+                self.assertIn("Appendix", " ".join(tl.verify_content(doc, FIXTURE, PEOPLE)))
 
     def test_appendix_descriptions_and_split_link_labels(self):
         uri = "https://example.atlassian.net/browse/EX-1"
         doc = good_doc(); md = FIXTURE.replace("- [Example ticket]", "- Issue: [Example ticket]")
         ref = doc["body"]["content"][-1]["table"]["tableRows"][-1]["tableCells"][-1]["content"]
         ref[-1] = para(text("Issue: "), text("Example ", uri), text("ticket", uri), text("\n"))
-        self.assertEqual(tl.lint(md)[0], []); self.assertEqual(tl.verify(doc, md, PEOPLE), [])
+        self.assertEqual(tl.lint(md)[0], []); self.assertEqual(tl.verify_content(doc, md, PEOPLE), [])
         ref[-1]["paragraph"]["elements"][2]["textRun"]["textStyle"].clear()
-        self.assertIn("Appendix", " ".join(tl.verify(doc, md, PEOPLE)))
+        self.assertIn("Appendix", " ".join(tl.verify_content(doc, md, PEOPLE)))
 
     def test_schema_rounding_on_green_cell_passes(self):
         doc = good_doc(); row = doc["body"]["content"][5]["table"]["tableRows"][1]["tableCells"]
         row[1]["tableCellStyle"] = {"backgroundColor": {"color": {"rgbColor": {"red": .853, "green": .917, "blue": .826}}}}
-        self.assertEqual(tl.verify(doc, FIXTURE, PEOPLE), [])
+        self.assertEqual(tl.verify_content(doc, FIXTURE, PEOPLE), [])
 
     def test_required_appendix_placeholder_survives_lint_and_verify(self):
         md = FIXTURE.replace("- [Example study](https://docs.google.com/document/d/example-study)<br>- *TBD - test script*", "[TBD — fill in]")
         doc = good_doc(); val = doc["body"]["content"][6]["table"]["tableRows"][1]["tableCells"][1]
         val["content"] = [para(text("[TBD — fill in]\n"))]
-        self.assertFalse(tl.lint(md)[0]); self.assertEqual(tl.verify(doc, md, PEOPLE), [])
-        val["content"] = []; self.assertIn("Appendix", " ".join(tl.verify(doc, md, PEOPLE)))
+        self.assertFalse(tl.lint(md)[0]); self.assertEqual(tl.verify_content(doc, md, PEOPLE), [])
+        val["content"] = []; self.assertIn("Appendix", " ".join(tl.verify_content(doc, md, PEOPLE)))
 
     def test_verify_command_reuses_publish_people_file(self):
         instructions = (SKILL_DIR / "SKILL.md").read_text()
@@ -240,6 +240,17 @@ class LayoutRegressionTest(unittest.TestCase):
                              "Example Engineer (Engineering), [TBD — fill in] (🟢 Ops), Example Designer (Design)")
         doc = good_doc(); observed = []; imported = None
         for i, el in enumerate(doc['body']['content'][4:]): el['startIndex'] = 500 + i * 1000
+        # Mock raw Docs offsets for paragraph/style writes; tables are spaced apart so the
+        # fake importer can keep its independent RACI range map at the start of the Doc.
+        for table_el in doc['body']['content'][4:]:
+            pos = table_el['startIndex'] + 1
+            for row in table_el['table']['tableRows']:
+                for cell_ in row['tableCells']:
+                    for node in cell_['content']:
+                        node['startIndex'] = pos
+                        for run in node['paragraph']['elements']:
+                            run['startIndex'] = pos
+                            pos += tl.utf16_len(run.get('textRun', {}).get('content', '\ufffc'))
         def gws(_binary, *args, body=None, cwd=None):
             nonlocal imported
             if args[:3] == ('drive', 'files', 'create'):
@@ -252,7 +263,19 @@ class LayoutRegressionTest(unittest.TestCase):
             self.assertEqual(args[:3], ('docs', 'documents', 'batchUpdate'))
             self.assertEqual(body['writeControl']['requiredRevisionId'], str(len(observed)))
             req = body['requests']
-            if 'updateDocumentStyle' in req[0]: observed.append('layout'); return {}
+            if 'updateDocumentStyle' in req[0]:
+                observed.append('layout')
+                # Mock run: the same revision-bound batch makes one page footer for every page.
+                self.assertIn({'createFooter': {'type': 'DEFAULT'}}, req)
+                doc['documentStyle']['defaultFooterId'] = 'kix.footer'
+                doc['footers'] = {'kix.footer': {'content': [{'endIndex': 1, 'paragraph': {'elements': [{'endIndex': 1, 'textRun': {'content': '\n'}}]}}]}}
+                return {}
+            if any(r.get('insertText', {}).get('location', {}).get('segmentId') == 'kix.footer' for r in req):
+                observed.append('footer')
+                inserted = next(r['insertText'] for r in req if 'insertText' in r)
+                self.assertEqual((inserted['location']['index'], inserted['text']), (0, tl.RUN_FOOTERS['mock']))
+                doc['footers']['kix.footer']['content'] = [para(text(inserted['text'] + '\n'))]
+                return {}
             observed.append('chips'); self.assertEqual(len(req), 2 * len(PEOPLE))
             for delete, insert in zip(req[::2], req[1::2]):
                 rng = delete['deleteContentRange']['range']; a, b = rng['startIndex'], rng['endIndex']
@@ -270,17 +293,19 @@ class LayoutRegressionTest(unittest.TestCase):
             html = Path(tmp) / 'plan.html'; html.write_text(tl.to_html(md)); people_path = Path(tmp) / 'people.json'
             people_path.write_text(json.dumps(PEOPLE))
             with mock.patch.object(tl, 'gws', side_effect=gws):
-                result = tl.publish(str(html), 'Example', 'fixture-folder', str(people_path), sys.executable)
+                result = tl.publish(str(html), 'Example', 'fixture-folder', str(people_path), sys.executable, run_type="mock")
             self.assertEqual(result['names_without_email'], []); self.assertEqual(result['chips'], len(PEOPLE))
-            self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips']); self.assertFalse(imported.ranges)
-            self.assertEqual(tl.verify(doc, md, json.loads(people_path.read_text())), [])
+            self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips', 'fetch', 'footer']); self.assertFalse(imported.ranges)
+            self.assertEqual(tl.verify_content(doc, md, json.loads(people_path.read_text())), [])
+            import plan_native
+            self.assertEqual(plan_native.footer_problems(doc, tl.RUN_FOOTERS['mock']), [])
 
     def test_incomplete_mapping_refused_before_upload(self):
         with tempfile.TemporaryDirectory() as tmp:
             html = Path(tmp) / 'plan.html'; html.write_text(tl.to_html(FIXTURE))
             mapping = Path(tmp) / 'people.json'; mapping.write_text('{}')
             with mock.patch.object(tl, 'gws') as api, self.assertRaises(tl.LayoutError):
-                tl.publish(str(html), 'Example', 'folder', str(mapping), sys.executable)
+                tl.publish(str(html), 'Example', 'folder', str(mapping), sys.executable, run_type="mock")
             api.assert_not_called()
 
     # Finding 6 — publish uploads the file it was given
@@ -304,7 +329,7 @@ esac
         fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
         cwd = os.getcwd(); os.chdir(other)
         try:
-            tl.publish(str(study / "plan.html"), "Plan", "FOLDER", None, "./gws")
+            tl.publish(str(study / "plan.html"), "Plan", "FOLDER", None, "./gws", run_type="real")
         finally:
             os.chdir(cwd)
         first = log.read_text().splitlines()[0]
@@ -315,7 +340,7 @@ esac
         log = tmp / "gws.log"; fake = tmp / "gws"
         fake.write_text(f"#!/bin/sh\necho called >> {log}\necho '{{}}'\n"); fake.chmod(0o755)
         with self.assertRaises(tl.LayoutError):
-            tl.publish(str(tmp / "nope.html"), "Plan", "FOLDER", None, str(fake))
+            tl.publish(str(tmp / "nope.html"), "Plan", "FOLDER", None, str(fake), run_type="real")
         self.assertFalse(log.exists())
 
 

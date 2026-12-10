@@ -50,7 +50,7 @@ Skills that deliver a Google Doc, including `/research-plan` and `/mod-guide`, n
 
 ## Update or uninstall
 
-Update **between** runs. From the checkout, run `git pull --ff-only`, then rerun the smoke and `./install.sh`. Existing links pick up changed files immediately; rerunning the installer links any newly listed skills. If a `/research-plan` manifest reports that layout files changed mid-run, regenerate the manifest. If you still have the older `/multi-agent-check` name, remove it only after checking that it is an obsolete link into this checkout, not a personal skill.
+Update **between** runs. From the checkout, run `git pull --ff-only`, then rerun the smoke and `./install.sh`. Existing links pick up changed files immediately; rerunning the installer links any newly listed skills. If you update while a `/research-plan` run is open, restart that run so it reads the new files. If you still have the older `/multi-agent-check` name, remove it only after checking that it is an obsolete link into this checkout, not a personal skill.
 
 To remove one team link, run this **from the checkout root** (change `skill` for another command). The guard leaves personal files, directories and links to other checkouts alone:
 
