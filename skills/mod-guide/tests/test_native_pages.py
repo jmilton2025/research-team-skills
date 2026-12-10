@@ -86,10 +86,10 @@ class LineOrder(unittest.TestCase):
     def test_chip_fragment_on_the_same_line_is_read_in_place(self):
         from page_evidence import line_order, PageEvidence
         spans = [(313, 170, "Responsible:", "DM Sans"), (313, 261, " ", ""),
-                 (313, 368, " (UX Research) (DRI) ", ""), (313, 271, "Jedida Milton", "")]
+                 (313, 368, " (UX Research) (DRI) ", ""), (313, 271, "Priya Raman", "")]
         page = [(text, font) for _, _, text, font in line_order(spans)]
         evidence = PageEvidence([page])
-        self.assertTrue(evidence.locate("Responsible: Jedida Milton (UX Research) (DRI)", "raci"))
+        self.assertTrue(evidence.locate("Responsible: Priya Raman (UX Research) (DRI)", "raci"))
         self.assertEqual(evidence.problems, [])
 
     def test_table_columns_on_different_lines_are_not_mixed(self):
@@ -102,7 +102,7 @@ class LineOrder(unittest.TestCase):
     def test_missing_text_still_fails(self):
         from page_evidence import PageEvidence
         evidence = PageEvidence([[("Responsible:", ""), ("(UX Research)", "")]])
-        self.assertIsNone(evidence.locate("Responsible: Jedida Milton (UX Research)", "raci"))
+        self.assertIsNone(evidence.locate("Responsible: Priya Raman (UX Research)", "raci"))
         self.assertTrue(evidence.problems)
 
 
