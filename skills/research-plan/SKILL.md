@@ -24,7 +24,7 @@ The quality checks run before the Google Doc is drafted. Markdown is an intermed
 
 | Step | Work | Completion gate |
 |---|---|---|
-| **1** | Run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections → **read the shared PRD right away** and draft the decision and RACI from it → **one kickoff pop-up**: decision audit, other sources, multi-agent check → set the run type → announce the flow | Decision is genuinely open and actionable; sources authorized or skipped; review choice known |
+| **1** | Check who is asking (a non-researcher is routed to `diy-triage` and the run stops) → run `scripts/check_connections.py` and show its Gohan + gws banner at the top of the first message → check the other connections → **read the shared PRD right away** and draft the decision and RACI from it → **one kickoff pop-up**: decision audit, other sources, multi-agent check → set the run type → announce the flow | Decision is genuinely open and actionable; sources authorized or skipped; review choice known |
 | **2** | Discover existing context: parallel searches, time-boxed to about 2 minutes | Sourced facts and findings, or an explicit “none found” |
 | **3** | Draft **every** row at once in the team template's words, turn open method, sample and timeline questions into Recommended choices, run `team_layout.py lint` | Complete draft that passes lint |
 | **4** | Build the **review page**; the researcher checks what to keep, rewords bullets in place, picks choices, comments, and pastes **Copy my review** → apply it → show **one short list of corrections** and ask to approve just those | Every screen reviewed; corrections approved |
@@ -79,7 +79,7 @@ If native pop-ups are unavailable, state **“Inline fallback — native checkli
 
 Every real run's final Doc uses the team's standard research plan design, bundled in `scripts/team_layout.py` (no personal template, private reference Doc, or local script is needed). Don't ask which style to use, and don't apply any other template on top, even one the researcher's own settings name as their default.
 
-- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, `Last updated: Month Year`, then the RACI as four bullets in smaller text: bold role label, every person as a **Google people chip**, team in plain text after it.
+- **Opening:** gray serif breadcrumb in the team format `Area | Topic Research Project Plan | Quarter Year`, dark-green serif title, the **Decision rule:** line (built from the decision row's `Proposed definitions…` bullet, or its first bullet; never written by hand), `Last updated: Month Year`, then the RACI as four bullets in smaller text: bold role label, every person as a **Google people chip**, team in plain text after it. A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip.
 - **Warning banner** (test runs only) right after the RACI.
 - **Project Plan Overview** table: label column in bold; dark-green title-case bands **Key Information** and **Project Details**; inside cells, bold only the sub-heads (**Business context**, **Motivation for research**, **Leading hypotheses**) and the underlined **In scope for now:** line; underline lead-in words (<u>Why now:</u>, <u>The problem:</u>, <u>Evidence gap:</u>); no bold in Existing insights or Objectives; Objectives are numbered.
 - **Research Timeline** after the overview: one row per phase (four phases), a Phase column plus one column per week (or day or month), a green bar in each phase's period, and an italic note with the legend.
@@ -90,9 +90,13 @@ Every real run's final Doc uses the team's standard research plan design, bundle
 
 ## Step 1: Gather study inputs and orient the researcher
 
+### Who is asking — before anything else
+
+This skill writes plans for UX researchers. If the request or the PRD shows that the person running the skill isn't a UX researcher (for example, a designer or PM planning their own study), don't write a plan and don't name them as the plan's researcher. If the `diy-triage` skill is installed, hand the request to it; otherwise tell them to contact their UX research partner. Then stop. When nothing says otherwise, treat the person as the researcher; don't ask.
+
 ### Connection check — first, before any questions
 
-**Run the bundled Gohan + gws check first.** Before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no document content.
+**Run the bundled Gohan + gws check first.** Right after the who-is-asking check, before anything else, run `python3 scripts/check_connections.py` from this skill's folder, outside the Claude Code sandbox (gws reads the system keychain, which the sandbox blocks). Paste the banner it prints, word for word, as the first lines of your first message. It confirms Gohan is connected and gws is signed in, using one tiny Google Drive metadata call; it reads no document content.
 
 - **✅ both lines:** continue.
 - **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the steps below that need no connection. The final Doc can't be created until both lines are ✅; re-run the check before Step 6.
@@ -137,6 +141,7 @@ From the description, draft the one decision the study will inform, then challen
 - Is there one primary “must answer” decision?
 - Is it a real fork—a different finding leads to a different action?
 - Is the decision still open, answerable in the available time, and owned by a named person?
+- Is it researchable? Split the ask into what a study can answer, what needs analytics or a data partner, and what is already a product decision. Plan only the first; name the other two in Dependencies & guardrails (`references/content-rules.md` §5). If nothing researchable remains, use **Document as closed & stop**.
 
 If the request is only a goal such as “inform strategy” or “understand users,” propose a sharper decision in chat. If the answer has already been chosen, do not run discovery under confirmatory framing. The kickoff pop-up below always offers three explicit branches. Recommend **Reopen or reframe** when the decision is still open or the requester is open to changing the direction (for an open decision it means “go ahead with the drafted decision, sharpened if needed”); otherwise recommend **Measure implementation risk**:
 
@@ -199,7 +204,7 @@ Distinguish completed findings from adjacent work still in progress. Completed e
 
 ## Step 3: Draft the whole plan at once
 
-Load `references/content-rules.md` (the content source of truth) and draft **every** row in one pass, in the team template's wording. Check each row against its rules while drafting. Follow the working-file rules in `references/source-and-delivery-safety.md`: use a persistent **private, non-repository working directory**, not `/tmp`; create it owner-only (`mkdir -m 700 FOLDER`; the bundled scripts write their files owner-only, mode 0600); keep minimum necessary content. Save the draft there as `DRAFT.md`, in the format of `tests/fixtures/team-plan.md`.
+Load `references/content-rules.md` (the content source of truth) and draft **every** row in one pass, in the team template's wording. Check each row against its rules while drafting. Follow the working-file rules in `references/source-and-delivery-safety.md`: use a persistent **private, non-repository working directory**, not `/tmp`; create it owner-only (`mkdir -m 700 FOLDER`; the bundled scripts write their files owner-only, mode 0600); keep minimum necessary content. Save the draft there as `DRAFT.md`, in the format of `tests/fixtures/team-plan.md`; its overview header is `| Section / element | Plan content |` (the older `Approved content` is still accepted) and never appears in the Doc.
 
 ### Background & Context rows
 
@@ -213,7 +218,7 @@ Auto-draft the breadcrumb (`Area | Topic Research Project Plan | Quarter Year`),
 
 ### Research design — the minimum valid method
 
-Start with the minimum evidence needed to move the approved decision—not the most comprehensive study possible. Draft the recommended design into the rows, and put it plus up to two meaningful alternatives into the page's **Method** choice, with a one-line why for each. Weigh speed, researcher bandwidth and simplicity: when a lighter method (for example, an unmoderated test) can answer the decision, recommend it.
+Start with the minimum evidence needed to move the approved decision—not the most comprehensive study possible. Draft the recommended design into the rows, and put it plus up to two meaningful alternatives into the page's **Method** choice, with a one-line why for each (for an alternative, why it was passed over). Weigh speed, researcher bandwidth and simplicity: when a lighter method (for example, an unmoderated test) can answer the decision, recommend it.
 
 Choose the method family based on the evidence need:
 
@@ -245,7 +250,7 @@ For multi-item rows, draft each method, phase, criterion, measure, or analysis s
 Use separate Markdown list lines in multi-item cells; the Doc turns them into true Google Docs bullet paragraphs, never typed bullet glyphs or run-on sentences.
 
 
-- **Objectives:** numbered, no bold, each with what it decides; never pad to a quota.
+- **Objectives:** numbered, no bold, at most four, each with what it decides; never pad to a quota.
 - **Key research questions:** broad, one per objective.
 - **What decisions will be made with this research?** each fork as a bullet; define outcomes once with an underlined `Proposed definitions, to confirm with the decision owner in Week 1:` lead-in, and reuse those exact terms.
 - **Method & approach** and **Deliverable format** open with the underlined bold `In scope for now:` line.
@@ -272,6 +277,8 @@ Place the banner for the run type set in Step 1 after the RACI block, copied exa
 | Any other test, including one on real, authorized inputs | `⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.` |
 | Not called a test (real study) | No banner |
 
+A mock or test plan also ends with its footer, copied exactly as the Markdown's last line (a `> ` line): `Demo data — do not cite. Mock inputs, not a real study.` for mock inputs, `Test run — do not cite. Made to test the workflow, not a stakeholder deliverable.` for any other test. A real study has none (`references/content-rules.md` §1).
+
 Record `RUN_TYPE` from Step 1, independently of the Markdown: `mock` for invented inputs, `test` for authorized real-input tests, `real` otherwise. Pass `--run-type "$RUN_TYPE"` to every `team_layout.py` command below except `preflight`. A missing, wrong, duplicated or misplaced test banner blocks lint, HTML and publication; the delivered Doc and page 1 must retain it. A Markdown-only test stops before native preflight; it needs neither Poppler nor a PDF.
 
 ### Checks before the page
@@ -290,7 +297,7 @@ Build the bundled step-by-step page (`assets/section-review.html` via `scripts/r
 python3 scripts/review_page.py build DRAFT.md review.html --choices choices.json
 ```
 
-The page shows the title and subtitle at the top and starts straight with **Business context**. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box.
+The page shows the title and subtitle at the top and starts straight with **Business context**. It has six short screens with a big **Next** button: Background & Context (Business context, Motivation for research, Prior insights, Hypotheses), Objectives & Key research questions, Method & approach, Sample & protocol, Guardrails & deliverables, Timeline & team (RACI). Every bullet is a small checkbox that starts **unchecked** — the researcher checks what to keep (“check whichever you want to approve”). “(Recommended)” appears only on the methodology and timeline choices; a skipped choice uses the Recommended option. Every checkable bullet also has an **“Edit wording”** link that opens a box with its wording, so the researcher can reword it in place; the new wording is used only if the bullet is checked. Every block has its own **“Comment for Claude to edit”** box. Each Timeline phase also lets the reviewer reword its `Week N: Name` label; `apply` rejects a label that doesn't start with its timing. The page saves picks and edits in this browser for this draft, so a reload keeps them; **Clear saved picks** removes them, and saved reviews expire after 14 days.
 
 1. **Open it** with `open -g review.html` (outside the sandbox) and also give its full file path, so the researcher can open it from Finder if the page didn't appear (a `file://` link may not be clickable from the chat). Say: *“Check what you want to keep on each screen, pick the method options, and add comments for me. Then press **Copy my review** and paste it here.”*
 2. **Wait for the pasted review.** Save it to `review.txt` with a file-writing tool (never on a command line), then apply it with the same choices file as at build:
@@ -320,18 +327,22 @@ Start from the `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN
 | Dimension | Check |
 |---|---|
 | **Strategic alignment** | One clear primary decision; each objective and question changes that decision. |
+| **Researchability** | Parts of the ask that need analytics or are already-made product decisions are named in Dependencies & guardrails, not planned as research. |
 | **Existing evidence** | Claims are sourced; completed findings are separated from in-flight work. |
 | **Quote provenance** | Every quoted phrase is confirmed word for word against the cited source artifact opened in this run; otherwise it is paraphrased without quote marks. Never confirm a quote against internal notes, memory, summaries, or trackers. |
 | **Content rules** | Background has 3–6 bullets and opens with Why now and Strategic fit; every hypothesis has its origin label; each row follows `references/content-rules.md`. |
-| **Objectives and questions** | Objectives are statements; questions are broad, concise, and mapped to objectives. |
+| **Objectives and questions** | At most four objectives, each a statement led by an output verb; questions are broad, open, concise, and mapped to objectives. |
 | **Hypotheses** | Beliefs are explicit, falsifiable where possible, and grounded rather than invented. |
 | **Method fit** | The method is the leanest valid path; alternatives and confidence tradeoffs were considered. |
+| **Method limits** | Method & approach ends with a Won't tell us bullet; every method answers at least one key research question, and every question has a method. |
 | **Sample / evaluator viability** | Behavioral criteria, independence, exclusions, coverage, and feasibility are appropriate when applicable. |
-| **Measures and analysis** | Each measure or analytical step supports the decision; thresholds are evidence-based rather than universal defaults. |
-| **Timeline realism** | Approval, recruiting or setup, fieldwork/evaluation, analysis, and readout fit the dates. |
+| **Measures and analysis** | Each measure or analytical step supports the decision; thresholds are evidence-based rather than universal defaults, and signed off in Week 1 before any data is analyzed. |
+| **Timeline realism** | Approval, recruiting or setup, fieldwork/evaluation, analysis, and readout fit the dates, and the readout lands before the decision date. |
+| **Field readiness** | Participant studies plan a no-show buffer, a pilot session, and analysis time sized to the fieldwork rather than squeezed into the readout week. |
 | **Deliverable fit** | Each artifact helps a named decision-maker act. |
 | **Ethics and Responsible AI** | Consent, privacy, fairness, accessibility, security, attribution, and human authority are protected. |
 | **Misinterpretation risk** | The plan names the most important limitation, assumption, and over-generalization risk. |
+| **Conclusiveness risk** | Dependencies & guardrails names the risks to a clear answer, each with a mitigation, and what the team will do if results are mixed. |
 
 Do not append this internal critique to the stakeholder plan unless the researcher asks. Fold clear fixes into the assembled plan, then move to the two-reviewer check before creating the Doc.
 

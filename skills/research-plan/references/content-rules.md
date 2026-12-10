@@ -6,14 +6,14 @@ This file is the content source of truth for `/research-plan`. Every final Googl
 
 ## Canonical order
 
-1. Opening block: breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, last-updated date, RACI roles (Responsible, Accountable, Consulted, Informed), and a warning banner when applicable.
+1. Opening block: breadcrumb (`Area | Topic Research Project Plan | Quarter Year`), title, the **Decision rule:** line, last-updated date, RACI roles (Responsible, Accountable, Consulted, Informed), and a warning banner when applicable.
 2. **Project Plan Overview** heading, then Topic and TL;DR Summary of findings: *“To be filled out at the end of the study.”*
 3. **Key Information** band: Background, Existing insights, Objectives, Key research questions, Hypotheses, What decisions will be made with this research?
 4. **Project Details** band: Method & approach, conditional rows, What does success look like?, Dependencies & guardrails, Deliverable format, Next steps.
 5. **Research Timeline** heading and the Phase × Week table, with an italic note.
 6. **Appendix** band: Additional UXR docs, Resources from XFN.
 
-In the draft Markdown (`tests/fixtures/team-plan.md`), the Appendix rows sit at the end of the overview table under an `APPENDIX` band and the timeline follows the table; the builder places the timeline before the Appendix.
+In the draft Markdown (`tests/fixtures/team-plan.md`), the overview table's header is `| Section / element | Plan content |` (the older `Approved content` header is still accepted); the header never appears in the Doc. The Appendix rows sit at the end of the overview table under an `APPENDIX` band and the timeline follows the table; the builder places the timeline before the Appendix.
 
 ### Emphasis
 
@@ -22,6 +22,8 @@ Bold only the left-column labels, the sub-heads inside a cell (**Business contex
 ## Source-use, disclosure, and provenance boundary
 
 Audit the primary decision before discovery. If the answer is already chosen, the plan must reframe an open decision, measure implementation risk honestly, or stop and document the decision as closed; it must not disguise confirmatory work as open research.
+
+Then check that the ask is researchable. Split it into three parts: what a study can answer, what needs analytics or a data partner instead, and what is already a product decision that no finding will change. Plan only the first part. Name the other two in Dependencies & guardrails so the requester can route them; if nothing researchable remains, document the decision as closed instead of writing a plan.
 
 **Connector access is not requester authorization.** Before discovery, confirm requester authority and **approved AI processing** for every non-public source or bounded source class. Record the **intended audience** and **source ACL**, plus **quote/link disclosure** permission; the finished plan must not expose a quote, link, or fact beyond the permission of its source.
 
@@ -39,12 +41,13 @@ Order:
 
 1. Short title-case breadcrumb.
 2. Wide, stakeholder-facing research-plan title.
-3. `Last updated: [Month Year]`.
-4. RACI as four true bullet paragraphs.
-5. Warning banner, when applicable.
-6. Optional short context note, only for a historical or interpretation caveat the reader needs before the timeline.
+3. The **Decision rule:** line. The builder makes it from the decision row's `Proposed definitions…` bullet, or the row's first bullet when there is none; never write it by hand.
+4. `Last updated: [Month Year]`.
+5. RACI as four true bullet paragraphs.
+6. Warning banner, when applicable.
+7. Optional short context note, only for a historical or interpretation caveat the reader needs before the timeline.
 
-Always include all four roles. Unknown names use `[TBD — fill in]`.
+Always include all four roles. A role with no confirmed person stays `[TBD — fill in]` as plain text, never a chip.
 
 - **Responsible:** the researcher running the study.
 - **Accountable:** the owner of the decision.
@@ -62,6 +65,16 @@ Any other test, including one on real, authorized project inputs, uses this line
 > ⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.
 
 The builder accepts only these two lines; any other line starting with ⚠️ fails.
+
+A mock or test plan also ends with one footer line, copied exactly as the Markdown's last line (a `> ` line). A test on invented inputs uses:
+
+> Demo data — do not cite. Mock inputs, not a real study.
+
+Any other test uses:
+
+> Test run — do not cite. Made to test the workflow, not a stakeholder deliverable.
+
+A real study has no footer. The builder repeats the footer at the end of the HTML, on every printed page, and in the Doc's page footer. `lint`, `publish` and `verify` fail without it; if its em dash (U+2014) has turned into a comma or hyphen, `lint` names the expected line and the first character that differs.
 
 ## 2. Topic and TL;DR
 
@@ -115,6 +128,8 @@ Include up to five findings that materially shape this study; include fewer when
 
 Quote marks mean word for word from the cited source artifact (the report, transcript, product requirements document, or doc itself), opened in this run. Never quote internal notes, memory, summaries, trackers, or session notes, and never put quote marks around a paraphrase. Paraphrase and cite instead; if a line can't be checked against its source, paraphrase it. The `lint` check lists every quote of four or more words for confirmation.
 
+Participant-facing task or probe wording is the plan's own script, not a source quote. Write it right after a `Task:` or `Probe:` label, for example Probe: “What did you expect to happen next?”; `lint` then skips it for CONFIRM QUOTE. Any other quoted string of four or more words still needs word-for-word confirmation.
+
 A reader who reads only the first sentence of each insight should still know which figures are preliminary and what each figure is a share of.
 
 Do not treat an in-flight adjacent project as a completed insight. Put it in Background or Dependencies & guardrails as coordination context. If no relevant prior research exists, state: *“No prior user research on [topic] — this is net-new territory.”*
@@ -128,11 +143,23 @@ Objectives are statements, not questions. Use a numbered list, with no bold; eac
 
 Do not force exactly three. Use the minimum complete set, usually 2–4. Every objective must pass Anderson’s test: “I need [information] to make [decision] that affects [goal].”
 
+- **At most four.** Each objective turns into several guide questions or tasks, so five or more won't fit one study. Propose splitting the study or deferring the weakest objective instead.
+- **Lead with an output verb** that says what the study will produce: *identify*, *evaluate*, *compare*, *describe*, *quantify*, or *prioritize*. Avoid *understand* and *explore*; they never tell the team when the objective is met.
+- **Write each objective as the decision it serves.** “Evaluate whether first-time users can finish the new checkout without help, to decide whether it ships next quarter” beats “Understand checkout.”
+
 ### Key research questions
 
 These are broad project-level questions, not interview probes. Use a true bulleted list; each item contains one bold strategic question and, when needed, one sentence of framing.
 
 Do not put TEDW prompts (“Tell me…”, “Explain…”, “Describe…”, “Walk me through…”) here. Those belong in a moderation or discussion guide. Use the minimum complete set and map each question to an objective.
+
+Keep each question open, and don't assume the answer. Open words (*what*, *how*, *where*, *when*, *why*) work better than closed ones (*do*, *does*, *will*, *can*), which invite a yes or no. A question that presumes the feature is the answer belongs in the decisions row, not here. Rewrite weak drafts before the review page:
+
+| Weak | Stronger |
+|---|---|
+| Do users like the new dashboard? | Where in the dashboard do people hesitate or backtrack, and what are they trying to find at that moment? |
+| Why is sign-up conversion low? | What do people expect to happen during sign-up, and where does the experience differ from that expectation? |
+| Will people use saved lists? | How do people keep track of things they plan to come back to today, and what makes that work or fail for them? |
 
 ### Hypotheses
 
@@ -140,6 +167,8 @@ Use the heading **Hypotheses** only. Include concise, falsifiable team beliefs t
 
 - *(Researcher hypothesis, inferred from [source and the specific evidence].)* when the researcher derived it from a source;
 - *(Stakeholder assumption, stated by [role] in [source].)* only when a stakeholder actually stated the belief. Never label a researcher inference as a stakeholder assumption.
+
+Before drafting, sort what the inputs and stakeholders believe into **facts** (sourced), **opinions** (someone's stated view) and **guesses** (assumptions nobody has checked). Facts go in Background or Existing insights. Opinions and guesses are hypothesis candidates; start with the ones the decision depends on most and the team is least sure of, and give each its origin label. When a hypothesis predicts an outcome, write it in this form so its success measure stays visible: *“We believe [change] for [these people] will achieve [outcome].”* If the team can't yet state a belief about its users, that calls for open research questions, not a weak hypothesis.
 
 Do not combine hypotheses with a second category of stakeholder questions. If no hypothesis is grounded in evidence or an explicit stakeholder assumption, keep the row and state: *“No hypotheses confirmed at planning time.”* Do not invent one to fill the space.
 
@@ -159,19 +188,19 @@ Do not add a research-priorities or themes row.
 
 | Row | Rule |
 |---|---|
-| **Method & approach** | Always include. Lead with the minimum valid evidence needed to move the decision. Put each method, phase, or procedure in its own true Google Docs bullet paragraph. Offer a faster/lower-confidence or slower/higher-confidence alternative during approval, but include only the chosen approach in the plan. |
+| **Method & approach** | Always include. Lead with the minimum valid evidence needed to move the decision. Put each method, phase, or procedure in its own true Google Docs bullet paragraph. Say which key research questions each method answers: cut a method that answers none, and fix a question no method answers. Add a second method only when it answers a question the first can't; don't add one just to triangulate. Close with one bullet that starts `<u>Won't tell us:</u>` and names the method's main blind spot (for example, interviews show what people say, not what they do). Offer a faster/lower-confidence or slower/higher-confidence alternative during approval, with why it was passed over, but include only the chosen approach in the plan. |
 | **What does success look like?** | Always include. Define success in the context of the product requirements document (PRD), research question, and decision. A numeric threshold is appropriate only when the evidence supports one; otherwise define the credible evidence or decision-readiness outcome. |
-| **Dependencies & guardrails** | Always include. Use true bullet paragraphs for dependencies, sequencing constraints, ethics, privacy, accessibility, decision boundaries, and known interpretation risks. Attach an owner or date when one exists. Add a guardrail that names every preliminary figure the plan cites and states that each is a starting point, not a result. |
+| **Dependencies & guardrails** | Always include. Use true bullet paragraphs for dependencies, sequencing constraints, ethics, privacy, accessibility, decision boundaries, and known interpretation risks. Attach an owner or date when one exists. Add a guardrail that names every preliminary figure the plan cites and states that each is a starting point, not a result. Name the main risks to a clear answer, each with its mitigation (for example, no-shows, a hard-to-recruit segment, an unstable prototype, or a segment the decision depends on that the sample won't cover). Say what the team will do if results are mixed (for example, narrow the decision to the covered segment or run a follow-up round) rather than overstating them. Name any part of the ask that needs analytics or is already a product decision, so the requester can route it. |
 
 ### Conditional rows
 
 | Row | Include when |
 |---|---|
-| **Sample & evaluators** | Include only when relevant: the study recruits participants, uses human evaluators, requires sampling strata, or needs defensible coverage. State behavioral criteria before demographics, sample rationale, exclusions, and evaluator independence where applicable. State precision for the allocation actually planned (proportional, or equal strata re-weighted, which is wider), and say that per-stratum estimates are wider. Mark strata provisional when the source does not define them all, and report very small strata descriptively rather than as rates. |
+| **Sample & evaluators** | Include only when relevant: the study recruits participants, uses human evaluators, requires sampling strata, or needs defensible coverage. State behavioral criteria before demographics, sample rationale, exclusions, and evaluator independence where applicable. State precision for the allocation actually planned (proportional, or equal strata re-weighted, which is wider), and say that per-stratum estimates are wider. Mark strata provisional when the source does not define them all, and report very small strata descriptively rather than as rates. Size a qualitative sample per segment the decision depends on, not only in total. Plan for no-shows: recruit about 20–30% over the seated sample (for example, recruit 7 to seat 5); the planned N stays the seated number. When a screener is in scope, it asks behavioral questions before demographic ones and includes distractor answers, so the target answer can't be guessed. For a small qualitative sample, add one sentence saying what counts as a pattern at the planned n and what is only an illustrative observation; the researcher sets the count (for example: “With 8 participants, an issue seen in 3 or more sessions is reported as a pattern to explore; one seen once or twice is an illustrative observation. Findings are reported as counts, such as 5 of 8, never as bare percentages.”). |
 | **Measures & analysis** | Include only when relevant: the decision depends on metrics, scoring, comparison, statistical precision, coding, adjudication, or a defined analysis approach. Put every measure and analysis step in its own true Google Docs bullet paragraph. When the decision is an investment call, include an absolute-impact measure (the rate gap × volume, in affected units per week or month), not rates alone. |
-| **Stimuli & protocol** | The study evaluates concepts, designs, tasks, scenarios, content, or benchmark cases. Name counterbalancing or blinding when needed. |
+| **Stimuli & protocol** | The study evaluates concepts, designs, tasks, scenarios, content, or benchmark cases. Name counterbalancing or blinding when needed. When matched stimulus sets are compared on time-to-choice or preference, say how item familiarity and image appeal are controlled, and pilot any timed task first (`research-plan-methodology.md` §12). |
 | **Recruitment & incentives** | Operational recruiting details materially affect feasibility or ethics. |
-| **Data sources & coverage** | Behavioral, log, corpus, benchmark, or secondary-data work requires explicit source and coverage definitions. |
+| **Data sources & coverage** | Behavioral, log, corpus, benchmark, or secondary-data work requires explicit source and coverage definitions. When secondary data is only a supporting input to a lighter study (for example, an interview study that checks one dashboard), fold it into a Method & approach bullet and leave this row out. Keep the row when the main evidence is log, corpus, benchmark, or secondary data, or when there is more than one source or a coverage gap the reader must know. |
 | **Platforms & tools** | Tool choice changes study execution, access, security, or handoff. |
 
 Use the study’s language for any additional conditional row. Do not create generic rows that add no decision value.
@@ -208,6 +237,12 @@ Write exactly four phases, each as `Week N: Short name | one-sentence milestone`
 - recruiting, fieldwork, synthesis, and readout milestones for participant studies;
 - a Research Operations (ResOps) recruiting lead-time note, in Dependencies & guardrails, only when the standard recruiting workflow applies.
 
+Anchor the timeline to the date the decision will be made (a planning cycle, launch review, or roadmap lock): the readout phase lands before it, and if it can't, the deadline rule below applies. When no source names the date, add `Decision date: [TBD — fill in]` to Dependencies & guardrails.
+
+The first phase (usually Week 1) includes a sign-off before any data is analyzed: the decision owner, usually the PM, and the analyst, when one works on the data, agree the proposed outcome definitions and, when the study uses them, who or what is eligible to be counted, the materiality threshold, and the minimum cell size. A threshold set after seeing the results is not a decision rule.
+
+For participant studies, run a pilot session before the main fieldwork, inside one of the four phases (for example, `Week 2: Pilot & sessions | Run one pilot session, adjust the guide, then run the remaining sessions.`). Size the analysis phase to the fieldwork rather than squeezing it into the readout week, and state the ratio in that phase's milestone: about twice the session time (18F's conservative default) or one hour of analysis per two hours of sessions (GOV.UK's lighter rule); see `research-plan-methodology.md` §11.
+
 Don't force generic recruiting milestones into a study that doesn't recruit. If the minimum valid design cannot fit the requested deadline, require a choice: descope the decision or evidence need, extend the timeline, or pause/escalate the study. Record the accepted tradeoff in Dependencies & guardrails; do not silently compress the design below validity.
 
 ### Next steps
@@ -230,6 +265,8 @@ Include prior studies and research-owned artifacts such as the research brief, m
 “XFN” means cross-functional partners. Include partner-owned inputs such as the product requirements document, design files, technical framework, scorecard, experiment plan, requirements, and kickoff notes.
 
 Auto-carry every relevant document surfaced in the kickoff inputs into one of these two rows. Every item must be clickable: Google files become file chips, everything else is a blue, underlined link. Plain text is for unresolved items only: use `TBD - …` (or `[TBD — fill in]`). If nothing was selected for a required Appendix row, keep its single `TBD - fill in` item. For a pasted source without a link, or a future artifact, use that TBD convention with the source/date or “to be created”; do not create fake links.
+
+**Figma vs Drive links:** a Figma link isn't a Google file, so it shows as a blue external link, not a file chip. Use the Figma URL when readers have Figma access and need the live design. Add a Drive export (a PDF or image) when some readers lack Figma access or the plan must point to the exact version tested.
 
 Nothing follows these two Appendix rows.
 
@@ -283,4 +320,5 @@ If the connected Google Docs environment can't apply or verify this layout, **bl
 - 2026-10-03 (live test run on real, authorized inputs): a TEST RUN banner joined the TEST ARTIFACT banner, chosen by a run-type question asked only for tests. Timeline milestones are now measured against the 544.4pt cell width, and a `timeline` check runs before the Timeline approval instead of at Doc creation. Background and hypothesis rules are checked before each pop-up and again by a `lint` check at assembly, and a Background with no sourced reason for the timing opens with `**Why now:** [TBD — fill in]`; quote marks now require the source artifact itself, never internal notes. The multi-agent review is offered once, with a skip option and a standard critique-only disclosure. A `send` helper applies Google Docs batches through `gws` without putting them in a shell command, and the manifest now fails if the skill files change mid-run.
 - 2026-10-05: the run-type question was removed; a run is a test only when the person starting it says so, and the banner follows from that. The Option 4 — Leadership layout is stated as the automatic default for every final Doc, never replaced by a researcher's personal default template. Recovery rules gained explicit limits: one rerun of a failed reviewer, one re-import after a malformed import, three correction rounds, then a standard blocked result.
 - 2026-12-03 (live teammate-view test on a real PRD): a PRD may be read under the researcher-shared PRD basis in the source and delivery safety reference; the kickoff drops the Drive question (the Doc goes in the PRD's folder) and names the multi-agent check's two agents; the review page became six short screens with unchecked checkboxes, Recommended only on methodology and timeline choices, and a comment box per block; after the review, Claude shows only the corrections for approval; the final Doc moved from the Option 4 layout to the team's research plan template, with people chips, file chips, a four-phase timeline, underlined lead-ins, and a clickable-Appendix check.
+- 2026-12-09 (pre-launch QA): a non-researcher is routed to `diy-triage` (or their UX research partner) before any plan is written; the decision audit splits the ask into study, analytics and already-made decisions; objectives are capped at four, lead with output verbs and name the decision they serve; key research questions use open wording, with weak-to-stronger rewrites; hypotheses start from a facts, opinions and guesses sort and may use the “We believe … will achieve …” form; Method & approach maps methods to questions, ends with a Won't tell us bullet and adds methods only when they answer a new question; Dependencies & guardrails names risks to a clear answer with mitigations and a plan for mixed results; Sample & evaluators sizes per segment, plans for no-shows, sets screener hygiene and says what counts as a pattern at the planned n; the Timeline anchors to the decision date, signs off thresholds in Week 1 before analysis, includes a pilot and states an analysis-time ratio; guidance added for matched stimulus sets, timed tasks, folding Data sources & coverage into Method, and Figma vs Drive links. The objective, question, method and timeline ideas were ported from an October 2026 comparison with public research handbooks, rewritten for the team template.
 - 2026-12-09 (simulated teammate run): each checkable bullet on the review page gained an “Edit wording” control; `apply` uses the edited wording for a kept item, lists it as `REWORDED` in the corrections, and never brings back an edited item that was left unchecked. A test run that makes no Doc approves its corrections with “Approve the corrections (Recommended)” instead of “Build the Doc”. Working folders are created owner-only and the bundled scripts write files with mode 0600. A brief shared as a local file or pasted text asks once for the Drive folder when a Doc will be created.

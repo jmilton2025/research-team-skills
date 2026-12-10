@@ -14,9 +14,11 @@ bundled here: no personal template, reference Doc, or local script is required.
 `publish` imports the HTML into the confirmed Drive folder, sets landscape pages, fixed column
 widths and cell padding, clears stray highlight on divider lines, then replaces RACI names with
 people chips (needs each person's work email in people.json) and Google file links in the
-Appendix with file chips. It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
-the approved contents, role-specific identities, timeline bars and Appendix link types. Use the same
-people.json for publish and verify; an unresolved confirmed name is not a successful verification.
+Appendix with file chips. For a mock or test run it also writes the "do not cite" line into the
+Doc's page footer (every page). It prints the new Doc ID and URL. `verify` re-reads the Doc and checks
+the approved contents, role-specific identities, timeline bars and Appendix link types, the decision
+rule under the title, and (mock/test) the page footer on every PDF page. Use the same people.json for
+publish and verify; an unresolved confirmed name is not a successful verification.
 """
 from __future__ import annotations
 
@@ -46,24 +48,86 @@ APPENDIX_ROWS = ["Additional UXR docs", "Resources from XFN"]
 BANNERS = ("⚠️ TEST ARTIFACT — mock inputs, not a real study. Do not use as a deliverable.",
            "⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.")
 RUN_BANNERS = {"mock": BANNERS[0], "test": BANNERS[1], "real": None}
+# A one-line "do not cite" footer on every exported page of a mock or test plan (never a real one):
+# the last line of the Markdown, the last paragraph of the HTML (and each printed page), and the
+# Google Doc's page footer. It starts with neither the banner prefixes nor "TEST", on purpose.
+FOOTERS = ("Demo data — do not cite. Mock inputs, not a real study.",
+           "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable.")
+RUN_FOOTERS = {"mock": FOOTERS[0], "test": FOOTERS[1], "real": None}
+FOOTER_LIKE = re.compile(r"^(?:Demo data|Test run)\b.*\bdo not cite\b", re.I)
+DECISION_ROW, DECISION_LABEL = "What decisions will be made with this research?", "Decision rule:"
+# Plan-writing rules from content-rules.md (Objectives, Key research questions, Method & approach),
+# flagged as FIX OR ACCEPT: the researcher may keep a deliberate exception.
+MAX_OBJECTIVES = 4
+VAGUE_OBJECTIVE_VERBS = ("understand", "explore")
+CLOSED_QUESTION_WORDS = ("do", "does", "will", "can", "is", "are")
+WONT_TELL_US = re.compile(r"^won['’]t tell us:", re.I)
+
+
+def first_difference(found: str, expected: str) -> str:
+    """Name the first character where a pasted line differs, e.g. an em dash turned into a comma."""
+    i = next((k for k, (a, b) in enumerate(zip(found, expected)) if a != b), min(len(found), len(expected)))
+    def around(text):
+        return text[max(0, i - 12):i + 12]
+    note = ' — its em dash "—" (U+2014) is missing; an editor or hook may have swapped it' if "—" in expected and "—" not in found else ""
+    return f'character {i + 1}: found "{around(found)}", expected "{around(expected)}"{note}'
+
+
+def banner_rule(mode: str) -> str:
+    return (f'copy this banner exactly, right after the RACI (the dash is an em dash "—", U+2014): '
+            f'{RUN_BANNERS[mode]}')
+
+
+def footer_rule(mode: str) -> str:
+    return (f'copy this footer exactly as the last line of the plan, as a "> " line (the dash is an em dash "—", '
+            f'U+2014): {RUN_FOOTERS[mode]}')
+
+
+def check_footer(lines: list[str], mode: str) -> list[str]:
+    expected = RUN_FOOTERS[mode]
+    marks = [line for line in lines if line in FOOTERS or FOOTER_LIKE.match(line)]
+    if not expected:
+        return [f"A real run has no demo-data footer; remove: {marks[0]}"] if marks else []
+    body = [line for line in lines if line]
+    if marks == [expected] and body and body[-1] == expected:
+        return []
+    if not marks:
+        return [f"Missing footer for a {mode} run; {footer_rule(mode)}"]
+    if len(marks) > 1:
+        return [f"Duplicate footer for a {mode} run; keep one, {footer_rule(mode)}"]
+    if marks[0] != expected:
+        return [f"Wrong footer for a {mode} run ({first_difference(marks[0], expected)}); {footer_rule(mode)}"]
+    return [f"The footer must be the last line of the plan; {footer_rule(mode)}"]
 
 
 def check_banner(markdown, mode):
+    """Run-type checks on the Markdown: the exact test banner after the RACI, and the exact footer."""
     expected = RUN_BANNERS[mode]
     lines = [plain(line.strip().lstrip('> ').strip()) for line in markdown.splitlines()]
     warnings = [line for line in lines if line.startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
+    problems = []
     if warnings != ([expected] if expected else []):
-        return [f"Wrong, missing or duplicate banner for {mode} run"]
-    if expected:
+        if not expected:
+            problems.append(f"A real run has no test banner; remove: {warnings[0]}")
+        elif not warnings:
+            problems.append(f"Missing banner for a {mode} run; {banner_rule(mode)}")
+        elif len(warnings) > 1:
+            problems.append(f"Duplicate banner for a {mode} run; keep one, {banner_rule(mode)}")
+        else:
+            problems.append(f"Wrong banner for a {mode} run ({first_difference(warnings[0], expected)}); {banner_rule(mode)}")
+    elif expected:
         informed = next((i for i,l in enumerate(lines) if l.startswith('- Informed:')), -1)
-        if not (informed >= 0 and lines[informed+1:lines.index(OVERVIEW)] and
+        if not (informed >= 0 and OVERVIEW in lines and lines[informed+1:lines.index(OVERVIEW)] and
                 [l for l in lines[informed+1:lines.index(OVERVIEW)] if l] == [expected]):
-            return ["Test banner must immediately follow the RACI before Project Plan Overview"]
-    return []
+            problems.append(f"Test banner must immediately follow the RACI before Project Plan Overview; {banner_rule(mode)}")
+    return problems + check_footer(lines, mode)
 
 
 TIMING = re.compile(r"^(Weeks?|Days?|Months?) (\d+)(?:\s*[–-]\s*(\d+))?: (.+)$")
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
+# Participant-facing wording written right after a "Task:" or "Probe:" label (e.g. Probe: “What did
+# you expect?”) is the plan's own script text, not a source quote, so CONFIRM QUOTE skips it.
+SCRIPT_LABEL = re.compile(r"(?:^|[\s(\[>-])(?:Task|Probe)(?:\s+\d+)?:\s*$", re.I)
 GWS_FALLBACK = Path.home() / ".config" / "gohan" / "bin" / "gws"
 PAGE_W, PAGE_H, MARGIN = 792, 612, 54          # landscape letter, 0.75in margins
 OVERVIEW_COLS, TIMELINE_LABEL_COL = [150, 534], 160
@@ -136,8 +200,21 @@ def parse(markdown: str) -> dict:
             milestones.append({"label": pair[0], "text": pair[1] if len(pair) > 1 else ""})
         elif s.strip().startswith("*") and s.strip().endswith("*"):
             note = s.strip().strip("*").strip()
+    footer = next((plain(s.lstrip("> ").strip()) for s in reversed(lines) if plain(s.lstrip("> ").strip()) in FOOTERS), None)
+    decision = decision_item(rows)
     return {"crumb": crumb, "title": title, "updated": updated, "raci": raci, "banner": banner,
-            "rows": rows, "milestones": milestones, "note": note}
+            "rows": rows, "milestones": milestones, "note": note, "footer": footer, "decision": decision,
+            "decision_text": f"{DECISION_LABEL} {norm(approved_text(decision))}" if decision else None}
+
+
+def decision_item(rows: list[dict]) -> str | None:
+    """The decision rule shown under the title: the decision row's 'Proposed definitions' bullet
+    (advance / revise / retest, in the study's own terms), else its first item. Always approved
+    wording from that row, never new text."""
+    row = next((r for r in rows if r["label"] == DECISION_ROW), None)
+    lines = [LIST_PREFIX.sub("", line) for line in items(row)] if row else []
+    rule = next((line for line in lines if plain(line).lower().startswith("proposed definitions")), None)
+    return rule or (lines[0] if lines else None)
 
 
 def items(row: dict) -> list[str]:
@@ -171,7 +248,8 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
         except LayoutError as exc:
             failures.append(str(exc))
     if p["banner"] and p["banner"] not in BANNERS:
-        failures.append("Unrecognized warning banner; use the TEST ARTIFACT or TEST RUN line exactly")
+        failures.append("Unrecognized warning banner; copy one of these exactly (the dash is an em dash \"—\", U+2014): "
+                        + " or ".join(BANNERS))
     if len(p["milestones"]) != 4:
         failures.append(f"Research Timeline needs 4 phases; found {len(p['milestones'])}")
     for m in p["milestones"]:
@@ -195,6 +273,24 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
             for h in hyps:
                 if "(Researcher hypothesis" not in h and "(Stakeholder assumption" not in h:
                     flags.append(f"Hypothesis has no origin label: {plain(h)[:90]!r}")
+    if "Objectives" in rows:
+        objectives = items(rows["Objectives"])
+        if len(objectives) > MAX_OBJECTIVES:
+            flags.append(f"Objectives has {len(objectives)} items; at most four fit one study. Split the study or defer the weakest objective.")
+        for o in objectives:
+            words = plain(LIST_PREFIX.sub("", o)).split()
+            if words and words[0].strip(",:;.").lower() in VAGUE_OBJECTIVE_VERBS:
+                flags.append(f"Objective starts with {words[0]!r}; lead with an output verb (identify, evaluate, compare, "
+                             f"describe, quantify or prioritize) and the decision it serves: {plain(o)[:90]!r}")
+    if "Key research questions" in rows:
+        for q in items(rows["Key research questions"]):
+            words = plain(LIST_PREFIX.sub("", q)).split()
+            if words and words[0].strip(",:;.").lower() in CLOSED_QUESTION_WORDS:
+                flags.append(f"Key research question uses closed wording ({words[0]!r} invites a yes or no); reword it "
+                             f"with what, how, where, when or why: {plain(q)[:90]!r}")
+    if "Method & approach" in rows and not any(
+            WONT_TELL_US.match(plain(LIST_PREFIX.sub("", l))) for l in rows["Method & approach"]["lines"]):
+        flags.append("Method & approach needs a closing bullet that starts '<u>Won't tell us:</u>' and names the method's main blind spot.")
     for label in ("Existing insights", "Objectives"):
         if label in rows and any("**" in l for l in items(rows[label])):
             flags.append(f"{label}: no bold inside this row (team template style); underline a lead-in instead.")
@@ -209,6 +305,8 @@ def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[st
         for l in r["lines"]:
             for mt in QUOTE.finditer(l):
                 q = mt.group(1) or mt.group(2)
+                if SCRIPT_LABEL.search(plain(l[:mt.start()]).rstrip("_")):
+                    continue                 # Task:/Probe: wording is the plan's own script, not a quote
                 if len(q.split()) >= 4:
                     quotes.append(f"{r['label']}: “{q}”")
     return failures, flags, quotes
@@ -304,7 +402,8 @@ table{{border-collapse:collapse}}td{{border:1px solid #000;vertical-align:top;pa
 .lab{{font-weight:bold}}.band{{background:{GREEN};color:#fff;font-family:'DM Serif Display';font-size:15pt}}
 .sub{{font-weight:bold}}.sub2{{font-weight:bold;margin-top:10pt}}.scope{{font-weight:bold;text-decoration:underline}}
 .note{{font-style:italic;font-size:9pt;margin-top:4pt}}ul,ol{{margin:0}}a.lk{{color:#000;text-decoration:none}}
-a.ext{{color:#1155CC;text-decoration:underline}}"""
+a.ext{{color:#1155CC;text-decoration:underline}}.decision{{font-size:10pt;margin-bottom:6pt}}
+.demo{{font-style:italic;font-size:8pt;color:#666666;margin-top:14pt}}"""
 
 
 def weeks(milestones: list[dict]) -> tuple[str, list[int], list[tuple[str, set[int], str]]]:
@@ -326,8 +425,10 @@ def to_html(markdown: str) -> str:
     p = parse(markdown)
     unit, cols, phases = weeks(p["milestones"])
     out = [f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>",
-           f'<p class="crumb">{H.escape(p["crumb"])}</p>', f'<p class="title">{H.escape(p["title"])}</p>',
-           f'<p class="updated">{H.escape(p["updated"])}</p>', '<ul class="raci">']
+           f'<p class="crumb">{H.escape(p["crumb"])}</p>', f'<p class="title">{H.escape(p["title"])}</p>']
+    if p["decision"]:
+        out.append(f'<p class="decision"><b>{DECISION_LABEL}</b> {inline(p["decision"])}</p>')
+    out += [f'<p class="updated">{H.escape(p["updated"])}</p>', '<ul class="raci">']
     out += [f"<li>{raci_line(r)}</li>" for r in p["raci"]] + ["</ul>"]
     if p["banner"]:
         out.append(f'<p style="margin-top:10pt;margin-bottom:6pt"><span style="background-color:#FFF2CC;color:#7F6000;font-weight:bold">{H.escape(p["banner"])}</span></p>')
@@ -351,7 +452,14 @@ def to_html(markdown: str) -> str:
     out.append('<tr><td class="band" colspan="2">Appendix</td></tr>')
     for r in [r for r in p["rows"] if r["band"] == "APPENDIX"]:
         out.append(f'<tr><td class="lab">{H.escape(r["label"])}</td><td>{cell_html(r)}</td></tr>')
-    out.append("</table></body></html>")
+    out.append("</table>")
+    if p["footer"]:
+        # Last paragraph on screen; every printed page through the page margin box. publish moves it
+        # into the Google Doc's own page footer.
+        out[0] = out[0].replace("</style>", "@page{@bottom-center{content:" + json.dumps(p["footer"], ensure_ascii=False)
+                                + ";font-family:'DM Sans';font-style:italic;font-size:8pt;color:#666666}}</style>")
+        out.append(f'<p class="demo">{H.escape(p["footer"])}</p>')
+    out.append("</body></html>")
     return "\n".join(out)
 
 
@@ -516,11 +624,57 @@ def check_html_banner(markup, mode):
             if tag in ("li", "p", "h2") and self.parts is not None:
                 self.lines.append("".join(self.parts).strip()); self.parts = None
     reader = Paragraphs(); reader.feed(markup); reader.close()
-    expected = RUN_BANNERS[mode]
+    expected, footer = RUN_BANNERS[mode], RUN_FOOTERS[mode]
     warnings = [t for t in reader.lines if t.startswith(("⚠", "TEST ARTIFACT", "TEST RUN"))]
     idx = next((i for i,t in enumerate(reader.lines) if t.startswith("Informed:")), -1)
     if warnings != ([expected] if expected else []) or (expected and (idx < 0 or reader.lines[idx+1:idx+2] != [expected] or "Project Plan Overview" not in reader.lines[idx+2:])):
-        raise LayoutError("Missing, wrong or misplaced HTML test banner; nothing was created")
+        rule = banner_rule(mode) if expected else "a real run has no test banner"
+        raise LayoutError(f"Missing, wrong or misplaced HTML test banner ({rule}); nothing was created")
+    marks = [t for t in reader.lines if t in FOOTERS or FOOTER_LIKE.match(t)]
+    if marks != ([footer] if footer else []) or (footer and reader.lines[-1:] != [footer]):
+        rule = f"the last paragraph must read exactly: {footer}" if footer else "a real run has no demo-data footer"
+        raise LayoutError(f"Missing, wrong or misplaced HTML footer ({rule}); nothing was created")
+
+
+def footer_setup_requests(doc: dict, footer: str | None) -> list[dict]:
+    """Batch 1 (with the layout): one page footer on every page, and drop the HTML's body copy."""
+    if not footer:
+        return []
+    reqs = [{"updateDocumentStyle": {"documentStyle": {"useFirstPageHeaderFooter": False, "useEvenPageHeaderFooter": False},
+             "fields": "useFirstPageHeaderFooter,useEvenPageHeaderFooter"}}]
+    if not doc.get("documentStyle", {}).get("defaultFooterId"):
+        reqs.append({"createFooter": {"type": "DEFAULT"}})
+    content = doc.get("body", {}).get("content", [])
+    last = next((e for e in reversed(content) if "paragraph" in e and norm(native_text(e["paragraph"]["elements"]))), None)
+    if last and norm(native_text(last["paragraph"]["elements"])) == norm(footer):
+        # Keep the paragraph mark; delete only its text. It is the last body content, so no other
+        # request in this batch moves.
+        reqs.append({"deleteContentRange": {"range": {"startIndex": last["startIndex"], "endIndex": last["endIndex"] - 1}}})
+    return reqs
+
+
+def footer_text_requests(doc: dict, footer: str | None) -> list[dict]:
+    """Batch 3: write the exact footer line into the Doc's default page footer."""
+    if not footer:
+        return []
+    fid = doc.get("documentStyle", {}).get("defaultFooterId")
+    part = doc.get("footers", {}).get(fid) if fid else None
+    if part is None:
+        raise LayoutError("The Doc was created but its page footer is missing; treat it as a partial document")
+    content = part.get("content", [])
+    if norm(" ".join(native_text(e["paragraph"]["elements"]) for e in content if "paragraph" in e)) == norm(footer):
+        return []
+    start = content[0].get("startIndex", 0) if content else 0
+    end = content[-1].get("endIndex", 1) if content else 1
+    reqs = []
+    if end - 1 > start:
+        reqs.append({"deleteContentRange": {"range": {"segmentId": fid, "startIndex": start, "endIndex": end - 1}}})
+    reqs.append({"insertText": {"location": {"segmentId": fid, "index": start}, "text": footer}})
+    reqs.append({"updateTextStyle": {"range": {"segmentId": fid, "startIndex": start, "endIndex": start + utf16_len(footer)},
+                 "textStyle": {"weightedFontFamily": {"fontFamily": "DM Sans"}, "italic": True, "fontSize": pt(8),
+                               "foregroundColor": {"color": {"rgbColor": {"red": 0.4, "green": 0.4, "blue": 0.4}}}},
+                 "fields": "weightedFontFamily,italic,fontSize,foregroundColor"}})
+    return reqs
 
 
 def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None, *, run_type: str) -> dict:
@@ -550,8 +704,11 @@ def publish(html_path: str, name: str, folder: str, people_path: str | None, bin
         if reqs:
             gws(binary, "docs", "documents", "batchUpdate", "--params", json.dumps({"documentId": doc_id}),
                 body={"requests": reqs, "writeControl": {"requiredRevisionId": rev}})
-    d = fetch(); batch(layout_requests(d), d["revisionId"])
+    footer = RUN_FOOTERS[run_type]
+    d = fetch(); batch(layout_requests(d) + footer_setup_requests(d, footer), d["revisionId"])
     d = fetch(); reqs, missing = chip_requests(d, people); batch(reqs, d["revisionId"])
+    if footer:
+        d = fetch(); batch(footer_text_requests(d, footer), d["revisionId"])
     return {"id": doc_id, "url": created.get("webViewLink"), "chips": len(reqs) // 2, "names_without_email": missing}
 
 
@@ -751,7 +908,8 @@ def verify(doc, markdown, people, *, run_type, pdf):
     if not doc.get("revisionId"):
         raise LayoutError("Missing native revision")
     return (check_banner(markdown, run_type) + verify_content(doc, markdown, people)
-            + plan_native.check(doc, parse(markdown), RUN_BANNERS[run_type], page_evidence.read_pages(pdf)))
+            + plan_native.check(doc, parse(markdown), RUN_BANNERS[run_type], page_evidence.read_pages(pdf),
+                                footer=RUN_FOOTERS[run_type]))
 
 
 def main() -> int:

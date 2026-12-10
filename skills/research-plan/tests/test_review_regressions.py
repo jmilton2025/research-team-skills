@@ -179,11 +179,13 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn("| **Hypotheses** | *No hypotheses confirmed at planning time.* |", out)
 
     def test_identical_bullets_follow_checkbox_position(self):
-        text = FIXTURE.replace("- Do customers find the shortcut?<br>", "- Do customers find the shortcut?<br>- Do customers find the shortcut?<br>")
+        q = "- How do customers find the shortcut, and what makes them miss it?<br>"
+        text = FIXTURE.replace(q, q + q)
+        self.assertNotEqual(text, FIXTURE)
         def tweak(rv): rv["row:Key research questions:0"]["checks"] = {"0": True}
         self.apply(text, review_text(text, CHOICES, tweak))
         row = next(l for l in (self.tmp / "APPROVED.md").read_text().splitlines() if l.startswith("| **Key research questions**"))
-        self.assertEqual(row.count("Do customers find the shortcut?"), 1)
+        self.assertEqual(row.count("How do customers find the shortcut"), 1)
 
     # Finding 4 — an untouched team field keeps confirmed people
     def test_mixed_team_field_is_preserved_when_untouched(self):
@@ -209,7 +211,9 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertEqual(blocks["timeline"]["items"][0][1], "Finalize the prototypes and launch the test.")
         for b in blocks.values():
             if b["type"] == "check":
-                self.assertTrue(all(len(it) == 2 and isinstance(it[1], str) for it in b["items"]), b["id"])
+                size = 3 if b["id"] == "timeline" else 2   # a Timeline phase also carries its editable label
+                self.assertTrue(all(len(it) == size and isinstance(it[1], str) for it in b["items"]), b["id"])
+        self.assertEqual(blocks["timeline"]["items"][1][2], "Week 2: Review results")
         tpl = (SKILL_DIR / "assets" / "section-review.html").read_text()
         self.assertIn("Edit wording", tpl)
         self.assertIn("edits:{}", tpl)
@@ -264,6 +268,59 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertNotIn("Synthetic phase text", approved)
         self.assertIn("REWORDED: Timeline: Week 2: Review results: Watch every session and log task success.", r.stdout)
         self.assertIn("RULE: Timeline needs all 4 phases", r.stdout)
+
+    # P17 RP-14: reviewers can reword a Timeline "Week N" label; apply still enforces the timing format
+    def test_timeline_label_edit_rewrites_only_a_kept_phase(self):
+        def tweak(rv):
+            rv["timeline"]["checks"] = {str(i): True for i in range(4)}
+            rv["timeline"]["labels"] = {"1": "Week 2: Watch sessions", "3": "Week 3: Decision readout"}  # 3 is unchanged
+            rv["timeline"]["edits"] = {"1": "Watch every session and log task success."}
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        approved = (self.tmp / "APPROVED.md").read_text()
+        self.assertIn("| Week 2: Watch sessions | Watch every session and log task success. |", approved)
+        self.assertIn("| Week 3: Decision readout | Recommend go, revise, or rethink for each design. |", approved)
+        self.assertNotIn("Week 2: Review results", approved)
+        self.assertIn("REWORDED: Timeline label: Week 2: Watch sessions (was: Week 2: Review results)", r.stdout)
+        self.assertEqual(r.stdout.count("REWORDED: Timeline label"), 1)
+        self.assertEqual(tl.lint(approved)[0], [])
+
+    def test_bad_or_unchecked_timeline_label_edits(self):
+        for bad in ("Wk 2 review", "Review results", "Weeks 3–2: Synthesis", "Week two: Review"):
+            with self.subTest(bad=bad):
+                tweak = lambda rv: rv["timeline"].update(checks={str(i): True for i in range(4)}, labels={"1": bad})
+                r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("must start with its timing", r.stderr)
+                self.assertIn("Week 2: Review results", r.stderr)
+                self.assertFalse((self.tmp / "APPROVED.md").exists())
+        tweak = lambda rv: rv["timeline"].update(checks={"0": True, "2": True, "3": True}, labels={"1": "Not a label"})
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, tweak))
+        self.assertEqual(r.returncode, 0, r.stderr)   # an edit on an unchecked phase is ignored, as for wording
+        self.assertIn("| Week 2: Review results |", (self.tmp / "APPROVED.md").read_text())
+        for bad in (["x"], {"9": "Week 9: Extra"}, {"1": 3}):
+            with self.subTest(bad=bad):
+                r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES, lambda rv: rv["timeline"].update(labels=bad)))
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("label edit", r.stderr)
+
+    # P17 RP-01: the approved Markdown keeps the draft's "do not cite" footer as its last line
+    def test_apply_keeps_the_demo_footer_last(self):
+        r = self.apply(FIXTURE, review_text(FIXTURE, CHOICES))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        approved = (self.tmp / "APPROVED.md").read_text()
+        self.assertEqual(approved.rstrip().splitlines()[-1], "> " + tl.RUN_FOOTERS["mock"])
+        self.assertEqual(tl.check_banner(approved, "mock"), [])
+
+    # P17 RP-09: picks and edits survive a full reload, keyed by this draft, and can be cleared
+    def test_page_saves_picks_per_draft_and_can_clear_them(self):
+        tpl = (SKILL_DIR / "assets" / "section-review.html").read_text()
+        for needle in ('SAVE_KEY=SAVE_PREFIX+DATA.digest', "localStorage", "restore();", 'id="reset"', "Clear saved picks",
+                       "clearSaved()", 'document.addEventListener("input",save)', "labels:{}"):
+            self.assertIn(needle, tpl)
+        self.assertLess(tpl.index("restore();"), tpl.index("render();\n</script>"))
+        # A different draft gets a different key, so stale state from another draft is never restored.
+        self.assertNotEqual(rp.digest(FIXTURE, CHOICES), rp.digest(FIXTURE.replace("Example Feature", "Other Feature"), CHOICES))
 
     def test_malformed_edits_are_rejected(self):
         for bad in ({"9": "x"}, {"0": 5}, ["x"], {"a": "x"}):

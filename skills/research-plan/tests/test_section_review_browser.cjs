@@ -3,7 +3,9 @@
 // It builds the step-by-step review page from the synthetic fixture, clicks through it in a real
 // browser, copies the review, and checks the Markdown that the actual `apply` command writes. It keeps
 // objective 1, keeps objective 2 with new wording typed in place, and rejects objective 3 (even with an
-// edit on it): APPROVED.md must hold exactly objective 1 and the edited objective 2.
+// edit on it): APPROVED.md must hold exactly objective 1 and the edited objective 2. It also reloads the
+// page mid-review (picks and edits must survive, P17 RP-09), rewords a Timeline "Week N" label (RP-14),
+// checks that another draft never restores this draft's picks, and that "Clear saved picks" resets.
 // PW_CHANNEL (default chrome) or PW_EXECUTABLE_PATH selects the browser; PYTHON selects Python 3.
 'use strict';
 const assert = require('node:assert/strict');
@@ -29,7 +31,8 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
 
 (async () => {
   const browser = await chromium.launch(process.env.PW_EXECUTABLE_PATH ? { executablePath: process.env.PW_EXECUTABLE_PATH } : { channel: process.env.PW_CHANNEL || 'chrome' });
-  const tab = await browser.newPage({ offline: true });
+  const context = await browser.newContext({ offline: true });
+  const tab = await context.newPage();
   await tab.goto(pathToFileURL(page).href);
   assert.equal(await tab.locator('section.block h2').first().innerText().then(t => t.split('(')[0].trim()), 'Business context');
   assert.equal(await tab.locator('input[type=checkbox]:checked').count(), 0, 'Every checkbox starts unchecked');
@@ -51,12 +54,33 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   assert.equal(await objectives().nth(1).locator('textarea').inputValue(), EDITED);
   assert.equal(await objectives().nth(1).locator('input[type=checkbox]').isChecked(), true);
   assert.equal(await objectives().nth(2).locator('input[type=checkbox]').isChecked(), false);
+  await tab.reload();                                                         // RP-09: a full reload keeps everything
+  assert.equal(await objectives().count(), 3, 'The reload reopens the same screen');
+  assert.equal(await objectives().nth(0).locator('input[type=checkbox]').isChecked(), true);
+  assert.equal(await objectives().nth(1).locator('input[type=checkbox]').isChecked(), true);
+  assert.equal(await objectives().nth(1).locator('textarea').inputValue(), EDITED);
+  assert.equal(await objectives().nth(2).locator('input[type=checkbox]').isChecked(), false);
+  assert.equal(await objectives().nth(2).locator('textarea').inputValue(), 'Rejected synthetic rewording.');
   for (let i = 0; i < 3; i++) await tab.locator('#next').click();
   const keepFinding = tab.getByRole('checkbox', { name: 'Keep synthetic finding' });
   assert.equal(await keepFinding.isChecked(), false);
   await keepFinding.check();
   assert.equal(await tab.getByRole('checkbox', { name: 'Drop synthetic finding' }).isChecked(), false);
-  await tab.locator('#next').click();
+  await tab.locator('#next').click();                                         // Timeline, Appendix & team
+  const phases = () => tab.locator('section.block').filter({ has: tab.locator('h2', { hasText: /^Timeline/ }) }).locator('.item');
+  assert.equal(await phases().count(), 4);
+  for (let i = 0; i < 4; i++) await phases().nth(i).locator('input[type=checkbox]').check();
+  await phases().nth(1).getByRole('button', { name: 'Edit wording' }).click();
+  const label = () => phases().nth(1).locator('input.lw');
+  assert.equal(await label().inputValue(), 'Week 2: Review results');       // RP-14: the label is editable
+  await label().fill('Wk 2 sessions');
+  assert.match(await phases().nth(1).locator('.lwarn').innerText(), /Keep the timing first/);
+  await label().fill('Week 2: Watch sessions');
+  assert.equal(await phases().nth(1).locator('.lwarn').innerText(), '');
+  await tab.reload();                                                         // label edits survive a reload too
+  assert.equal(await phases().count(), 4, 'The reload reopens the Timeline screen');
+  assert.equal(await label().inputValue(), 'Week 2: Watch sessions');
+  assert.equal(await phases().nth(3).locator('input[type=checkbox]').isChecked(), true);
   await tab.locator('#next').click();
   await tab.locator('#next').click();                                         // Copy my review
   const text = await tab.locator('#out').innerText();
@@ -73,6 +97,31 @@ execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', fixtur
   assert.doesNotMatch(approved, /Synthetic objective three|Rejected synthetic rewording|Identify which design gets customers/);
   assert.ok(out.includes('REWORDED: Objectives: ' + EDITED + ' (was: Identify which design'), out);
   assert.ok(out.includes('LEFT OUT: Objectives: 3. Synthetic objective three to reject. This decides nothing. — edited but not checked, so left out'), out);
+  assert.ok(approved.includes('| Week 2: Watch sessions | Watch every session and record task success. |'), approved);
+  assert.doesNotMatch(approved, /Week 2: Review results/);
+  assert.ok(out.includes('REWORDED: Timeline label: Week 2: Watch sessions (was: Week 2: Review results)'), out);
+  assert.doesNotMatch(out, /Timeline needs all 4 phases/);
+
+  // A different draft has a different digest, so it never restores this draft's saved picks.
+  const otherDraft = path.join(work, 'other.md'), otherPage = path.join(work, 'other.html');
+  fs.writeFileSync(otherDraft, fs.readFileSync(fixture, 'utf8').replace('Example Feature Usability', 'Other Feature Usability'));
+  execFileSync(py, [path.join(skill, 'scripts', 'review_page.py'), 'build', otherDraft, otherPage]);
+  const other = await context.newPage();
+  await other.goto(pathToFileURL(otherPage).href);
+  assert.equal(await other.locator('input[type=checkbox]:checked').count(), 0, 'Another draft starts clean');
+  assert.equal(await other.locator('section.block h2').first().innerText().then(t => t.split('(')[0].trim()), 'Business context');
+  await other.close();
+
+  // "Clear saved picks" removes this draft's saved state, and the page starts over.
+  tab.once('dialog', dialog => dialog.accept());
+  await Promise.all([tab.waitForEvent('load'), tab.locator('#reset').click()]);
+  assert.equal(await tab.locator('section.block h2').first().innerText().then(t => t.split('(')[0].trim()), 'Business context');
+  assert.equal(await tab.locator('input[type=checkbox]:checked').count(), 0, 'Cleared picks stay cleared after the reload');
+  const saved = await tab.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('research-plan-review:'))
+    .map(k => JSON.parse(localStorage.getItem(k))));
+  assert.equal(saved.length, 2, 'One saved state per draft');
+  const kept = saved.flatMap(s => Object.values(s.st).flatMap(b => Object.values(b.checks)).filter(Boolean));
+  assert.equal(kept.length, 0, 'No saved pick from before the reset is left for either draft');
   await browser.close();
   console.log('PASS: step-by-step review page round trip in a real browser');
 })().catch(e => { console.error(e); process.exit(1); });

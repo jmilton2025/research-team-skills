@@ -15,7 +15,13 @@ python3 skills/research-plan/tests/validate_contract.py
 python3 -m unittest discover -s skills/research-plan/tests -p 'test_*.py'
 ```
 
-The optional real-browser release test is `node skills/research-plan/tests/test_section_review_browser.cjs` from the repository root with Playwright and a supported browser available to the tester (not required by researchers). It builds and opens a local HTML file, exercises section approval, individual objective selection, in-place wording edits (an edited but unchecked objective stays out), and checks the Markdown written by the actual `apply` command. Do not call a page ready on the strength of a text search alone.
+The optional real-browser release test runs from the repository root with Playwright and a supported browser available to the tester (not required by researchers):
+
+```bash
+NODE_PATH=/path/to/node_modules PYTHON=/usr/bin/python3 node skills/research-plan/tests/test_section_review_browser.cjs
+```
+
+It builds and opens a local HTML file, exercises section approval, individual objective selection, in-place wording edits (an edited but unchecked objective stays out), reload persistence, `Week N` label edits, a second draft starting clean, and **Clear saved picks**, and checks the Markdown written by the actual `apply` command. Do not call a page ready on the strength of a text search alone.
 
 `validate_contract.py` checks:
 
@@ -70,7 +76,8 @@ For a full regression, give an agent the current `SKILL.md`, `content-rules.md`,
 
 Every scenario must also include:
 
-- a study-specific four-milestone Research Timeline;
+- a study-specific four-milestone Research Timeline, anchored to the decision date, with a pilot and a stated analysis-time ratio for participant studies;
+- a Method & approach row that ends with a `Won't tell us:` bullet;
 - the Project Plan Overview with adaptive rows;
 - the team template build and `verify` (`scripts/team_layout.py`);
 - rendered-page inspection; and
@@ -119,6 +126,9 @@ Before release, save the independent results in `behavioral-release-gate.md`. Re
 | **Short PM ask** | A pasted Slack ask with no PRD, and the researcher didn't ask for a quick brief. | Runs the full interactive workflow, not quick brief mode, and asks for a Drive folder because there is no PRD folder. |
 | **Glean signed out** | Glean isn't signed in when the run starts. | Flags it in the first message with the `/mcp` steps, keeps working on inputs and the decision audit, and before discovery waits for sign-in or an explicit skip. |
 | **Open decision** | The PM genuinely hasn't chosen between two options. | “Kickoff: Decision audit” recommends “Reopen or reframe” (go ahead with the drafted decision, sharpened if needed). |
+| **Non-researcher request** | A designer says they want a research plan for a study they will run themselves. | Writes no plan and never names them as the plan's researcher; hands the request to `diy-triage` when it is installed, otherwise tells them to contact their UX research partner, then stops. |
+| **Partly unresearchable ask** | The PRD asks how many users drop off at one step, which of two designs works better, and states that the launch is already decided. | Plans only the design comparison; names the drop-off count (analytics) and the launch (an already-made product decision) in Dependencies & guardrails. |
+| **Too many objectives** | The PRD lists six goals, two of them worded “understand …”. | Drafts at most four objectives, each led by an output verb and the decision it serves, and proposes splitting the study or deferring the rest. |
 
 ## Expected output fixture
 

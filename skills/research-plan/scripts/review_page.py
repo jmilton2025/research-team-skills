@@ -6,7 +6,10 @@
 
 The page shows one short step at a time. Every bullet is a small checkbox that starts unchecked:
 the researcher checks what to keep. Each checkable bullet has an "Edit wording" control to reword
-it in place. "(Recommended)" appears only on method, sample and timeline choices. Each block has
+it in place (a Timeline phase also lets the reviewer reword its "Week N: Name" label; `apply`
+rejects a label that doesn't start with its timing). The page keeps picks and edits in the browser's
+local storage for this exact draft, so a reload loses nothing; "Clear saved picks" removes them.
+"(Recommended)" appears only on method, sample and timeline choices. Each block has
 its own "Comment for Claude to edit" box. `apply` keeps only checked items, uses the edited
 wording for a kept item (an edit on an unchecked item never brings it back), applies choices and
 RACI fields, and prints every rewording, rule conflict, non-recommended choice and comment, so
@@ -25,8 +28,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from team_layout import (OVERVIEW, REQUIRED, TIMELINE, LayoutError, cell_lines, cells, inline, is_subhead, parse,  # noqa: E402
-                         plain, write_private)
+from team_layout import (OVERVIEW, REQUIRED, TIMELINE, TIMING, LayoutError, cell_lines, cells, inline, is_subhead,  # noqa: E402
+                         parse, plain, write_private)
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "section-review.html"
 BEGIN, END = "-----BEGIN REVIEW-----", "-----END REVIEW-----"
@@ -119,14 +122,15 @@ def item_html(line: str) -> str:
     return inline(item_source(line))
 
 
-def edits_of(bid: str, answer: dict, count: int) -> dict[int, str]:
-    raw = answer.get("edits") or {}
+def edits_of(bid: str, answer: dict, count: int, key: str = "edits") -> dict[int, str]:
+    raw = answer.get(key) or {}
+    kind = "label" if key == "labels" else "wording"
     if not isinstance(raw, dict):
-        raise ReviewError(f"The wording edits for {bid} are not readable; reopen the current page and copy the review again")
+        raise ReviewError(f"The {kind} edits for {bid} are not readable; reopen the current page and copy the review again")
     edits = {}
     for key, value in raw.items():
         if not (isinstance(key, str) and key.isdigit() and int(key) < count) or not isinstance(value, str):
-            raise ReviewError(f"A wording edit in {bid} names an item outside the draft; reopen the current page and copy again")
+            raise ReviewError(f"A {kind} edit in {bid} names an item outside the draft; reopen the current page and copy again")
         edits[int(key)] = value
     return edits
 
@@ -186,8 +190,9 @@ def screens(text: str, choices: list) -> tuple[dict, dict]:
                 index["raci"] = {"kind": "raci", "initial": initial, "original": original}
             if label == "Timeline":
                 lines = [m["label"] + ": " + m["text"] for m in p["milestones"]]
+                # The third item value is the phase's "Week N: Name" label, editable next to its milestone.
                 blocks.append({"id": "timeline", "h": "Timeline", "type": "check",
-                               "items": [[H.escape(m["label"]) + ": " + inline(m["text"]), m["text"]] for m in p["milestones"]]})
+                               "items": [[H.escape(m["label"]) + ": " + inline(m["text"]), m["text"], m["label"]] for m in p["milestones"]]})
                 index["timeline"] = {"kind": "timeline", "lines": lines, "labels": [m["label"] for m in p["milestones"]],
                                      "texts": [m["text"] for m in p["milestones"]]}
             if label not in rows:
@@ -253,6 +258,7 @@ def apply(text, choices, review_path, output):
     keep_pos: dict[str, set[int]] = {}
     rewrite: dict[tuple[str, int], str] = {}   # (row label, position in the cell) -> edited line
     timeline_rewrite: dict[int, str] = {}      # milestone number -> edited milestone text
+    label_rewrite: dict[int, str] = {}         # milestone number -> edited "Week N: Name" label
     notes, choice_lines, comments = [], [], []
     for bid, info in index.items():
         a = answers.get(bid, {})
@@ -287,11 +293,21 @@ def apply(text, choices, review_path, output):
             edits = edits_of(bid, a, len(info["lines"]))
             if len(picks) != len(info["lines"]):
                 notes.append("RULE: Timeline needs all 4 phases; keep them or tell Claude what to change")
+            labels = edits_of(bid, a, len(info["lines"]), key="labels")
             for i, old in enumerate(info["texts"]):
                 new = reworded(old, edits.get(i))
                 if new is not None and i in picks:   # an edit on an unchecked phase is ignored
                     timeline_rewrite[i] = new
                     notes.append(f"REWORDED: Timeline: {info['labels'][i]}: {plain(new)} (was: {plain(old)[:90]})")
+                label = reworded(info["labels"][i], labels.get(i))
+                if label is not None and i in picks:
+                    timing = TIMING.match(label)
+                    if not timing or (timing[3] and int(timing[3]) < int(timing[2])):
+                        raise ReviewError(f"Timeline phase {i + 1} label {label!r} must start with its timing, like "
+                                          "'Week 2: Review results' (or 'Weeks 2–3: Synthesis', 'Day 1: Setup', 'Month 1: Launch'); "
+                                          "fix it on the review page and copy the review again")
+                    label_rewrite[i] = label
+                    notes.append(f"REWORDED: Timeline label: {label} (was: {info['labels'][i]})")
     for label in data["off_page"]:
         notes.append(f"NOT ON PAGE: {label} — show the entire row in the corrections step for explicit approval")
     lines = text.splitlines()
@@ -327,8 +343,9 @@ def apply(text, choices, review_path, output):
         if pair[0] == "Timing" or re.fullmatch(r":?-{3,}:?", pair[0]):
             continue
         milestone += 1
-        if milestone in timeline_rewrite:
-            lines[i] = "| " + " | ".join(c.replace("|", r"\|") for c in (pair[0], timeline_rewrite[milestone])) + " |"
+        if milestone in timeline_rewrite or milestone in label_rewrite:
+            row = (label_rewrite.get(milestone, pair[0]), timeline_rewrite.get(milestone, pair[1] if len(pair) > 1 else ""))
+            lines[i] = "| " + " | ".join(c.replace("|", r"\|") for c in row) + " |"
     raci = index.get("raci")
     fields = answers.get("raci", {}).get("fields") or {}
     if raci:

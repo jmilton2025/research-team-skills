@@ -1,7 +1,10 @@
 """Semantic styles and page acceptance for the native team-plan template."""
 from __future__ import annotations
 
-from page_evidence import PageEvidence
+import re
+from bisect import bisect_left
+
+from page_evidence import PageEvidence, fingerprint
 
 SERIF, SANS = 'DM Serif Display', 'DM Sans'
 HEADINGS = ('Project Plan Overview', 'Research Timeline')
@@ -71,17 +74,68 @@ def style_requests(doc):
                    'fields': 'weightedFontFamily,bold'}}
 
 
-def check(doc, plan, expected_banner, pages):
+def footer_text(doc, footer_id):
+    part = doc.get('footers', {}).get(footer_id) if footer_id else None
+    if part is None:
+        return None
+    return ' '.join(visible(n['paragraph']) for n in part.get('content', []) if 'paragraph' in n).strip()
+
+
+def footer_problems(doc, footer):
+    """Every page footer the Doc uses reads exactly `footer`; a real run (None) has no demo footer."""
+    style = doc.get('documentStyle', {})
+    if not footer:
+        return ['A real run must not carry the demo-data footer'] if any(
+            'do not cite' in (footer_text(doc, fid) or '').lower() for fid in doc.get('footers', {})) else []
+    used = [style.get('defaultFooterId')]
+    used += [style.get('firstPageFooterId')] if style.get('useFirstPageHeaderFooter') else []
+    used += [style.get('evenPageFooterId')] if style.get('useEvenPageHeaderFooter') else []
+    if any(' '.join((footer_text(doc, fid) or '').split()) != footer for fid in used):
+        return [f'Every page footer must read exactly: {footer}']
+    return []
+
+
+def strip_footer(pages, footer):
+    """Require the footer on every rendered page, then drop it so it can't mask a blank page."""
+    key, kept, problems = fingerprint(footer), [], []
+    for n, spans in enumerate(pages, 1):
+        keys = [fingerprint(t) for t, _ in spans]
+        bounds = [0]
+        for k in keys:
+            bounds.append(bounds[-1] + len(k))
+        hits = [m.start() for m in re.finditer(re.escape(key), ''.join(keys))]
+        if not hits:
+            problems.append(f'Page {n}: missing the footer "{footer}"')
+        for start in reversed(hits):
+            a, b = bisect_left(bounds, start), bisect_left(bounds, start + len(key))
+            if bounds[a] == start and b < len(bounds) and bounds[b] == start + len(key):
+                spans = spans[:a] + spans[b:]
+                break
+        kept.append(spans)
+    return kept, problems
+
+
+def check(doc, plan, expected_banner, pages, footer=None):
+    footer_errors = footer_problems(doc, footer)
+    if footer:
+        pages, page_errors = strip_footer(pages, footer)
+        footer_errors += page_errors
     evidence = PageEvidence(pages)
     errors = evidence.problems
+    errors += footer_errors
     nodes = list(paragraphs(doc))
     top = [visible(el['paragraph']) for el, _, _, row in nodes if row is None]
     if top[:2] != [plan['crumb'], plan['title']] or any(top.count(h) != 1 for h in HEADINGS):
         errors.append('Missing or incorrect native breadcrumb, title or section heading')
+    decision = plan.get('decision_text')
+    if decision and (len(top) < 3 or ' '.join(top[2].split()) != decision
+                     or sum(t.startswith(decision.split(':')[0] + ':') for t in top) != 1):
+        errors.append(f'The decision rule must appear once, right under the title, reading: {decision}')
     warnings = [visible(el['paragraph']) for el, *_ in nodes if visible(el['paragraph']).startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
     informed = next((i for i,t in enumerate(top) if t.startswith('Informed:')), -1)
     if warnings != ([expected_banner] if expected_banner else []) or (expected_banner and top[informed+1:informed+2] != [expected_banner]):
-        errors.append('Wrong, missing, duplicated or misplaced native test banner')
+        rule = f'expected right after the RACI: {expected_banner}' if expected_banner else 'a real run has none'
+        errors.append(f'Wrong, missing, duplicated or misplaced native test banner ({rule})')
     prev_heading = None
     row_starts = {}
     for el, family, role, row in nodes:

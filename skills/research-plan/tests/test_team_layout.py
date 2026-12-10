@@ -2,7 +2,9 @@
 """Tests for scripts/team_layout.py: lint, HTML build, chip requests, and verify. No network."""
 from __future__ import annotations
 
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -40,6 +42,41 @@ class TeamLayoutTest(unittest.TestCase):
         _, flags, _ = tl.lint(text)
         self.assertTrue(any("Why now" in f for f in flags))
         self.assertTrue(any("Existing insights: no bold" in f for f in flags))
+
+    # P17 plan-writing rules (content-rules.md): flagged as FIX OR ACCEPT, never as layout failures
+    def test_lint_flags_new_plan_writing_rules(self):
+        def run_lint(old, new):
+            text = FIXTURE.replace(old, new)
+            self.assertNotEqual(text, FIXTURE, old)
+            return tl.lint(text)
+        objectives = "1. Establish whether customers notice the shortcut. This decides its label."
+        many = "<br>".join(f"{k}. Identify synthetic need {k}. This decides item {k}." for k in range(1, 6))
+        failures, flags, _ = run_lint(objectives + "<br>2. Identify which design gets customers through the task fastest. This decides the design to ship.", many)
+        self.assertEqual(failures, [])
+        self.assertTrue(any("Objectives has 5 items; at most four" in f for f in flags), flags)
+        for verb in ("Understand", "Explore", "*Explore*"):
+            failures, flags, _ = run_lint(objectives, f"1. {verb} whether customers notice the shortcut. This decides its label.")
+            self.assertEqual(failures, [])
+            self.assertTrue(any("Objective starts with" in f and "output verb" in f for f in flags), flags)
+        question = "- How do customers find the shortcut, and what makes them miss it?"
+        for word in ("Do", "Does", "Will", "Can", "Is", "Are"):
+            failures, flags, _ = run_lint(question, f"- {word} customers find the shortcut quickly?")
+            self.assertEqual(failures, [])
+            self.assertTrue(any("closed wording" in f and repr(word) in f for f in flags), (word, flags))
+        self.assertEqual(tl.lint(FIXTURE.replace(question, "- Where do customers look for the shortcut?"))[1], [])
+        wont = "<br>- <u>Won't tell us:</u> whether customers use the shortcut in their own shopping; the test shows only whether they can find and use it in a prototype."
+        failures, flags, _ = run_lint(wont, "")
+        self.assertEqual(failures, [])
+        self.assertTrue(any("Won't tell us:" in f for f in flags), flags)
+        self.assertEqual(tl.lint(FIXTURE.replace("<u>Won't tell us:</u>", "<u>Won’t tell us:</u>"))[1], [])  # curly apostrophe too
+        with tempfile.TemporaryDirectory() as tmp:     # the CLI prints a flag but still exits 0
+            plan = Path(tmp) / "plan.md"
+            plan.write_text(FIXTURE.replace(wont, "").replace(question, "- Do customers find the shortcut?"))
+            p = subprocess.run([sys.executable, str(SKILL_DIR / "scripts" / "team_layout.py"), "lint", str(plan), "--run-type", "mock"],
+                               capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stdout.count("FIX OR ACCEPT:"), 2, p.stdout)
+        self.assertNotIn("FAIL:", p.stdout)
 
     def test_lint_requires_clickable_appendix(self):
         failures, _, _ = tl.lint(FIXTURE.replace("- *TBD - test script*", "- test script"))

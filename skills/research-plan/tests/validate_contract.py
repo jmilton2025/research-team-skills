@@ -29,6 +29,10 @@ FILES = {
     "behavior_gate": TEST_DIR / "behavioral-release-gate.md",
     "example": SKILL_DIR / "examples" / "two-reviewer-check-example.md",
     "fixture": TEST_DIR / "fixtures" / "leadership-plan.md",
+    "team_fixture": TEST_DIR / "fixtures" / "team-plan.md",
+    "team_script": SKILL_DIR / "scripts" / "team_layout.py",
+    "native_script": SKILL_DIR / "scripts" / "plan_native.py",
+    "review_template": SKILL_DIR / "assets" / "section-review.html",
 }
 
 texts = {name: path.read_text(encoding="utf-8") for name, path in FILES.items()}
@@ -705,6 +709,37 @@ require_regex("skill", r"ask once for the Drive folder.{0,500}no Doc will be cre
 require_regex("safety", r"local file or pasted text.{0,300}ask once for the Drive folder", "local-file brief destination rule")
 require_regex("safety", r"mkdir -m 700.{0,200}0600", "owner-only folder and files")
 require("rules", "2026-12-09")
+
+# 2026-12-09 P17 pre-launch QA: the team draft template (tests/fixtures/team-plan.md) and its builder.
+# RP-06 neutral conversion header (the old header still parses); RP-01 one "do not cite" footer on
+# every exported page of a mock/test plan, Doc page footer included; RP-07 decision rule under the
+# title; RP-09 review picks survive a reload; RP-14 editable Timeline labels; RP-16 Task:/Probe: wording.
+MOCK_FOOTER = "Demo data — do not cite. Mock inputs, not a real study."
+TEST_FOOTER = "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable."
+require("team_fixture", "| Section / element | Plan content |")
+forbid("team_fixture", "Approved content")
+team_lines = [line for line in texts["team_fixture"].splitlines() if line.strip()]
+if team_lines[-1:] != ["> " + MOCK_FOOTER]:
+    failures.append("team_fixture: the mock footer must be the plan's last line, exactly")
+require("team_fixture", "<u>Proposed definitions, to confirm with the decision owner in Week 1:</u>")
+for term in (MOCK_FOOTER, TEST_FOOTER, '"createFooter"', 'DECISION_LABEL = "What decisions will be made with this research?", "Decision rule:"',
+             "SCRIPT_LABEL", "U+2014", 'label == "Section / element"'):
+    require("team_script", term)
+for term in ("def footer_problems(", "def strip_footer(", "decision rule must appear once"):
+    require("native_script", term)
+for term in ("SAVE_KEY=SAVE_PREFIX+DATA.digest", "Clear saved picks", "labels:{}", "TIMING"):
+    require("review_template", term)
+
+# 2026-12-09 P17 plan-writing rules (content helper) and the who-is-asking gate.
+require("skill", "### Who is asking — before anything else")
+for name in ("skill", "rules"):
+    for term in ("diy-triage", "Won't tell us", "At most four"):
+        require(name, term)
+require("rules", "<u>Won't tell us:</u>")
+for term in ("MAX_OBJECTIVES = 4", 'VAGUE_OBJECTIVE_VERBS = ("understand", "explore")',
+             'CLOSED_QUESTION_WORDS = ("do", "does", "will", "can", "is", "are")', "WONT_TELL_US"):
+    require("team_script", term)
+require("team_fixture", "<u>Won't tell us:</u>")
 
 if failures:
     print(f"FAIL: {len(failures)} research-plan contract check(s) failed")

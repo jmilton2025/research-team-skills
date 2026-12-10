@@ -263,7 +263,19 @@ class LayoutRegressionTest(unittest.TestCase):
             self.assertEqual(args[:3], ('docs', 'documents', 'batchUpdate'))
             self.assertEqual(body['writeControl']['requiredRevisionId'], str(len(observed)))
             req = body['requests']
-            if 'updateDocumentStyle' in req[0]: observed.append('layout'); return {}
+            if 'updateDocumentStyle' in req[0]:
+                observed.append('layout')
+                # Mock run: the same revision-bound batch makes one page footer for every page.
+                self.assertIn({'createFooter': {'type': 'DEFAULT'}}, req)
+                doc['documentStyle']['defaultFooterId'] = 'kix.footer'
+                doc['footers'] = {'kix.footer': {'content': [{'endIndex': 1, 'paragraph': {'elements': [{'endIndex': 1, 'textRun': {'content': '\n'}}]}}]}}
+                return {}
+            if any(r.get('insertText', {}).get('location', {}).get('segmentId') == 'kix.footer' for r in req):
+                observed.append('footer')
+                inserted = next(r['insertText'] for r in req if 'insertText' in r)
+                self.assertEqual((inserted['location']['index'], inserted['text']), (0, tl.RUN_FOOTERS['mock']))
+                doc['footers']['kix.footer']['content'] = [para(text(inserted['text'] + '\n'))]
+                return {}
             observed.append('chips'); self.assertEqual(len(req), 2 * len(PEOPLE))
             for delete, insert in zip(req[::2], req[1::2]):
                 rng = delete['deleteContentRange']['range']; a, b = rng['startIndex'], rng['endIndex']
@@ -283,8 +295,10 @@ class LayoutRegressionTest(unittest.TestCase):
             with mock.patch.object(tl, 'gws', side_effect=gws):
                 result = tl.publish(str(html), 'Example', 'fixture-folder', str(people_path), sys.executable, run_type="mock")
             self.assertEqual(result['names_without_email'], []); self.assertEqual(result['chips'], len(PEOPLE))
-            self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips']); self.assertFalse(imported.ranges)
+            self.assertEqual(observed, ['import', 'fetch', 'layout', 'fetch', 'chips', 'fetch', 'footer']); self.assertFalse(imported.ranges)
             self.assertEqual(tl.verify_content(doc, md, json.loads(people_path.read_text())), [])
+            import plan_native
+            self.assertEqual(plan_native.footer_problems(doc, tl.RUN_FOOTERS['mock']), [])
 
     def test_incomplete_mapping_refused_before_upload(self):
         with tempfile.TemporaryDirectory() as tmp:
