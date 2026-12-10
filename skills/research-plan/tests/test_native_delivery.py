@@ -276,3 +276,29 @@ class PreLaunchQA(unittest.TestCase):
         self.assertEqual(quotes('- *Probe:* “What would you do instead here?”'), [])
         self.assertEqual(len(quotes('- A participant said “I could not find the shortcut anywhere.”')), 1)
         self.assertEqual(len(quotes('- Probe: “What did you expect here?” and “Where would you look first?”')), 1)
+
+
+class LineOrder(unittest.TestCase):
+    """P17 live run 2026-12-10 (found in /mod-guide): a RACI people chip printed after the rest of its line."""
+
+    def test_chip_fragment_on_the_same_line_is_read_in_place(self):
+        from page_evidence import line_order, PageEvidence
+        spans = [(313, 170, "Responsible:", "DM Sans"), (313, 261, " ", ""),
+                 (313, 368, " (UX Research) ", ""), (313, 271, "Priya Raman", "")]
+        page = [(text, font) for _, _, text, font in line_order(spans)]
+        evidence = PageEvidence([page])
+        self.assertTrue(evidence.locate("Responsible: Priya Raman (UX Research)", "raci"))
+        self.assertEqual(evidence.problems, [])
+
+    def test_table_columns_on_different_lines_are_not_mixed(self):
+        from page_evidence import line_order
+        # Timeline label cell wraps to two lines, then the value cell starts back on the first line
+        spans = [(100, 50, "Week 1: Setup &", ""), (119, 50, "launch", ""),
+                 (100, 300, "Finalize the prototypes", ""), (119, 300, "and launch the test.", "")]
+        self.assertEqual([s[2] for s in line_order(spans)], [s[2] for s in spans])
+
+    def test_missing_text_still_fails(self):
+        from page_evidence import PageEvidence
+        evidence = PageEvidence([[("Responsible:", ""), ("(UX Research)", "")]])
+        self.assertIsNone(evidence.locate("Responsible: Priya Raman (UX Research)", "raci"))
+        self.assertTrue(evidence.problems)
