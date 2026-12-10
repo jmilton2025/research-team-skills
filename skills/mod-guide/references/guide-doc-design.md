@@ -14,6 +14,8 @@ Every moderation guide this skill delivers is a Google Doc in the **team templat
 
 ## Study Overview table
 
+Exactly one native table for every guide, interview or prototype; the two-table prototype rule is for the Markdown review draft only.
+
 **Key Information** band, in this order, nothing else:
 
 1. **Goal**
@@ -84,8 +86,11 @@ A full example is `tests/fixtures/example-guide-spec.json`. A Key Information or
 ## How to build it
 
 ```
-python3 scripts/script_doc_layout.py validate --spec spec.json
+python3 scripts/guide_delivery.py preflight
+python3 scripts/guide_delivery.py validate --spec spec.json
 python3 scripts/script_doc_layout.py build --doc-id <new empty Doc id> --spec spec.json
 ```
 
 `build` runs 6 phases (the 6th turns RACI names into people chips) and prints PASS only when layout, fonts, colors, bands, question numbers, bullets, checkboxes, chips and text all match. With another Docs connector use `plan --phase 1…6` and `verify`.
+
+The shared structural verifier alone never releases a guide. Follow Step 6: generate the guide-only `plan-pagination` batch from fresh readback, apply it on the approved route, export the known revision, run `python3 scripts/guide_delivery.py verify --doc final.json --spec spec.json --pdf final.pdf`, then inspect every rendered page. A missing export, blank leaf or heading without content is blocking even when the Doc is pageless.

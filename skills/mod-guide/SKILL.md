@@ -382,7 +382,7 @@ Populate each RACI field only from the approved Row 9 assignment. For Responsibl
 
 > **Core principle:** the moderator's eye should land on **only the words to read, ask, or do aloud**. Probes, watch-fors, observation cues, "don'ts," and methodology rationale live in prose around those lines. Interview target **~4–5 pages**; prototype target **~6–8 pages**.
 >
-> In a **prototype/usability** guide the Introduction and every phase/task, comparison, and recap block are **bold-label lists** (`- **Label:** "line"`), not Cue tables. The only two prototype tables are the Parameter dashboard and Session Flow agenda. Interview guides use prose bullets, with tables only for parameters and consent.
+> **Markdown review draft only (not the native Doc):** In a **prototype/usability** guide the Introduction and every phase/task, comparison, and recap block are **bold-label lists** (`- **Label:** "line"`), not Cue tables. The only two prototype tables are the Parameter dashboard and Session Flow agenda. Interview guides use prose bullets, with tables only for parameters and consent.
 
 ```
 # Moderation Guide
@@ -442,14 +442,14 @@ Build the consent and body from the matching reference:
 The shared scaffolding above wraps this body identically for both formats.
 
 **IMPORTANT:**
-- The guide ends at optional Parking Lot (or Post-Session Debrief) for interview; Post-Session Debrief for internal prototype; or vendor Communication & Deliverables for vendor prototype. Do not add participant logs, Master Probe Bank, Bias Checklist, audit output, or pilot reminder inside the guide.
+- The Markdown review draft ends at optional Parking Lot (or Post-Session Debrief) for interview; Post-Session Debrief for internal prototype; or vendor Communication & Deliverables for vendor prototype. Do not add participant logs, Master Probe Bank, Bias Checklist, audit output, or pilot reminder inside the guide.
 - **Read-aloud tables contain only participant-facing lines.** Parameter and Session Flow tables contain only their approved metadata. Probes, watch-fors, observation cues, tagging guidance, "don'ts," and methodology rationale always live in prose outside participant-facing tables and read/do lists.
 
 ---
 
 ### FORMATTING RULES (visual + structural)
 
-#### Structural
+#### Structural (Markdown review draft only; the native Doc uses the single three-band table in Step 6)
 - **Interview tables:** only the Parameter dashboard and Consent script. Core questions are nested prose bullets.
 - **Prototype tables:** only the Parameter dashboard and Session Flow. Every phase/task is a bold-label read/do list.
 - **Probes, watch-fors, "don'ts," tagging guidance, and rationale stay outside read/do lines.**
@@ -461,7 +461,7 @@ The shared scaffolding above wraps this body identically for both formats.
 
 #### Visual
 
-**Default — team template:** convert the approved guide into the spec in `references/guide-doc-design.md` (every moderator line word for word, Q1…QN straight through the Script band), then `scripts/script_doc_layout.py validate` and `build`. Verify before delivery.
+**Default — team template:** convert the approved guide into the spec in `references/guide-doc-design.md` (every moderator line word for word, Q1…QN straight through the Script band), then `scripts/script_doc_layout.py validate` and `build`. Its PASS covers native structure only; `scripts/guide_delivery.py verify` and inspection of every rendered page gate delivery in Step 6.
 
 **Plain-native fallback:** native Title/Heading/body styles and native tables only. Disclose that the team template was not applied.
 
@@ -643,14 +643,15 @@ Status updates are welcome (a one-line "Creating the doc… Applying [style]…"
 ### 6.1 Preflight destination, capabilities, and create once
 
 1. Follow `references/source-and-delivery-safety.md`. Fresh-read the confirmed folder's effective permissions and verify the intended audience, inherited/group access when visible, link-sharing scope, and the preauthorized partial-artifact recovery path. Do not create if permissions are unreadable or broader than authorized; never change sharing silently. If recovery is not authorized and supported, block before creation.
-2. Preflight create/import, raw tab structure, revision-bound batch updates, readback, parent/permission readback, render/export, and the exact preauthorized partial-artifact recovery action. A connected tool name is not proof of capability.
+2. Before creation, run `python3 scripts/guide_delivery.py preflight` (Python 3.10+, Poppler `pdftohtml` and `pdftoppm` on PATH: `brew install poppler` or your distribution’s `poppler-utils`). A missing tool blocks **native delivery**, not Markdown drafting. Preflight create/import, raw tab structure, revision-bound batch updates, readback, parent/permission readback, render/export, and the exact preauthorized partial-artifact recovery action. A connected tool name is not proof of capability.
 3. Record the exact folder, approved title, and attempt time. Create/import once. On timeout or ambiguous response, reconcile by returned ID or exact title + folder + attempt window; reuse one verified match and never blindly retry.
 4. **Default path — team template:** build with the bundled `scripts/script_doc_layout.py` against `references/script-doc-style.json` (load `references/guide-doc-design.md` first):
-   - write the spec from the approved guide (`kind: "guide"`, `notes_band: "Notes for the Moderator"`, `test_artifact: true` on a test run) in the guide layout of `references/guide-doc-design.md` (Key Information: Goal, Research questions, Hypotheses, Background, Format, Participants, Length, one high-level Session flow; Script rows Read aloud → Questions → Watch for / cues → Probes (additional questions); Notes: Pre-session checklist as checkboxes and Post-session debrief as bullets), add each RACI person's work email to `people` (company directory, only to find the email), and run `validate`;
+   - write the spec from the approved guide (`kind: "guide"`, `notes_band: "Notes for the Moderator"`, `test_artifact: true` on a test run) in the guide layout of `references/guide-doc-design.md` (Key Information: Goal, Research questions, Hypotheses, Background, Format, Participants, Length, one high-level Session flow; Script rows Read aloud → Questions → Watch for / cues → Probes (additional questions); Notes: Pre-session checklist as checkboxes and Post-session debrief as bullets), add each RACI person's work email to `people` (company directory, only to find the email), and run `python3 scripts/guide_delivery.py validate --spec spec.json` (no PDF);
    - create one empty Google Doc in the confirmed folder (record its ID), then `build --doc-id <id> --spec spec.json` with `gws`, or apply `plan --phase 1` … `6` through the route chosen in Section 1 (a connector that takes native, revision-bound batch requests), fetching the Doc again between phases;
-   - `verify` must print PASS (layout, fonts, colors, bands, question numbers, bullets, checkboxes, people chips, text); then export/render and look at the opening page and a dense page.
+   - The shared builder’s `verify` is a structural check only. Run `python3 scripts/guide_delivery.py plan-pagination --doc fresh.json --spec spec.json` in the private working folder. Apply the emitted revision-bound batch **only through the already authorized route**, skipping empty requests. It keeps group headings with content and removes only surplus empty trailing paragraphs. On conflict re-fetch/replan; do not resend.
+   - Fetch the final native JSON and export the PDF of that same known Doc. Re-check the revision after export; discard stale evidence. Run `python3 scripts/guide_delivery.py verify --doc final.json --spec spec.json --pdf final.pdf`. It verifies the one-table template and matches the approved sequence to the printed pages; blank pages and isolated headings fail. Render all pages (`pdftoppm -png -r 110 final.pdf page` in a new private folder) and visually inspect **each**, including the last. Missing/unreadable export or failed inspection blocks delivery; no PDF check is needed for a Markdown-only audit or unmoderated hand-off.
    - **Completion gate:** if the builder cannot run, use plain native Google Docs and disclose it; never claim the template passed. Missing write access, content/parent/permission readback, or render blocks delivery on every path.
-5. **Plain native Google Docs (disclosed fallback only):** import the approved Markdown as `application/vnd.google-apps.document` (with `gws`: `drive files create --upload`, run from the private working directory), apply native Title/Heading/body styles and native tables, then read back and render. No template claim.
+5. **Plain native Google Docs (disclosed fallback only):** import the approved Markdown as `application/vnd.google-apps.document` (with `gws`: `drive files create --upload`, run from the private working directory), apply native Title/Heading/body styles and native tables, then read back and render. Use the same page command with `--plain`, inspect every page and compare against every approved block; no template claim.
 6. **Demo/mock runs:** build the same team template Doc in the confirmed private destination, titled `[TEST] …`, with `test_artifact: true` so the warning sits at the top; never track it.
 7. **Failure recovery:** on revision conflict or ambiguous update, never resend the old batch. Re-fetch the known Doc; if expected state already exists, record success, otherwise regenerate against the new revision. Execute only the preauthorized trash-by-ID or exact quarantine action before any new create attempt; if it cannot be performed, stop and report without improvising another mutation.
 
@@ -660,10 +661,11 @@ When the researcher supplies an example for design, read it **before** composing
 
 1. Read back the created document, its parent folder, and effective permissions.
 2. Compare it against every approved block and the source crosswalk: ownership completeness, parameters, lists, links, one format-correct consent pass, and no restricted participant operations data.
-3. **Confirm the ending:** interview → optional Parking Lot, else Post-Session Debrief; internal prototype → Post-Session Debrief; vendor prototype → Communication & Deliverables. No participant log, Master Probe Bank, Bias Checklist, audit output, or pilot reminder inside the guide.
+3. **Confirm the approved Markdown ending:** interview → optional Parking Lot, else Post-Session Debrief; internal prototype → Post-Session Debrief; vendor prototype → Communication & Deliverables. No participant log, Master Probe Bank, Bias Checklist, audit output, or pilot reminder inside the guide.
 4. **Confirm length against the format ceiling:** interview ~4–5 pages (max 7); prototype ~6–8 pages. If over ceiling, cut moderator-note paragraphs and redundant explanation — never task/observation content.
-5. **Prototype must-haves:** approved prototype/backup links only; two tables total; every phase a bold-label list using its approved construct-matched shape; P8-gated first impressions; observation cues/probes in prose; experimental-design note when applicable; and every supplied objective/RQ/hypothesis mapped to a required evidence-producing guide item appropriate to its construct. Usability phases require Scenario → Expectation → Task → Alignment; reaction-led concept phases require reveal → [P8-approved first impression, when included] → required construct-matched neutral prompts and no invented task.
-6. Correct every issue, then re-fetch and re-run content, parent/ACL, `verify`, and render inspection. If render is unavailable, delivery blocks on every path; plain native is a fallback only when the template builder cannot run and must itself be rendered and labeled accordingly.
+5. **Check the right table contract:** the prototype **Markdown review draft** has two tables (parameters and session flow). The **native team Doc** has exactly **one Study Overview table**, for both prototype and interview: Key Information → Script → Notes for the Moderator. The Session flow is a Key Information row; probes and cues are labeled groups, not extra tables. Confirm the final moderator checklist and debrief rows. Preserve the approved phase content, including consent and any vendor handoff details; resolve any unrepresented approved material before delivery.
+   **Prototype must-haves:** approved prototype/backup links only; every phase keeps its approved construct-matched shape; P8-gated first impressions; observation cues/probes in prose; experimental-design note when applicable; and every supplied objective/RQ/hypothesis mapped to a required evidence-producing guide item appropriate to its construct. Usability phases require Scenario → Expectation → Task → Alignment; reaction-led concept phases require reveal → [P8-approved first impression, when included] → required construct-matched neutral prompts and no invented task.
+6. Correct every issue, then re-fetch and re-run content, parent/ACL, `verify`, and `guide_delivery.py verify` plus inspection of every page. If render is unavailable, delivery blocks on every path; plain native is a fallback only when the template builder cannot run and must itself be rendered and labeled accordingly.
 
 ### 6.3 Return the verified guide
 

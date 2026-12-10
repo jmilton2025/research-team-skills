@@ -98,4 +98,4 @@ On a revision mismatch, ambiguous response, or concurrent edit, never resend the
 
 A failed or incomplete Doc is not a deliverable. Execute only the partial-artifact recovery path preauthorized before creation: trash the verified Doc ID, or restrict and move/retitle it in the approved quarantine location. Record its ID, location, and status. If the authorized action becomes unavailable, stop and report the blocker without improvising another mutation. Never leave an unlabeled partial document in the stakeholder folder or return it as final.
 
-After formatting, read back the content, parent folder, and effective permissions; run the visual verifier; export/render and inspect the opening page, one dense interior page, and the final page. Only then return the link.
+After formatting, read back the content, parent folder, and effective permissions; run the visual verifier; export/render and run the guide page acceptance command in Step 6 and inspect every page, including the final page. Only then return the link.

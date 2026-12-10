@@ -2,6 +2,8 @@
 
 Load this when the researcher picks the **usability / prototype test** type (or the plan points to it) (Step 2a / Section 1 > Step 1). It holds the type-specific pieces the skill needs: the extra Section 1 parameters, the Section 2 block sequence, the full OUTPUT TEMPLATE, and prototype-specific content rules. The **shared scaffolding** (Moderation Guide header, ownership block/RACI, parameter table, Pre-Session Checklist, Post-Session Debrief) is assembled from SKILL.md's shared-scaffolding section. Consent/think-aloud is handled once, as a short **read-aloud Introduction list** (see Section 2), not as a second standalone Consent table.
 
+> **Markdown review draft only:** the two-table rule below does not apply to the final native Doc. Map the approved content into the single three-band Study Overview table in `guide-doc-design.md`.
+>
 > **Format rule:** in a prototype/usability guide the read-aloud Introduction and every reaction/task phase, comparison, and recap block render as **bold-label lists** (`- **Label:** "line"`), never Cue tables. The **only** two tables the guide keeps are the top **Parameter dashboard** and the **Session Flow** agenda.
 
 The template is informed by completed internal prototype and usability studies; source-study identifiers are intentionally omitted from this public package.
