@@ -7,6 +7,8 @@ instacart-green-analysis-style.md.
 
 Shared rules:
 - Masthead has four plain lines and no RACI.
+- Write the fixed labels (Validation / Signals / Priority at a glance, Other findings, Participant context) as bold
+  text, and the title as plain text with no leading '#': the writer normalizes both, but keep the source clean.
 - Executive Summary precedes Findings.
 - Only ## headings become Kale section bands; ### finding headings are unshaded.
 - Keep participant IDs zero-padded and explicit: Participant P01.
@@ -41,7 +43,7 @@ Participant context (not a finding)
 
 [Only the task-elicited context needed to interpret the finding: apps/category experience, household context, or other relevant facts.]
 
-Validation at a glance
+**Validation at a glance**
 
 | Validation priority | Research question / next step | Rationale | Evidence status |
 | --- | --- | --- | --- |
@@ -94,7 +96,7 @@ Research  |  [Study name] · Pilot signals  |  [Quarter Year]
 
 [Lens lead, required when lenses.md defines one: task-by-participant outcome table (usability), what happened over time (diary), comprehension then preference with concept order (concept test), or one line per group's why (cohort studies). Same block, same place, in every variant.]
 
-Signals at a glance
+**Signals at a glance**
 
 | Signal | Support | Confidence (weakest dimension) | Validation question |
 | --- | --- | --- | --- |
@@ -147,7 +149,7 @@ Research  |  [Study name] · Analysis synthesis  |  [Quarter Year]
 
 [Lens lead, required when lenses.md defines one: task outcome table, what happened over time, needs and tensions (interview), or one line per group's why (cohort studies). Self-guided tests: a tester "skipped" a question, never "not asked".]
 
-Priority at a glance
+**Priority at a glance**
 
 | Priority | Action | Confidence basis |
 | --- | --- | --- |

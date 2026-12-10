@@ -232,6 +232,67 @@ class CounterOnlyEvidenceGuideTests(unittest.TestCase):
         self.assertEqual((item['text_representation'], item['evidence_kind']), ('selection', 'selection'))
 
 
+class CsvQuoteFieldTests(unittest.TestCase):
+    """AN-33: right participant, wrong field (Q2 text cited as Q1) must not verify."""
+    _run_with = helpers.QuoteCheckTests._run_with
+    P01 = helpers.QuoteCheckTests.P01
+    QUOTE = 'Is this one actually safe if you have a nut allergy?'
+
+    def sheet(self):
+        moved = json.loads(json.dumps(helpers.FIXTURE))
+        row = next(r for r in next(x for x in moved['tabs'] if x['role'] == 'evidence')['rows'] if r[0] == 'E04')
+        row[2], row[3] = 'export.csv', 'record 2 · Q1 Verbal'
+        next(r for r in next(x for x in moved['tabs'] if x['role'] == 'group')['rows'] if r[0] == 'S-P02')[1] = '2'
+        return moved
+
+    def csv(self, q1, q2):
+        return f'Case key,Source row,Q1 Verbal,Q2 Verbal\nS-P01,1,fine,fine\nS-P02,2,{q1},{q2}\n'
+
+    def test_the_cited_field_must_hold_the_quote(self):
+        files = lambda text: {'session-P01.txt': self.P01, 'export.csv': text}
+        self.assertTrue(self._run_with(files(self.csv(self.QUOTE, 'fine')), sheet=self.sheet())['ok'])
+        wrong = self._run_with(files(self.csv('fine', self.QUOTE)), sheet=self.sheet())
+        self.assertFalse(wrong['ok'])
+        self.assertTrue(wrong['missing'])
+
+
+class DocNormalizationTests(unittest.TestCase):
+    """AN-39 / AN-41 / AN-43: title '#', cut-off cells and the fixed 'at a glance' labels."""
+
+    def test_a_markdown_h1_title_is_just_the_title(self):
+        self.assertEqual(renderer.expected_blocks('# [TEST] Smart Swaps findings\n\nBody line.'),
+                         [('p', '[TEST] Smart Swaps findings'), ('p', 'Body line.')])
+        self.assertNotIn('# [TEST]', renderer.markdown_to_html('# [TEST] Smart Swaps findings'))
+
+    def test_a_section_band_keeps_its_hashes(self):
+        self.assertEqual(renderer.expected_blocks('## Findings'), [('band', 'Findings')])
+
+    def test_every_way_of_typing_an_at_a_glance_label_renders_the_same(self):
+        for label in renderer.GLANCE_LABELS:
+            forms = [label, f'**{label}**', f'### {label}', f'# {label}']
+            with self.subTest(label=label):
+                pages = {renderer.markdown_to_html(f) for f in forms}
+                blocks = {json.dumps(renderer.expected_blocks(f)) for f in forms}
+                self.assertEqual(len(pages), 1)
+                self.assertEqual(blocks, {json.dumps([('p', label)])})
+
+    def test_unclosed_parenthesis_in_a_table_cell_is_caught(self):
+        cut = '| Signal | Confidence |\n|---|---|\n| Swap found | Low: cross-case support (base 2 |'
+        whole = '| Signal | Confidence |\n|---|---|\n| Swap found | Low: cross-case support (base 2) |'
+        self.assertEqual(renderer.cut_off_cells(cut), ['Low: cross-case support (base 2'])
+        self.assertEqual(renderer.cut_off_cells(whole), [])
+
+    def test_create_refuses_a_cut_off_cell_before_touching_drive(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(renderer, 'claim_or_create') as claim:
+            md = Path(tmp) / 'findings.md'
+            md.write_text('| Signal | Confidence |\n|---|---|\n| A | Low (base 2 |\n\n'
+                          '**Links** — [Coded Sheet]', encoding='utf-8')
+            result = renderer.create(str(md), 'Findings', 'folder', SHEET, str(Path(tmp) / 'links.json'))
+            self.assertFalse(result['ok'])
+            self.assertIn('cut off', result['errors'][0])
+            claim.assert_not_called()
+
+
 class DocFontTests(unittest.TestCase):
     """AN-10: Google's HTML import drops the font, so set it after import and check it on read-back."""
 

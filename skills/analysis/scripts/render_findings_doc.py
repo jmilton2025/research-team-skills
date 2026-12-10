@@ -54,14 +54,33 @@ STATUS_WORDS = ("TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY")
 SKELETON_LINK_LABELS = ("Project folder", "Session / transcript", "Sessions / transcripts", "Research plan")
 
 
+def cut_off_cells(markdown: str) -> list[str]:
+    """Table cells with an unclosed parenthesis: the text was most likely cut off before it was written."""
+    return [cell[:40] for line in _lines(markdown) if line.startswith("|")
+            for cell in _cells(line) if cell.count("(") > cell.count(")")]
+
+
 def unfilled_links(markdown: str) -> list[str]:
     """Skeleton link labels still written as a bare [Label] with no URL; they would reach the Doc as literal brackets."""
     visible = "\n".join(_lines(markdown))
     return [label for label in SKELETON_LINK_LABELS if re.search(r"\[" + re.escape(label) + r"\](?!\()", visible)]
 
 
+GLANCE_LABELS = ("Validation at a glance", "Signals at a glance", "Priority at a glance", "Other findings",
+                 "Other signals", "Participant context (not a finding)")
+GLANCE_LINE = re.compile(r"^(?:#{1,6}\s+|\*\*)?(" + "|".join(re.escape(x) for x in GLANCE_LABELS) + r")(?:\*\*)?:?$")
+
+
 def _lines(markdown: str) -> list[str]:
-    return [ln.rstrip() for ln in re.sub(r"<!--.*?-->", "", markdown, flags=re.S).splitlines()]
+    """The visible Markdown lines, normalized once so the preview, the expected Doc and the layout check agree:
+    a leading '# ' (the title written as a Markdown H1) is dropped, and the fixed 'at a glance' labels are always
+    bold text, however they were typed (plain, bold or as a heading)."""
+    lines = []
+    for ln in (ln.rstrip() for ln in re.sub(r"<!--.*?-->", "", markdown, flags=re.S).splitlines()):
+        ln = re.sub(r"^# (?=\S)", "", ln)
+        glance = GLANCE_LINE.match(ln)
+        lines.append(f"**{glance.group(1)}**" if glance else ln)
+    return lines
 
 
 def _cells(line: str) -> list[str]:
@@ -618,6 +637,11 @@ def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, l
                 "errors": ["the Links line still has unfilled skeleton labels: " + ", ".join(f"[{x}]" for x in unfilled)
                            + "; give each a real link or delete it (keep an '[Unavailable ...]' marker only when the "
                              "source truly has no link)"]}
+    cut = cut_off_cells(markdown)
+    if cut:
+        return {"ok": False, "stage": "validate", "title": title,
+                "errors": [f"a table cell looks cut off (unclosed parenthesis): {', '.join(repr(c) for c in cut)}; "
+                           "finish the text before the Doc is created"]}
     from publication_preflight import doc_source_errors
     folder = resolve_folder(folder)
     with creation_lock(folder, title):
