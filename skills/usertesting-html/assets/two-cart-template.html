@@ -36,12 +36,19 @@
     --star-color: #F5A623;
     --conditional-bg: #FEF3C7;
     --conditional-border: #F59E0B;
+    --page-bg: #F5F5F5; /* Page background around the phones (not part of the phone UI) */
+    --ref-banner-bg: #111827; /* Researcher/programmer banner background */
+    --ref-banner-ink: #FBBF24; /* Researcher/programmer banner text */
+    --thumb-placeholder: #DDDDDD; /* Placeholder behind an image that has not loaded */
+    --on-accent: #FFFFFF; /* Text on the green accent */
+    --flag-bg: #FEE2E2; /* Flag badge background */
+    --flag-ink: #B91C1C; /* Flag badge text */
   }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F5F5; margin: 0; padding: 32px; color: var(--label-ink); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--page-bg); margin: 0; padding: 32px; color: var(--label-ink); }
 
   .internal-ref-banner {
-    background: #111827; color: #FBBF24; font-family: "SF Mono", Menlo, monospace;
+    background: var(--ref-banner-bg); color: var(--ref-banner-ink); font-family: "SF Mono", Menlo, monospace;
     font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
     padding: 6px 14px; border-radius: 4px 4px 0 0; display: none;
   }

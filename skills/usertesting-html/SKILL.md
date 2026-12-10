@@ -1,6 +1,6 @@
 ---
 name: usertesting-html
-description: Build or audit the visual stimuli HTML for a UserTesting study. Use this skill when asked to "build UT stimuli," "create the stimulus HTML," "design the test mockups," "mock up the test screens," "get the UI ready for testing," "get quick user feedback mockups," "review/audit stimuli HTML," "fix subtotals," "audit product images," or to apply visual patterns (dual-phone, two-cart side-by-side, single-row substitution cards, image labels, design tokens). Outputs HTML mockups with proper Instacart-style design tokens, image-number labels, subtotal arithmetic verified, no-leak captions, and image-quality QA. The layout patterns and QA rules generalize to any topic; the worked examples below use Instacart recipe-to-cart mechanics for concreteness.
+description: Build or audit the visual stimuli HTML for an unmoderated UserTesting or Maze study. Use this skill when asked to "build UT stimuli," "create the stimulus HTML for a UserTesting or Maze test," "design the test mockups for an unmoderated study," "review/audit stimuli HTML," "fix subtotals," "audit product images," or to apply visual patterns (dual-phone, two-cart side-by-side, single-row substitution cards, image labels, design tokens). Not for general prototyping or app screens with no study. Outputs HTML mockups with Instacart-style design tokens (defaults you can swap), image-number labels, subtotal arithmetic verified, no-leak captions, and image-quality QA. The layout patterns and QA rules generalize to any topic; the worked examples below use Instacart recipe-to-cart mechanics for concreteness.
 metadata:
   type: skill
 ---
@@ -66,7 +66,7 @@ Build with this CSS pattern so it reads as one decision, not a list. This is an 
 **Grid:** 3-column, `grid-template-columns: 1fr 44px 1fr` (asked-pane · arrow column · added-pane)
 
 **Panes:**
-- **Asked pane** — gray background (`var(--asked-bg)`, signals "this is what was wanted"), label above the row: `Recipe asked:`
+- **Asked pane** — gray background (`var(--asked-bg)`, signals "this is what was wanted"), label above the row: `Recipe asked:` (an Instacart default; use the study's own noun for other topics, see Rule 21)
 - **Arrow column** — fixed 44px width, single arrow glyph (→), no background
 - **Added pane** — green background (`var(--added-bg)`, signals "this is what was delivered"), label above the row: `We added:`
 
@@ -157,7 +157,7 @@ This rule governs everything the participant can see. It does NOT cover the inte
 
 ### 13. Question wording mirrors stimulus button text verbatim — HTML-side rule
 
-If the recipe phone's button says "Add all 6 ingredients to cart," the question text must also say "you tapped 'Add all 6 ingredients to cart'" — not "Add all to cart" or "added everything." Whichever artifact is built FIRST sets the button text; the other one is drafted or revised to match it verbatim afterward. In practice that usually means HTML sets it (see the orchestrator's shared-context table) and the script side ([[usertesting-script]] Rule 15) keeps prompts in lockstep — but if a script already exists when this skill is invoked, its wording is authoritative and the HTML button text must match it instead. Never assume the other artifact exists; ask if it's unclear which was built first.
+If the recipe phone's button says "Add all 6 ingredients to cart," the question text must also say "you tapped 'Add all 6 ingredients to cart'" — not "Add all to cart" or "added everything." Whichever artifact is built FIRST sets the button text; the other one is drafted or revised to match it verbatim afterward. Inside the UserTesting pipeline, the script skill ([[usertesting-script]] Rule 15) writes the exact button copy (the orchestrator's shared-context table says the same) and this skill builds the HTML to match it. On a standalone HTML run with no script yet, HTML sets the text first and the script is written to match it. If a script already exists when this skill is invoked, its wording is authoritative and the HTML button text must match it. Never assume the other artifact exists; ask if it's unclear which was built first.
 
 **Why:** if the question paraphrases the button, participants get distracted disambiguating which action is being referenced.
 
@@ -176,13 +176,13 @@ The private researcher build notes include an overview table summarizing every t
 ### 16. Default phone mockup specs
 
 - iPhone-style frame (393 × 852 viewport approximation)
-- Top bar with back chevron + title + heart icon
+- Top bar with back chevron + title + heart icon (an Instacart recipe default; swap it for other topics, see Rule 21)
 - 14px horizontal padding inside the phone body
 - Apply identically to every phone in the HTML
 
 ### 17. Side-by-side phones share scaled width
 
-When two phones appear side by side, keep both readable without horizontal scroll on desktop. Stack them in numbered order on narrow screens rather than shrinking the text. If simultaneous comparison is required, stacking changes the task: agree on a different design or device before fielding.
+When two phones appear side by side, keep both readable without horizontal scroll on desktop. Stack them in numbered order on narrow screens rather than shrinking the text. If simultaneous comparison is required, stacking changes the task: agree on a different design or device before fielding. On a phone the two images stack (Image 1 above Image 2) instead of sitting side by side, so say so in the build notes and record the device and the order shown with each response for analysis.
 
 ### 18. `.phone--compact` variant for dense content
 
@@ -217,7 +217,7 @@ CSS:
 
 Copy starts with **"Shown only if…"** stating the trigger condition in plain English. Lives above the question, never inside it — moderators and programmers spot the branching at a glance.
 
-**Why:** UserTesting programmers wire branching by reading the HTML; an inline gray note gets missed.
+**Why (team practice, not a platform guarantee; confirm it in UserTesting and Maze before relying on it):** our programmers wire any approved conditional follow-up by reading the HTML; an inline gray note gets missed. Team policy for Maze studies is no branching at all (see [[usertesting-script]] Rule 28).
 
 ### 21. Design tokens — use the established set, do NOT invent new colors
 
@@ -235,8 +235,17 @@ Every HTML stimulus uses the established design-token set so visuals stay consis
 | `--star-color` | `#F5A623` | Hero-block star rating (Rule 8) |
 | `--conditional-bg` | `#FEF3C7` | Conditional-question callout background (Rule 20) |
 | `--conditional-border` | `#F59E0B` | Conditional-question callout left border (Rule 20) |
+| `--page-bg` | `#F5F5F5` | Page background around the phones (not part of the phone UI) |
+| `--ref-banner-bg` | `#111827` | Researcher/programmer banner background (Rule 14) |
+| `--ref-banner-ink` | `#FBBF24` | Researcher/programmer banner text (Rule 14) |
+| `--thumb-placeholder` | `#DDDDDD` | Placeholder behind an image that has not loaded |
+| `--on-accent` | `#FFFFFF` | Text on the green accent |
+| `--flag-bg` | `#FEE2E2` | Flag badge background |
+| `--flag-ink` | `#B91C1C` | Flag badge text |
 
-These 10 cover every pattern named elsewhere in this file — add the token block at the top of the HTML in `<style>` in full, even for a build that only needs a subset. **Never** introduce ad-hoc hex values inline — if a color beyond this set is genuinely required, add it to the token block AND document why.
+These 17 cover every pattern named elsewhere in this file — add the token block at the top of the HTML in `<style>` in full, even for a build that only needs a subset. **Never** introduce ad-hoc hex values inline — if a color beyond this set is genuinely required, add it to the token block AND document why.
+
+**Instacart defaults and how to swap them.** The colors above, the heart icon in the top bar (Rule 16) and the `Recipe asked:` / `We added:` pane labels (Rule 4) are Instacart recipe-to-cart defaults, not requirements. For another product or topic: change the values in the one token block, replace the heart with that product's own top-bar icon (or drop it), and rename the pane labels to the study's own nouns (for example `Item asked:`). Keep the token names so nothing else in the file changes.
 
 **Why:** consistent visual language keeps the stimulus realistic and prevents accidental hierarchy signals (a "different green" reads as "different state").
 
@@ -295,3 +304,4 @@ Run a dedicated image-accuracy pass before sharing or fielding. Audit every prod
 - For study-level structure → invoke [[usertesting-plan]]
 - For question wording and platform tagging → invoke [[usertesting-script]]
 - For full pipeline → invoke [[usertesting-orchestrator]]
+- When you hand back a participant HTML file, say how to open it: download the file from the link, then open the downloaded file in a browser.
