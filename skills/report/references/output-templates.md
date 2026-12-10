@@ -187,7 +187,7 @@ For each P0 or P1 recommendation, generate a one-line business-impact framing. P
 | *Example, replace:* 🔴 Move brand badge above title | +2pp private-label repeat purchase (est. $X/yr) | Competitor launched same pattern Q2; window closing | H2 OKR: "Grow private-label penetration by 15%" |
 
 **Rules:**
-- Never fabricate a dollar figure. If you don't have one, say "estimated impact TBD — pairs with DS for sizing."
+- Never fabricate a dollar figure. If you don't have one, say "estimated impact TBD", and name who will size it ("pairs with DS for sizing") only when the researcher said so.
 - Frame as **investment vs. cost of inaction**, not just "we should do X."
 - Cite the OKR or PRD by name. Vague alignment ("supports retention") is weaker than specific alignment ("supports the Q3 'new-user activation +15%' OKR"). **If there genuinely isn't a standing OKR or PRD yet** (self-initiated or exploratory research is the common case), don't invent one — say so directly: "No standing OKR currently covers this — this report's ask is to open that conversation for planning," mirroring the dollar-figure fallback above.
 

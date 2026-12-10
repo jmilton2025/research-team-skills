@@ -91,6 +91,13 @@ class ReviewAndDelivery(unittest.TestCase):
                        "Section 3 > Plan answers", "one call with three questions", "rough effort and impact",
                        "re-approving changes to locked items", "the two-reviewer check's own brief doesn't ask for these"):
             self.assertIn(phrase, self.skill)
+        for phrase in ("the gate always use the unlabeled `report.md`", "three rounds at most",
+                       "goes to the Evidence checker in the same round", "the researcher's own call",
+                       "never a red P0", "\"check first\" step"):
+            self.assertIn(phrase, self.skill)
+        for path in SKILL_DIR.rglob("*"):
+            if path.is_file() and path.suffix in {".md", ".html"}:
+                self.assertNotIn("TBD, pairs with DS", read(path), path.name)
         self.assertNotIn("[Owner not provided", self.skill)
         self.assertNotIn("Reopen both reviews", self.skill)
 
