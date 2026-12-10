@@ -2,7 +2,7 @@
 
 Deep reference for the `/mod-guide` skill. Load on demand when the researcher asks about a specific probe type, bias, study-type nuance, or wants example scripts beyond the main template.
 
-Grounded in: Portigal (*Interviewing Users*, 2nd ed.), Young (*Listening Deeply* / mental models), Hall (*Just Enough Research*), Sharon (*Validating Product Ideas*), NN/g (Rosala, Pernice, Moran, Fessenden), Anderson (User Research Academy), dscout *People Nerds*.
+Grounded in: Portigal (*Interviewing Users*, 2nd ed.), Young (*Listening Deeply* / mental models), Hall (*Just Enough Research*), Sharon (*Validating Product Ideas*), NN/g (Rosala, Pernice, Moran, Fessenden, Nielsen, Schade, McCloskey), Torres, Great Question, Lyssna, Krug, Anderson (User Research Academy), dscout *People Nerds*. Moves with no source named are team practice or a skill default.
 
 ---
 
@@ -218,7 +218,49 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 
 ---
 
-## 7. Sources — Full List
+## 7. Session Recovery Playbook
+
+Moderator-facing moves for the moments a guide can't script. They are moderator prep: never read-aloud lines, and never pasted into the guide. Each study still gets its own drafted **If stuck** line per task (SKILL.md Content Generation Rule 19), which the researcher confirms.
+
+| Situation | Move | Source |
+|---|---|---|
+| Participant is stuck on a task | Wait before helping (about 30 seconds, a skill default): struggle is data. Then a neutral nudge ("What are you looking for?"). Give a hint only as a last resort, and record the task as assisted. | Team practice |
+| Participant says "I give up" | Acknowledge it, end the task without judgment, and record it as not completed unassisted. Then anchor to real life: "When something like this has happened outside a session like this, what have you done, if anything?" | Team practice |
+| Participant asks you a question | Boomerang ("What do you think?") or defer: "I want to hear your thoughts first; I'm happy to answer at the end." Say this in the intro too. | NN/g Pernice, *Talking with Participants*; Krug test script |
+| Participant blames themselves | "If it was confusing, that's exactly what we need to know. We're testing the design, not you." | Krug test script (the same reassurance in its intro) |
+| Participant redesigns the screen | "That's a helpful idea; I'll note it." Then refocus on the task as they'd do it now. Suggestions are not findings. | Team practice |
+| Participant drifts off-topic | Let a tangent run only while it serves an objective. Then acknowledge and steer: "That's really useful. I want to make sure we get to [topic]; can we come back to [question]?" | Team practice |
+| Participant jumps between their story and generalities | At a natural pause, guide them back to the specific instance they named. | Torres, *Story-Based Customer Interviews* |
+| Participant gets emotional | Pause. Acknowledge ("That sounds really hard; take your time"). Offer to skip or stop; don't rush to the next question. | Team practice |
+| You realize you asked a leading question | Recover neutrally: "Let me ask that differently: in your own words, what was that like?" Flag the segment in your notes so analysis can discount it. | Team practice |
+| Answers sound polite rather than true | "You seem to be weighing something. What's going through your mind?" | Team practice |
+
+**Think-aloud nudges.** After 10 to 15 seconds of silence, rotate neutral prompts: "What are you looking at?", "What are you looking for?", "Keep thinking out loud for me." Never "Are you confused?", "Did you see the button?" or "Is this hard?": each suggests an answer.
+
+**Why-chains.** Stop after two or three "why"s in a row; it starts to feel like an interrogation. "What were you thinking there?" works better than "Why did you do that?"
+
+## 8. Observer and Note-Taker Brief
+
+Share before the first session, outside the guide:
+
+- **At most two observers on the call** (Lyssna); the moderator is the only one who talks to the participant.
+- **Observers stay muted and off camera** and send their questions through the moderator (Lyssna). The moderator collects them before the wrap-up: "I'm going to check whether the team has any follow-up questions."
+- **Give each observer a lens** (quotes, usability problems, or one business question) so notes don't overlap.
+- **Notes separate what happened from what it means** (Lyssna): two columns, observation and interpretation, with a timestamp per note.
+- **Per task:** start and end time, Complete / Partial / Fail, assists given, errors, path taken.
+- **No solutioning during sessions**; save it for the debrief.
+
+Source: Leyman, D. (Lyssna), *How to Observe User Interviews*. Points without a source are team practice.
+
+## 9. Running the Study: Pilot, Calibration and Mid-Study Changes
+
+- **Pilot** with a teammate, or with a friendly participant who has no internal access (or in an incognito window), so you catch prototype permissions and stale data. Re-check task dates and prototype links the day before.
+- **Remote task delivery.** Paste each task into the chat and ask the participant to read it aloud before starting (NN/g Moran & Pernice, *Remote Moderated Usability Tests*).
+- **Calibrate moderators.** When several moderators share a guide, run one session together and debrief before fieldwork starts.
+- **Change the guide mid-study only on purpose** (Great Question). Ask: is the question broken because of its wording, or because the objective was unclear? Have I asked it enough times to know it isn't working? If I change it, can I still compare sessions? Log every change with the session number it took effect from (a skill default).
+- **Moderator self-check after each session.** Did the participant talk about 80% of the time (NN/g Fessenden, for interviews)? Did I ask anything leading? Did I probe surface answers? Did I use silence? Capture the 3 to 5 most vivid moments within the hour.
+
+## 10. Sources — Full List
 
 **Books (primary canon):**
 - Portigal, S. (2023). *Interviewing Users: How to Uncover Compelling Insights* (2nd ed.). Rosenfeld Media.
@@ -239,6 +281,17 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 - Pernice, K. — [Talking with Participants During a Usability Test](https://www.nngroup.com/articles/talking-to-users/)
 - Rosala, M. — [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/)
 - NN/g — [Qualitative Usability Testing: Study Guide](https://www.nngroup.com/articles/qual-usability-testing-study-guide/)
+- Schade, A. — [Avoid Leading Questions to Get Better Insights from Participants](https://www.nngroup.com/articles/leading-questions/)
+- Schade, A. — [Write Better Qualitative Usability Tasks: Top 10 Mistakes to Avoid](https://www.nngroup.com/articles/better-usability-tasks/)
+- McCloskey, M. — [Turn User Goals into Task Scenarios for Usability Testing](https://www.nngroup.com/articles/task-scenarios-usability-testing/)
+- Moran, K. & Pernice, K. — [Remote Moderated Usability Tests: How to Do Them](https://www.nngroup.com/articles/moderated-remote-usability-test/)
+
+**Added 2026-12-10 (each re-checked against its page):**
+- Torres, T. — [Story-Based Customer Interviews](https://www.producttalk.org/2022/09/story-based-customer-interviews/)
+- Clarke, T. (Great Question) — [How to write a discussion guide for user interviews](https://www.greatquestion.com/ux-research/how-to-write-a-discussion-guide-for-user-interviews)
+- Ronsen, M. (Lyssna) — [UX research discussion guide template](https://www.lyssna.com/blog/ux-research-discussion-guide-template/)
+- Leyman, D. (Lyssna) — [How to observe user interviews](https://www.lyssna.com/blog/how-to-observe-user-interviews/)
+- Krug, S. — [Usability test script](https://sensible.com/downloads/test-script-web.pdf), from *Rocket Surgery Made Easy* (2010)
 
 **Author-led / community:**
 - Anderson, N. — [User Research Academy](https://www.userresearchacademy.com/) / [UXR Strategist Substack](https://www.uxrstrategist.com/)

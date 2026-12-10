@@ -392,6 +392,30 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("Never promise how long it takes.", sk)
         self.assertNotIn("and the expected runtime", sk)
         self.assertIn("say **Not field-ready** and list each open item", sk)
+        # MG-27 to MG-38: the October 2026 method upgrades, ported by hand onto the team template.
+        proto = (refs / "template-prototype-usability.md").read_text(encoding="utf-8")
+        for rule in ("15. **Tier for time.**", "16. **Write core lines word for word, and probes as conditions.**",
+                     "17. **Keep recall recent.**", "18. **Don't spend session time on what the screener",
+                     "19. **Each prototype task gets a moderator-only expected path, success line and stuck fallback.**",
+                     "20. **Check every task against NN/g's task-writing mistakes.**"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, sk)
+        for row in ("| **Opposite-answer test** |", "| **Closed frequency framing** |", "| **Task wording lint** |",
+                    "| **Expected path, success and stuck fallback** |", "| **Priority tiering** |",
+                    "| **Two-way coverage** |", "| **Session load** |"):
+            with self.subTest(row=row):
+                self.assertIn(row, sk)
+        self.assertIn("`[Researcher to confirm]`", proto)
+        self.assertIn("Expected path:", proto)
+        for heading in ("## 7. Session Recovery Playbook", "## 8. Observer and Note-Taker Brief",
+                        "## 9. Running the Study: Pilot, Calibration and Mid-Study Changes", "## 10. Sources — Full List"):
+            with self.subTest(heading=heading):
+                self.assertIn(heading, method)
+        self.assertIn("never paste them into the guide", sk)
+        # Only sources that were re-checked are credited.
+        for unchecked in ("rampstackco", "slgoodrich", "GitLab handbook"):
+            with self.subTest(unchecked=unchecked):
+                self.assertNotIn(unchecked, sk + method + proto)
 
     def test_six_prd_check_fixes_stay_fixed(self) -> None:
         """2026-12-07: 6 mock Meals PRDs, 6 runners + 3 checkers."""

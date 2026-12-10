@@ -191,6 +191,8 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 
 **Observation cues:** [Prose line below the list — e.g. does the participant hesitate? Do they reread? Do they express confusion or confidence?]
 
+**Moderator only (never read aloud):** Expected path: [the route to success, from the plan] `[Researcher to confirm]` · Success: [a specific check, e.g. completes it unaided; plus the plan's study-level target when it gives one] `[Researcher to confirm]` · If stuck: [when to nudge, when to hint, how to record an assisted task; see `references/mod-guide-methodology.md` §7] `[Researcher to confirm]`
+
 **Moderator probes if stuck (ask one at a time):** "What would you expect to happen?" Then, if needed: "What would you try next?"
 
 ---
@@ -210,6 +212,8 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 
 **Observation cues:** [Prose line below the list.]
 
+**Moderator only (never read aloud):** Expected path · Success · If stuck, as in Phase 1, each tagged `[Researcher to confirm]`.
+
 ---
 
 ## Phase 3 — [Optional third task / stimulus]
@@ -226,6 +230,8 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 **Rating probe (ask after the response, only when a rating was asked):** "What made you choose that rating?"
 
 **Observation cues:** [Prose line below the list.]
+
+**Moderator only (never read aloud):** Expected path · Success · If stuck, as in Phase 1, each tagged `[Researcher to confirm]`.
 
 [Add, remove, or repeat the appropriate phase shape as needed. A task-led usability phase keeps Scenario → Expectation → Task → Alignment, with First impression inserted only at P8-approved exposures. A reaction-led concept phase replaces Expectation/Task/Alignment with the required neutral recall/comprehension and reaction/relevance/desirability prompts; never add a behavioral task unless the approved construct calls for one. Put cross-stimulus comparisons in the separate Comparisons or Cross-Flow Recap section.]
 
@@ -287,7 +293,7 @@ Every supplied objective, RQ, or hypothesis must map to a required **construct-m
 ## Prototype-specific content-generation rules
 
 1. **Usability tasks describe goals, not UI.** "Find a way to add these items" — never "click the green Add button." Concept phases use neutral prompts matched to the approved reaction/comprehension construct and do not acquire an invented task. (NN/g)
-2. **Every phase carries a construct-matched observation cue in prose below the list.** Usability example: `Do they [action]? (yes/no) · If not, what do they do instead? · Any concerns?` Concept example: what the participant notices, recalls, interprets, or reacts to before deeper probing. Never put cues inside a list item.
+2. **Every phase carries a construct-matched observation cue in prose below the list.** Usability example: `Do they [action]? (yes/no) · If not, what do they do instead? · Any concerns?` Concept example: what the participant notices, recalls, interprets, or reacts to before deeper probing. Never put cues inside a list item. Every **task** also gets its moderator-only Expected path, Success and If stuck lines below the cues (SKILL.md Content Generation Rule 19), drafted from the plan and tagged `[Researcher to confirm]`.
 3. **Scenario framing for a usability task is a first-person "Imagine you…"** setup that gives context without leading to the answer. Concept-reveal framing identifies only the approved stimulus and exposure instruction; it does not prime the desired reaction.
 4. **First exposure is controlled by subtype-aware P8.** "Initial" means what the participant takes in at first sight (recall, comprehension, first reaction); desirability, fit and preference are asked after the reveal and never need the timed exercise. A multi-frame storyboard skips the timed 5-second hide-and-recall (it can't be read in 5 seconds): use one uncued "What do you notice?" after the frames are shown. A usability first look is an uncued, untimed prompt ("What do you notice?") at the first view of the screen; the timed 5-second hide-and-recall is for concept tests only. Concept tests include the approved 5-second first-impression sequence only on named first exposures tied to an approved initial recall, comprehension, reaction, or desirability construct; otherwise they are Task-only. Usability studies include it only on named screens tied to an approved initial-comprehension/reaction construct. Concept P8 = Task-only is invalid when an approved objective or hypothesis measures initial recall, comprehension, reaction, or desirability. Usability P8 = Task-only is invalid only when an approved objective or hypothesis measures unaided initial comprehension or reaction. After that validity gate passes, P8 = Task-only means omit every First impression row and leave no placeholder.
 5. **Think-aloud is scripted with the house metaphor** ("put your brain on speakerphone") and always paired with the **prototype-limitations caveat**.
