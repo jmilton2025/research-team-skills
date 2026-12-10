@@ -5,11 +5,11 @@ description: Use when analyzing qualitative UX research data (moderated usabilit
 
 # UX Research Analysis
 
-Use this skill to turn study data, deidentified as P01, P02, P03 ... before it is read, into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and says when the delivered Sheet and Doc are final; AI extracts, codes, counts, challenges and documents evidence.
+Use this skill to turn study data, with participants shown as P01, P02, P03 ..., into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and says when the delivered Sheet and Doc are final; AI extracts, codes, counts, challenges and documents evidence.
 
 ## Non-negotiable contract
 
-1. **Deidentify before you read.** Participants become P01, P02, P03 ... before any source content enters the conversation (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
+1. **Deidentify before you read, wherever the tool can.** For a Google Sheet tab, a CSV/TSV export or a copy the researcher already cleaned, participants become P01, P02, P03 ... before any source content enters the conversation (section 1). The one exception is a transcript, recording or pasted text the script cannot strip: it reaches the conversation as written, so say so once, in the opening line, and never copy an identifier into a Sheet, Doc or message (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
 2. **Analyze only the exact requested scope.** Name the units: "the first five users" means the first five distinct participants in source order, with all of their rows (`--first 5`). List them by case key and row type before coding, and flag a pilot, empty or reply-only row instead of silently swapping it.
 3. **Trace every evidence item to an exact source locator and preserve how it was elicited.**
 4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes.
@@ -34,7 +34,7 @@ Use this skill to turn study data, deidentified as P01, P02, P03 ... before it i
 | Stage | Work | Gate |
 |---|---|---|
 | 0 | Run `scripts/check_connections.py`; show its banner, then the "Got your … starting now" line | Both lines ✅, or the researcher has the Fix line |
-| 1 | Intake metadata; deidentify the source (P01, P02 ...) | Stripped copy written and checked |
+| 1 | Intake metadata; deidentify the source (P01, P02 ...) | Stripped copy written and checked, or (transcripts only) the one-time notice given |
 | 2 | Open the stripped copy; audit quality and scope | No leftover identifiers; provenance and scope recorded |
 | 3 | Pick the **lens** (study type), then route by sample size | Lens and mode named |
 | 4 | Decide framing, scope, method and the **Sheet plan** (no approval stop) | Recorded on Start here and Decision audit |
@@ -52,7 +52,7 @@ Before anything else, run `python3 scripts/check_connections.py` from this skill
 - **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. Re-run the check before using the bundled Google writers. If the researcher already has a Sheets/Docs connector instead, use it; do not require a second integration.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
 
-**Then tell the researcher you've started**, in one line right under the banner, before any other work, so they know the source arrived and the analysis is running: `📥 Got your <file or Sheet name> (<tab or file>, <scope, e.g. first 5 users>). Starting the analysis now: I'll deidentify it as P01, P02 ... first, then give you the coded Sheet and the report.` Name the source the way the researcher would recognize it; never print an ID or link.
+**Then tell the researcher you've started**, in one line right under the banner, before any other work, so they know the source arrived and the analysis is running: `📥 Got your <file or Sheet name> (<tab or file>, <scope, e.g. first 5 users>). Starting the analysis now: I'll deidentify it as P01, P02 ... first, then give you the coded Sheet and the report.` Name the source the way the researcher would recognize it; never print an ID or link. For a transcript the script cannot strip, replace "I'll deidentify it as P01, P02 ... first" with the notice in section 1.
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after "signed in as" wherever the deliverables name the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: "What name should I put as the researcher?"
 
@@ -62,12 +62,12 @@ Before anything else, run `python3 scripts/check_connections.py` from this skill
 
 Before reading anything, gather only metadata: data type and volume, source location (a Google Sheet's title, tab names and sizes are fine; cell contents are not), research question and audience, and the exact requested scope.
 
-**Always deidentify before reading.** Participants become `P01`, `P02`, `P03` ... in the order they first appear in the source, and every Sheet, Doc and message uses those case keys, never names.
+**Deidentify before reading, wherever the tool can.** Participants become `P01`, `P02`, `P03` ... in the order they first appear in the source, and every Sheet, Doc and message uses those case keys, never names.
 
 - **A Google Sheet tab or a CSV/TSV export:** run `scripts/deidentify_source.py` first, always with `--out` in a private folder outside this repo: `--out "/tmp/claude-$(id -u)/analysis/<study>-stripped.csv"` (the same path works inside and outside the Claude Code sandbox; the script creates the folder owner-only and refuses a path inside the skills repo). Read a Google Sheet outside the sandbox with `--sheet ID --tab "Tab name"`, or a file with `--csv FILE`, and add `--first N` when the researcher asked for the first N people. It reads the source itself, drops the identifier columns it recognizes by header (names, emails, phone numbers, handles, usernames, person IDs, addresses, form questions that ask for one, links), swaps the participants' names in the text for case keys (`[another participant]` for people outside the scope) and removes emails, phone numbers, handles and links. It prints only counts, column headers and the row and column of anything to check by hand, and writes the stripped copy plus a private key file. **Read only the stripped copy. Never open the key file** (`*.key.json`); it is the researcher's way back to the people.
 - **Confirm the columns before opening the stripped copy.** The summary prints the `person_column` it grouped by, plus `kept_columns` and `dropped_columns` (headers only). If the person column is not the one that names the participant, or a kept header looks like a name, email, phone, handle, ID or address column, re-run with `--person-column "<header>"` and `--drop-column "<header>"` before reading anything. If it stops because more than one column could name the person, it lists their headers: re-run with `--person-column` set to the column that is unique to each participant (an email or ID beats a first name).
 - **Check the stripped copy before analysis.** Look at every `check_by_hand` location and skim the text for names it missed. If one appears, do not repeat it: re-run the tool with `--also-redact` for that word, and use the new copy.
-- **A transcript file, recording or pasted text** that the tool cannot strip: it reaches the conversation as written, so say so once, assign case keys yourself, and never copy a name, email or other identifier into the Sheet, the Doc or a message.
+- **A transcript file, recording or pasted text** that the tool cannot strip: this is the one case where source content reaches the conversation before it is deidentified. Say so once, in the opening "Got your ..." line: `Transcripts can't be stripped by the script, so this one reaches the chat as written. Everything I produce uses P01, P02 ...; stop me now if you'd rather send a copy with the names swapped.` Then carry on: assign case keys yourself, and never copy a name, email or other identifier into the Sheet, the Doc or a message.
 
 Never say that raw PII was "scrubbed after receipt." Once raw content has entered model or conversation context, later redaction cannot remove that exposure.
 
@@ -222,7 +222,7 @@ Then follow the [delivery rules](references/delivery-routing.md), the single aut
 
 A run is complete only when:
 
-1. the source was deidentified (P01, P02, P03 ...) before it was read, and the key file was never opened;
+1. the source was deidentified (P01, P02, P03 ...) before it was read, or (transcripts the script cannot strip) the researcher was told once that it reached the chat as written; and the key file was never opened;
 2. source quality, provenance, exact scope and guide coverage were recorded;
 3. the lens, framing, method, scope and Sheet plan were decided and recorded on the Sheet;
 4. the coded Sheet passed source-bound `sheet_contract.py validate` against the immutable intake, with counts computed by `fill-support`;

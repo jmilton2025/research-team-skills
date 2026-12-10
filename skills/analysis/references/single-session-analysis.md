@@ -32,6 +32,8 @@ Before analysis, record:
 - basis (researcher-run study analysis) and deidentification status (case key P01; key file never opened);
 - known transcript, speaker, stimulus, or provenance limitations.
 
+The findings packet's `limitations` must then include two entries by `type`: `consent_provenance` (despite the name, it records the basis, `researcher-run study analysis`, and the deidentification status) and `speaker_separation` (how moderator and participant speech were told apart).
+
 Read the full approved scope before extracting evidence. If only part of a session is in scope, do not use the rest to strengthen or resolve claims.
 
 ## Analysis sequence

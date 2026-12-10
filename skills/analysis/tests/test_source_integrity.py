@@ -224,3 +224,6 @@ class SourceIntegrityTests(unittest.TestCase):
         tab(self.sheet, 'group')['rows'][0][-3] = 'Did not cook.'
         self.assertFalse(sc.validate_sheet(self.sheet).ok)
         self.assertTrue(ac.crosscheck_sheet(findings, self.sheet))
+
+if __name__ == '__main__':
+    unittest.main()

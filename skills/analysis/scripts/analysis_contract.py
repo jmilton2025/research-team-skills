@@ -378,7 +378,14 @@ def _validate_limitations(value: Any, mode: str | None, errors: list[str]) -> No
     if mode == "single_session":
         for required in ("consent_provenance", "speaker_separation"):
             if required not in types:
-                errors.append(f"single_session limitations must include {required}")
+                errors.append(f"single_session limitations must include a '{required}' entry: "
+                              f"{SINGLE_SESSION_LIMITATIONS[required]}")
+
+
+SINGLE_SESSION_LIMITATIONS = {
+    "consent_provenance": "the basis for the analysis (researcher-run study analysis) and the deidentification status",
+    "speaker_separation": "how moderator and participant speech were told apart",
+}
 
 
 def _analysis_text(packet: Mapping[str, Any]) -> str:

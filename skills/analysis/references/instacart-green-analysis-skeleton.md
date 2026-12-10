@@ -68,7 +68,7 @@ findings for supporting cues, examples, or quotes. Remove this comment in delive
 
 **Method** — [Method and scope; state whether behavior was observed or participant-reported.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Session / transcript] · [Research plan]
+**Links** — [Coded Sheet] · [Session / transcript](https://...) · [Research plan](https://...)
 
 **Limitations** — [n=1, task/sample scope, missing provenance, ambiguity, and transferability limits.]
 
@@ -121,7 +121,7 @@ Signals at a glance
 
 **Method** — [Lens, method, n, how cases were coded; observed versus reported; verification counts copied from the script outputs.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Sessions / transcripts] · [Research plan]
+**Links** — [Coded Sheet] · [Sessions / transcripts](https://...) · [Research plan](https://...)
 
 **Limitations** — [n=2–4 gives signals only; no prevalence; sample, task and scope limits.]
 
@@ -192,7 +192,7 @@ Priority at a glance
 
 **Method** — [Method used for this synthesis; verification: cases coded, codes, quotes checked, copied from the script outputs.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Sessions / transcripts] · [Research plan]
+**Links** — [Coded Sheet] · [Sessions / transcripts](https://...) · [Research plan](https://...)
 
 **Limitations** — [N, sample and task scope, biases, uncertainty, and evidence gaps.]
 

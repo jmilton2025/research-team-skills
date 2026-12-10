@@ -37,7 +37,7 @@ Run this gate on every proposed claim before the Doc is written. Start with `she
 | **Contradictory evidence** | Later, weaker, negative, and boundary evidence was actively checked and either included or documented. |
 | **Claim fit** | Wording matches sample, evidence type, and method; no population leap or causal claim is introduced. |
 | **Confidence dimensions** | Every major claim has reasoned dimension ratings, not an unexplained overall label. |
-| **Privacy** | No direct/contextual identifier is reproduced, and unexpected PII triggered the stop rule. |
+| **Privacy** | No direct/contextual identifier is reproduced; an identifier the tool missed was not repeated, and the stripped copy was re-run with `--also-redact`. |
 
 ### Mechanical quote check
 
@@ -79,7 +79,7 @@ Before delivery, check every retained claim and the analysis as a whole.
 
 | Check | Required result |
 |---|---|
-| **Basis and deidentification** | Basis recorded as researcher-run study analysis; participants were deidentified as P01, P02, P03 ... before the source was read (`deidentify_source.py`, or the researcher's own clean copy); every `check_by_hand` location was checked; the key file was never opened; no name or contact detail appears in the Sheet or the Doc. |
+| **Basis and deidentification** | Basis recorded as researcher-run study analysis; participants were deidentified as P01, P02, P03 ... before the source was read (`deidentify_source.py`, or the researcher's own clean copy), or, for a transcript, recording or pasted text the script cannot strip, the researcher was told once, in the opening line, that it reached the chat as written; every `check_by_hand` location was checked; the key file was never opened; no name or contact detail appears in the Sheet or the Doc. |
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
 | **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |

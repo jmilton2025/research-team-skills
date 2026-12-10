@@ -343,7 +343,7 @@ class DocRendererTests(unittest.TestCase):
         "",
         "## Appendix",
         "",
-        f"**Links** {EM} [Coded Sheet] \u00b7 [Project folder]",
+        f"**Links** {EM} [Coded Sheet]",
         "",
         "*TEST RUN on simulated data.*",
     ])

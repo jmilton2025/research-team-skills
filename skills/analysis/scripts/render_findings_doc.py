@@ -51,12 +51,31 @@ MARKDOWN_LINK = re.compile(r"\[([^\[\]\n]+)\]\((https?://(?:[^\s()<>]+|\([^\s()<
 STATUS_WORDS = ("TEST RUN", "SIMULATED DATA", "DRAFT REAL STUDY")
 
 
+SKELETON_LINK_LABELS = ("Project folder", "Session / transcript", "Sessions / transcripts", "Research plan")
+
+
+def unfilled_links(markdown: str) -> list[str]:
+    """Skeleton link labels still written as a bare [Label] with no URL; they would reach the Doc as literal brackets."""
+    visible = "\n".join(_lines(markdown))
+    return [label for label in SKELETON_LINK_LABELS if re.search(r"\[" + re.escape(label) + r"\](?!\()", visible)]
+
+
 def _lines(markdown: str) -> list[str]:
     return [ln.rstrip() for ln in re.sub(r"<!--.*?-->", "", markdown, flags=re.S).splitlines()]
 
 
 def _cells(line: str) -> list[str]:
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+    """Split one Markdown table row into cells.
+
+    Drops exactly one leading and one trailing pipe (an empty first or last cell is a real cell),
+    and reads an escaped pipe (backslash + pipe) as text, not as a column break.
+    """
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|") and not text.endswith("\\|"):
+        text = text[:-1]
+    return [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", text)]
 
 
 def _styled_text(text: str) -> str:
@@ -370,8 +389,21 @@ def sheet_link_check(document: dict[str, Any], markdown: str, sheet_url: str | N
             if url and label in labels:
                 found_sources.append((label, url))
     sources_ok = found_sources == expected_sources
-    ok = wrong == 0 and (wanted == 0 or (bool(sheet_url) and linked == wanted)) and sources_ok
+    # The Appendix Links line must itself carry the link: a correct URL on the same words in body prose
+    # does not count when the Appendix label is left unlinked.
+    appendix_expected = any(match and match[1].strip() == "Links" and "[Coded Sheet]" in match[2]
+                            for match in (RUN_IN.match(line) for line in _lines(markdown)))
+    appendix_ok = True
+    if appendix_expected:
+        appendix_ok = False
+        for text, urls in paragraphs:
+            if _norm(text).startswith("Links " + EM):
+                found = re.search(r"Coded\s+Sheet", text)
+                appendix_ok = bool(found and sheet_url and set(urls[found.start():found.end()]) == {sheet_url})
+                break
+    ok = (wrong == 0 and (wanted == 0 or (bool(sheet_url) and linked == wanted)) and sources_ok and appendix_ok)
     return {"ok": ok, "expected": wanted, "linked": linked, "wrong": wrong, "url_given": bool(sheet_url),
+            "appendix_linked": appendix_ok,
             "source_links_expected": len(expected_sources), "source_links_match": sources_ok}
 
 
@@ -554,6 +586,12 @@ def create(markdown_path: str, title: str, folder: str, sheet_url: str | None, l
         return {"ok": False, "stage": "validate", "title": title,
                 "errors": ["the Doc must link its Coded Sheet: keep [Coded Sheet] on the Links line and pass --sheet-url "
                            "with the verified Sheet's link"]}
+    unfilled = unfilled_links(markdown)
+    if unfilled:
+        return {"ok": False, "stage": "validate", "title": title,
+                "errors": ["the Links line still has unfilled skeleton labels: " + ", ".join(f"[{x}]" for x in unfilled)
+                           + "; give each a real link or delete it (keep an '[Unavailable ...]' marker only when the "
+                             "source truly has no link)"]}
     from publication_preflight import doc_source_errors
     folder = resolve_folder(folder)
     with creation_lock(folder, title):

@@ -41,3 +41,6 @@ class FindingsLinkTests(unittest.TestCase):
             result = renderer.create(str(md), 'Findings', 'folder', self.sheet, str(Path(tmp) / 'links.json'))
             self.assertFalse(result['ok'])
             claim.assert_not_called()
+
+if __name__ == '__main__':
+    unittest.main()

@@ -9,3 +9,5 @@ __pycache__/
 *.key.json
 *stripped*.csv
 *stripped*.tsv
+# scratch output from Doc formatting runs
+ops.json

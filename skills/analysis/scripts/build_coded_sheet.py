@@ -3,7 +3,7 @@
 
 Run outside the Claude Code sandbox: gws reads the system keychain.
 
-  create PACKET.json --folder FOLDER_ID --links-out links.json
+  create PACKET.json [--folder FOLDER_ID] --links-out links.json   (default folder: the researcher's own My Drive)
   verify SPREADSHEET_ID PACKET.json
   export SPREADSHEET_ID --out PACKET.json [--meta ORIGINAL.json]
 
@@ -15,7 +15,7 @@ How it stays safe:
   same-title file in the folder is refused untouched.
 - A delivered (verified) file is never rewritten: a retry only re-reads it and, if it still matches,
   writes the missing delivery link; if it no longer matches, nothing is changed.
-- The Sheet is created inside the confirmed folder, then filled in size-bounded batches, so a failure
+- The Sheet is created in the chosen folder (default: the researcher's own My Drive, private), then filled in size-bounded batches, so a failure
   leaves at most one marked file there. One lock per title and folder (under ~/.cache, shared by
   every run on this Mac) is held from the folder search through read-back and receipts, so a second
   run cannot write in between. Each receipt and link update is file-locked and atomic, with verification recorded before delivery.
@@ -68,10 +68,13 @@ ID_RE = re.compile(r"\b[A-Za-z0-9_-]{25,}\b")
 _KNOWN_IDS: set[str] = set()
 
 
+SHORT_ID = 8  # IDs shorter than this are matched as whole tokens, so they never garble ordinary words
+
+
 def remember_id(*values: Any) -> None:
     """IDs this run was given or saw; sanitize() redacts them at any length."""
     for value in values:
-        if isinstance(value, str) and len(value.strip()) >= 8:
+        if isinstance(value, str) and value.strip() and value.strip() != MY_DRIVE:
             _KNOWN_IDS.add(value.strip())
 
 
@@ -79,7 +82,10 @@ def sanitize(text: str) -> str:
     """Strip links, known IDs and Drive-style IDs from text that may be printed."""
     text = URL_RE.sub("[link]", str(text))
     for known in sorted(_KNOWN_IDS, key=len, reverse=True):
-        text = text.replace(known, "[id]")
+        if len(known) >= SHORT_ID:
+            text = text.replace(known, "[id]")
+        else:
+            text = re.sub(r"(?<![A-Za-z0-9_-])" + re.escape(known) + r"(?![A-Za-z0-9_-])", "[id]", text)
     return ID_RE.sub("[id]", text)
 
 
