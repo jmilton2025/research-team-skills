@@ -264,6 +264,27 @@ class SkillStructureTests(unittest.TestCase):
         self.assertEqual(unlinked, [])
 
 
+class ContractAgreementTests(unittest.TestCase):
+    """AN-01 / AN-12 / AN-13: the files that state the privacy contract and the delivery default must agree."""
+    SKILL = TESTS.parent
+    REPO = TESTS.parents[2]
+
+    def test_every_statement_of_deidentify_first_names_the_transcript_exception(self):
+        for path in (self.SKILL / 'SKILL.md', self.SKILL / 'references' / 'quality-gates.md', self.REPO / 'INSTALL.md'):
+            text = path.read_text(encoding='utf-8').lower()
+            with self.subTest(file=path.name):
+                self.assertIn('transcript', text)
+                self.assertIn('as written', text)
+
+    def test_nothing_still_says_files_go_to_a_confirmed_folder(self):
+        paths = [self.REPO / 'INSTALL.md', self.SKILL / 'SKILL.md', *sorted((self.SKILL / 'references').glob('*.md')),
+                 self.SKILL / 'scripts' / 'build_coded_sheet.py', self.SKILL / 'scripts' / 'render_findings_doc.py']
+        stale = [p.name for p in paths
+                 if any(phrase in p.read_text(encoding='utf-8').lower()
+                        for phrase in ('confirmed folder', 'confirmed project folder', 'same confirmed'))]
+        self.assertEqual(stale, [])
+
+
 class CsvQuoteFieldTests(unittest.TestCase):
     """AN-33: right participant, wrong field (Q2 text cited as Q1) must not verify."""
     _run_with = helpers.QuoteCheckTests._run_with
