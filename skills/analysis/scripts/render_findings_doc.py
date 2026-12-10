@@ -305,6 +305,69 @@ def _table_requests(element: dict, available: float) -> list[dict]:
     return requests
 
 
+LABEL_AT_START = re.compile(r"^([A-Z][A-Za-z/ ]{1,38}?) " + EM + " ")
+
+
+def _utf16(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _is_bold(text_style: dict) -> bool:
+    return bool(text_style.get("bold")) or (text_style.get("weightedFontFamily", {}).get("weight") or 400) >= 700
+
+
+def _visible_runs(elements: list[dict[str, Any]], in_table: bool = False, header: bool = False):
+    """Every visible text run, tables included, with its paragraph kind and where it sits."""
+    for element in elements:
+        para = element.get("paragraph")
+        if para is not None:
+            runs = [e for e in para.get("elements", []) if "textRun" in e]
+            text = "".join(e["textRun"].get("content", "") for e in runs)
+            kind = para.get("paragraphStyle", {}).get("namedStyleType")
+            first = runs[0]["startIndex"] if runs else element.get("startIndex", 0)
+            for e in runs:
+                content = e["textRun"].get("content", "")
+                if content.strip():
+                    yield {"start": e["startIndex"], "end": e["endIndex"] - (len(content) - len(content.rstrip("\n"))),
+                           "style": e["textRun"].get("textStyle", {}), "kind": kind, "in_table": in_table,
+                           "header": header, "para_start": first, "para_text": text}
+        for r, row in enumerate(element.get("table", {}).get("tableRows", [])):
+            for cell in row.get("tableCells", []):
+                yield from _visible_runs(cell.get("content", []), True, r == 0)
+
+
+def _labels(markdown: str | None) -> set[str] | None:
+    """The run-in labels the approved Markdown uses (Support, Analysis ...), or None to accept any."""
+    if markdown is None:
+        return None
+    return {m[1].strip() for m in (RUN_IN.match(line) for line in _lines(markdown)) if m}
+
+
+def _required_bold(body: list[dict[str, Any]], labels: set[str] | None) -> list[tuple[int, int]]:
+    """Spans the style requires in bold: section bands, finding headings, table header rows, run-in labels."""
+    spans, seen = [], set()
+    for run in _visible_runs(body):
+        if run["kind"] in ("HEADING_2", "HEADING_3") or run["header"]:
+            spans.append((run["start"], run["end"]))
+        if not run["in_table"] and run["para_start"] not in seen:
+            seen.add(run["para_start"])
+            match = LABEL_AT_START.match(run["para_text"])
+            if match and (labels is None or match[1] in labels):
+                spans.append((run["para_start"], run["para_start"] + _utf16(match[1])))
+    return spans
+
+
+def _bold_missing(body: list[dict[str, Any]], labels: set[str] | None) -> int:
+    """How many required spans (bands, headings, table headers, labels) are not bold in the returned Doc."""
+    runs = list(_visible_runs(body))
+    missing = 0
+    for start, end in _required_bold(body, labels):
+        hit = [r for r in runs if r["start"] < end and r["end"] > start]
+        if hit and not all(_is_bold(r["style"]) for r in hit):
+            missing += 1
+    return missing
+
+
 def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
     """Native post-import pass. Only absolute style updates: safe to replay on a pending Doc."""
     body = document.get("body", {}).get("content", [])
@@ -315,15 +378,9 @@ def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
             "paragraphStyle": {"lineSpacing": 100},
             "fields": "lineSpacing",
         }
-    }, {
-        # Google's HTML import drops the font: set the family over the whole body, touching only that field
-        # (bold, italic, size and color stay as imported). Bands and other overrides follow.
-        "updateTextStyle": {
-            "range": {"startIndex": 1, "endIndex": end - 1},
-            "textStyle": {"weightedFontFamily": {"fontFamily": style.SANS}},
-            "fields": "weightedFontFamily",
-        }
     }]
+    # Never send a font-family change here. The HTML import keeps DM Sans and bold (checked on a live Doc), and in
+    # Google Docs any family update clears bold, which cannot be restored on a heading afterwards.
     for element in body:
         if "table" in element:
             requests.extend(_table_requests(element, _text_width(document)))
@@ -340,9 +397,8 @@ def band_requests(document: dict[str, Any]) -> list[dict[str, Any]]:
             requests.append({"updateTextStyle": {
                 "range": rng,
                 "textStyle": {"bold": True, "fontSize": {"magnitude": 12, "unit": "PT"},
-                              "foregroundColor": {"color": {"rgbColor": rgb(style.WHITE)}},
-                              "weightedFontFamily": {"fontFamily": style.SANS}},
-                "fields": "bold,fontSize,foregroundColor,weightedFontFamily,backgroundColor",
+                              "foregroundColor": {"color": {"rgbColor": rgb(style.WHITE)}}},
+                "fields": "bold,fontSize,foregroundColor,backgroundColor",
             }})
         requests.append({"updateParagraphStyle": {"range": rng, "paragraphStyle": props, "fields": ",".join(props)}})
     return requests
@@ -519,8 +575,11 @@ def native_layout_check(document: dict, markdown: str, sheet_url: str | None) ->
     off_font = _runs_outside_font(body)
     if off_font:
         errors.append(f"{off_font} text runs are not in {style.SANS}")
+    not_bold = _bold_missing(body, _labels(markdown))
+    if not_bold:
+        errors.append(f"{not_bold} section bands, headings, table headers or labels are not bold")
     return {"ok": not errors, "headings": len(headings), "target_column_widths_pt": tables,
-            "priority_labels": labels, "font_runs_off": off_font, "errors": errors}
+            "priority_labels": labels, "font_runs_off": off_font, "bold_missing": not_bold, "errors": errors}
 
 
 def printed_heading_check(markdown: str, print_text: str) -> dict:

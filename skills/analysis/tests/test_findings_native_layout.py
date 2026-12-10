@@ -44,7 +44,8 @@ def native_fixture():
         for text, style in runs:
             end = pos + len(text.encode('utf-16-le')) // 2
             elements.append({'startIndex': pos, 'endIndex': end, 'textRun': {
-                'content': text, 'textStyle': {'weightedFontFamily': {'fontFamily': 'DM Sans'}, **style}}})
+                'content': text, 'textStyle': {'weightedFontFamily': {'fontFamily': 'DM Sans'},
+                                               **({'bold': True} if name.startswith('HEADING_') else {}), **style}}})
             pos = end
         style = {'namedStyleType': name}
         if name.startswith('HEADING_'):
@@ -68,16 +69,16 @@ def native_fixture():
                     fmt = {'bold': True, 'foregroundColor': foreground(COLORS[text])}
                     runs = [(text[:1], deepcopy(fmt)), (text[1:], deepcopy(fmt)), ('\n', {})]
                 else:
-                    runs = [(text + '\n', {})]
+                    runs = [(text + '\n', {'bold': True} if r == 0 else {})]
                 cells.append({'startIndex': cell_start, 'content': [para(runs)], 'endIndex': pos})
             result.append({'tableCells': cells})
         return {'startIndex': start, 'endIndex': pos, 'table': {'columns': len(widths), 'rows': len(rows),
                 'tableStyle': {'tableColumnProperties': [fixed(w) for w in widths]}, 'tableRows': result}}
 
     body = [para([('Findings\n', {})], 'HEADING_2'), para([(HEADING + '\n', {})], 'HEADING_3'),
-            para([('Support — Example.\n', {})]), table(PRIORITIES, [80, 194, 194], True),
+            para([('Support', {'bold': True}), (' — Example.\n', {})]), table(PRIORITIES, [80, 194, 194], True),
             para([('\u00a0\n', {})]), table(LABELS, [80, 388]),
-            para([('Links — ', {}), ('Coded Sheet', {'link': {'url': SHEET}}), ('\n', {})])]
+            para([('Links', {'bold': True}), (' — ', {}), ('Coded Sheet', {'link': {'url': SHEET}}), ('\n', {})])]
     return {'documentId': 'sample', 'title': TITLE, 'body': {'content': body}, 'documentStyle': {
         'pageSize': {'width': {'magnitude': 612, 'unit': 'PT'}},
         'marginLeft': {'magnitude': 72, 'unit': 'PT'}, 'marginRight': {'magnitude': 72, 'unit': 'PT'}}}
@@ -129,7 +130,7 @@ class NativeLayoutTests(unittest.TestCase):
         runs.insert(1, {'textRun': {'content': ' '}})  # Visible text is now "P 0", not "P0".
         for request in renderer.band_requests(doc):
             op = request.get('updateTextStyle')
-            if op:
+            if op and 'foregroundColor' in op['textStyle']:  # re-applying bold is fine; coloring a look-alike is not
                 self.assertFalse(cell['startIndex'] <= op['range']['startIndex'] < cell['endIndex'])
 
     def test_pilot_summary_allocates_more_room_to_prose_and_fits_the_page(self):

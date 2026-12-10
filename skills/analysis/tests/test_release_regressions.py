@@ -347,16 +347,16 @@ class DocNormalizationTests(unittest.TestCase):
 
 
 class DocFontTests(unittest.TestCase):
-    """AN-10: Google's HTML import drops the font, so set it after import and check it on read-back."""
+    """AN-10: the read-back must catch a Doc whose text is not in DM Sans (the import keeps it today)."""
 
-    def test_body_font_request_touches_only_the_font_field(self):
-        doc = native.native_fixture()
-        font = [r['updateTextStyle'] for r in renderer.band_requests(doc)
-                if 'updateTextStyle' in r and r['updateTextStyle']['fields'] == 'weightedFontFamily']
-        self.assertEqual(len(font), 1)
-        end = doc['body']['content'][-1]['endIndex']
-        self.assertEqual(font[0]['range'], {'startIndex': 1, 'endIndex': end - 1})
-        self.assertEqual(font[0]['textStyle'], {'weightedFontFamily': {'fontFamily': 'DM Sans'}})
+    def test_no_style_request_changes_the_font_family(self):
+        # Live finding: Google's HTML import keeps DM Sans and bold, and any family update clears bold (it cannot be
+        # restored on a heading afterwards). So the style pass must never send one.
+        for request in renderer.band_requests(native.native_fixture()):
+            op = request.get('updateTextStyle')
+            if op:
+                self.assertNotIn('weightedFontFamily', op['textStyle'])
+                self.assertNotIn('weightedFontFamily', op['fields'])
 
     def test_readback_fails_when_the_import_dropped_the_font(self):
         doc = native.native_fixture()
@@ -367,6 +367,23 @@ class DocFontTests(unittest.TestCase):
         self.assertFalse(check['ok'])
         self.assertEqual(check['font_runs_off'], 1)
         self.assertIn('not in DM Sans', ' '.join(check['errors']))
+
+
+class DocBoldTests(unittest.TestCase):
+    """Found in the live run: the first version of the font fix un-bolded the whole Doc. The read-back now checks bold
+    on section bands, headings, table headers and run-in labels, so that can never pass silently."""
+
+    def test_readback_fails_when_a_label_or_band_lost_its_bold(self):
+        doc = native.native_fixture()
+        self.assertEqual(renderer.native_layout_check(doc, native.MARKDOWN, native.SHEET)['bold_missing'], 0)
+        band = doc['body']['content'][0]['paragraph']['elements'][0]['textRun']['textStyle']
+        band.pop('bold')
+        label = doc['body']['content'][2]['paragraph']['elements'][0]['textRun']['textStyle']
+        label.pop('bold')
+        check = renderer.native_layout_check(doc, native.MARKDOWN, native.SHEET)
+        self.assertEqual(check['bold_missing'], 2)
+        self.assertFalse(check['ok'])
+        self.assertIn('not bold', ' '.join(check['errors']))
 
 
 class ProjectTagInTitleTests(unittest.TestCase):
