@@ -64,6 +64,9 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         cls.interview = INTERVIEW_TEMPLATE.read_text(encoding="utf-8")
         cls.prototype = PROTOTYPE_TEMPLATE.read_text(encoding="utf-8")
         cls.methodology = METHODOLOGY_PATH.read_text(encoding="utf-8")
+        # P17 MG-19: detail moved out of SKILL.md (<= 500 lines), verbatim.
+        cls.audit = (SKILL_DIR / "references" / "baseline-audit.md").read_text(encoding="utf-8")
+        cls.scaffold = (SKILL_DIR / "references" / "template-shared-scaffolding.md").read_text(encoding="utf-8")
         cls.test_readme = TEST_README.read_text(encoding="utf-8")
         cls.contract = json.loads(STYLE_JSON.read_text(encoding="utf-8"))
         cls.interview_output = extract_output_template(INTERVIEW_TEMPLATE)
@@ -331,11 +334,11 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertNotIn("Unmoderated", moderation_row)
 
     def test_wrap_up_is_capped_and_logistics_are_not_invented(self) -> None:
-        self.assertIn("never more than 5 min for 45 to 60 min sessions", self.skill)
-        self.assertIn("tasks stay at or under 80%", self.skill)
-        self.assertIn("60 min = 4 / 3 / 48 / 5", self.skill)
-        self.assertIn("75 min = 4 / 4 / 60 / 7", self.skill)
-        self.assertIn("45 min = 1 / 2 / 3 / 35 / 4", self.skill)
+        self.assertIn("never more than 5 min for 45 to 60 min sessions", self.methodology)
+        self.assertIn("tasks stay at or under 80%", self.methodology)
+        self.assertIn("60 min = 4 / 3 / 48 / 5", self.methodology)
+        self.assertIn("75 min = 4 / 4 / 60 / 7", self.methodology)
+        self.assertIn("45 min = 1 / 2 / 3 / 35 / 4", self.methodology)
         self.assertIn("**Never invent logistics.**", self.skill)
         self.assertNotIn("assigned at recruiting", self.skill)
         self.assertIn("Never assume who provides the device", self.skill)
@@ -404,7 +407,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
                     "| **Expected path, success and stuck fallback** |", "| **Priority tiering** |",
                     "| **Two-way coverage** |", "| **Session load** |"):
             with self.subTest(row=row):
-                self.assertIn(row, sk)
+                self.assertIn(row, self.audit)
         self.assertIn("`[Researcher to confirm]`", proto)
         self.assertIn("Expected path:", proto)
         for heading in ("## 7. Session Recovery Playbook", "## 8. Observer and Note-Taker Brief",
@@ -412,6 +415,15 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             with self.subTest(heading=heading):
                 self.assertIn(heading, method)
         self.assertIn("never paste them into the guide", sk)
+        # MG-19: SKILL.md stays within the 500-line skill guideline and points at the moved detail.
+        self.assertLessEqual(len(sk.splitlines()), 500)
+        for ref in ("references/baseline-audit.md", "references/template-shared-scaffolding.md"):
+            with self.subTest(ref=ref):
+                self.assertIn(ref, sk)
+        self.assertIn("### Part 0", self.audit)
+        self.assertIn("### Part 5", self.audit)
+        self.assertIn("# Moderation Guide", self.scaffold)
+        self.assertIn("| Interview — IDI |", self.methodology)
         # Only sources that were re-checked are credited.
         for unchecked in ("rampstackco", "slgoodrich", "GitLab handbook"):
             with self.subTest(unchecked=unchecked):
@@ -431,7 +443,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("don't take the participant count from it", safety)
         self.assertIn("Accountable = the product owner or PM it names, Consulted = the other named partners", sk)
         for label in ("Prototype \u2014 Concept Test", "Prototype \u2014 In-person observation", "Interview \u2014 Diary check-in"):
-            row = next(l for l in sk.splitlines() if l.startswith("| " + label))
+            row = next(l for l in self.methodology.splitlines() if l.startswith("| " + label))
             found = re.findall(r"(\d+) min = ([\d /]+)", row)
             self.assertTrue(found, label)
             for total, parts in found:
@@ -448,26 +460,26 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_codex_round2_conflicts_stay_fixed(self) -> None:
         import re as _re
         # every worked split sums to its total, and core stays at or under 80%
-        splits = _re.findall(r"(\d+) min = ((?:\d+ / )+\d+)", self.skill)
+        splits = _re.findall(r"(\d+) min = ((?:\d+ / )+\d+)", self.methodology)  # MG-19: time split moved
         self.assertGreaterEqual(len(splits), 9)
         for total, parts in splits:
             nums = [int(x) for x in parts.split(" / ")]
             with self.subTest(split=f"{total}: {parts}"):
                 self.assertEqual(sum(nums), int(total))
                 self.assertLessEqual(nums[-2] / int(total), 0.80 + 1e-9)
-        self.assertIn("75 min = 1 / 2 / 6 / 58 / 8", self.skill)
+        self.assertIn("75 min = 1 / 2 / 6 / 58 / 8", self.methodology)
         # timing shows minutes only, with no Brainstorm option
         self.assertIn("which shows minute values only", self.skill)
         self.assertIn("re-show the same question", self.skill)
         # hand-off and demo gates
         self.assertIn("For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built", self.skill)
         # path (b): deferred is a valid audit disposition; sample rows are proposals
-        self.assertIn("**deferred, not tested**", self.skill)
+        self.assertIn("**deferred, not tested**", self.audit)
         self.assertIn("**Path (b) exception**", self.skill)
         self.assertIn("on path (b): `[TBD", self.skill)
         self.assertIn("in the plan's own mode", self.interview)
         self.assertNotIn("build the prototype guide the plan specifies, or reframe", self.interview)
-        self.assertIn("SKILL.md Step 4.5 Part 2 defines", self.interview)
+        self.assertIn("SKILL.md Step 4.5 Part 2 (`references/baseline-audit.md`) defines", self.interview)
         # honest reporting states
         self.assertIn("**blocked (not field-ready)**", self.skill)
         self.assertIn("**\"Here is your Google Doc:\"**", self.skill)
@@ -481,7 +493,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         # one assembly inventory per format
         self.assertEqual(self.prototype.count("**Session Flow** \u2014 Phase/Time table"), 1)
         self.assertIn("4b. **Comparisons**", self.skill)
-        self.assertIn("Introduction & Rapport \u2192 Background \u2192 thematic", self.skill)
+        self.assertIn("Introduction & Rapport \u2192 Background \u2192 thematic", self.scaffold)  # MG-19: body order moved
 
     def test_connection_check_runs_first_and_flags_sign_in(self) -> None:
         connection = self.skill.index("### Connection check — first, before any questions")
@@ -606,7 +618,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         for source_name, source in (
             ("interview", self.interview_output),
             ("prototype", self.prototype_output),
-            ("shared", self.skill),
+            ("shared", self.scaffold),
         ):
             for role in ("Responsible", "Accountable"):
                 with self.subTest(source=source_name, role=role):
@@ -628,7 +640,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
     def test_closed_question_audit_requires_complete_inventory(self) -> None:
         for source_name, source in (
             ("interview", self.interview),
-            ("skill", self.skill),
+            ("audit", self.audit),
         ):
             with self.subTest(source=source_name):
                 self.assertIn("audit-only inventory", source)

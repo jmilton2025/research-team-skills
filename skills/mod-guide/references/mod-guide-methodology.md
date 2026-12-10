@@ -6,6 +6,20 @@ Grounded in: Portigal (*Interviewing Users*, 2nd ed.), Young (*Listening Deeply*
 
 ---
 
+## 0. Guiding Philosophy — H.E.A.R.T. (from Instacart's AIxUXR Playbook)
+
+Every guide the skill produces, and every session it supports, upholds the **H.E.A.R.T.** framework. The moderator is the final authority; the skill is a co-pilot, not the driver.
+
+| Principle | What It Means for a Moderation Guide |
+|-----------|--------------------------------------|
+| **H — Human-centered** | Prioritize the participant's context, comfort, and dignity. Questions serve their lived experience, not our curiosity. |
+| **E — Experience-focused** | Every interaction in the session (consent, warm-up, probes, close) must feel intuitive, respectful, and positive. A clunky moderator moment is bad research. |
+| **A — Amplifying** | AI drafts the protocol; the human researcher drives strategy, synthesis, and empathy. The guide is a starting point, not a script cage. |
+| **R — Responsible** | Proactive about ethics, PII, consent, and bias mitigation — not a box-check. Scrub PRDs/RPPs of PII before pasting. |
+| **T — Transparent** | Disclose AI-assisted drafting to stakeholders. Disclose the approved study purpose and any planned recording/observation to participants. Trust is the currency. |
+
+---
+
 ## 1. Named Probing Taxonomy
 
 Use these names **in-line** in generated guides so moderators build muscle memory. Each probe has a one-line rule, an example, and a source.
@@ -63,6 +77,19 @@ Use when stated behavior likely diverges from actual behavior. NN/g: *"Interview
 ---
 
 ## 3. Interview Structure by Study Type
+
+**Time split (applied to the confirmed duration):**
+
+| Format / study type | Time Split |
+|---------------------|-----------|
+| Prototype — Usability Test | 5% intro / 5% background / tasks no more than 80% (Comparisons count as tasks) / Wrap-Up never more than 5 min for 45 to 60 min sessions, about 10% for longer ones, because a 15% wrap gave 4 short questions 9 min in a live test. Round to whole minutes, then move any spare minute into intro or background so tasks stay at or under 80%. Worked splits (intro / background / tasks / wrap): **45 min = 2 / 3 / 35 / 5; 60 min = 4 / 3 / 48 / 5; 75 min = 4 / 4 / 60 / 7; 90 min = 5 / 5 / 72 / 8**. Four buckets: the prototype parameter table wants intro/background/tasks/wrap separately |
+| Prototype — Concept Test | 5% intro / 10% background / stimulus/reaction phases (a comparison block counts toward them) no more than 75 to 80% / Wrap-Up 3 min at 30 min, never more than 5 min for 45 to 60 min sessions, about 10% for longer ones; spare minutes go to intro or background. Worked splits (intro / background / concepts incl. comparison / wrap): **30 min = 2 / 3 / 22 / 3; 45 min = 2 / 5 / 34 / 4; 60 min = 3 / 6 / 46 / 5**. Keep each concept to at most 4 to 5 prompts at 6 min per concept |
+| Prototype — In-person observation (home, kitchen, store) | intro 5% / setup and tour about 5% / observed activity no more than 80% / wrap about 10%. Worked splits (intro / setup / activity / wrap): **60 min = 4 / 4 / 47 / 5; 90 min = 5 / 5 / 72 / 8** |
+| Interview — IDI | Consent 1 + Introduction 2 + Background about 5 to 8% / core (themes) 70 to 80% / Wrap-Up 4 to 5 min up to 60 min, about 10% beyond. Worked splits (consent / intro / background / core / wrap): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5; 75 min = 1 / 2 / 6 / 58 / 8; 90 min = 1 / 2 / 7 / 72 / 8** |
+| Interview — Diary check-in | Use the IDI worked splits, with Background replaced by a brief reconnect (1 to 2 questions): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5**. Inside the core, at least two-thirds goes to the participant's own entries, and the logging-problem check takes at most 3 min (30 min: entries 14, fit 4, logging 3) |
+| Interview — Focus Group | 15% / 70% / 15% |
+
+Rationale: time splits follow NN/g's qualitative usability testing study guide and Rosala's interview-guide conventions.
 
 ### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; SKILL.md Step 2a has the worked splits)
 
@@ -161,7 +188,7 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 |------|--------------------|--------|
 | **Social desirability** | "I always read ingredient labels" (when they don't) | Use non-evaluative framing and a neutral incident gate; ground in an approved artifact only after confirmation and permission |
 | **Acquiescence (yea-saying)** | "Yes" to every question regardless | Use open questions, avoid yes/no framing |
-| **Recall bias** | Participants reconstruct rather than remember | Anchor to specific recent incidents (CIT), "in the last 7 days…" |
+| **Recall bias** | Participants reconstruct rather than remember | Anchor to specific recent incidents (CIT), within roughly the last two months (SKILL.md Content Generation Rule 17) |
 | **Query effect** (NN/g) | Preferences form *because* you asked | Don't ask about preferences for things they haven't used; observe instead |
 | **Confirmation (moderator)** | Moderator hears what confirms hypothesis | Pre-session hypothesis brain-dump; have a note-taker; review tape |
 | **Hawthorne / observer effect** | Behavior changes because observed | Small footprint; observers silent + out of frame |
@@ -265,6 +292,7 @@ Source: Leyman, D. (Lyssna), *How to Observe User Interviews*. Points without a 
 **Books (primary canon):**
 - Portigal, S. (2023). *Interviewing Users: How to Uncover Compelling Insights* (2nd ed.). Rosenfeld Media.
 - Young, I. *Practical Empathy* and *Mental Models*. Rosenfeld Media. [indiyoung.com](https://indiyoung.com/books/)
+- Young, I. *Listening Deeply* and the mental model method. [indiyoung.com](https://indiyoung.com/method/)
 - Hall, E. (2019). *Just Enough Research* (revised ed.). A Book Apart.
 - Sharon, T. (2016). *Validating Product Ideas: Through Lean User Research*. Rosenfeld Media.
 - Flanagan, J. C. (1954). "The Critical Incident Technique." *Psychological Bulletin*.

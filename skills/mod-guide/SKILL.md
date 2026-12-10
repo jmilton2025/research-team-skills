@@ -16,15 +16,7 @@ Both share one spine (stakeholder header, parameter table, pre-session checklist
 
 Every guide this skill produces — and every session it supports — must uphold the **H.E.A.R.T.** framework. The moderator is the final authority; this skill is a co-pilot, not the driver.
 
-| Principle | What It Means for a Moderation Guide |
-|-----------|--------------------------------------|
-| **H — Human-centered** | Prioritize the participant's context, comfort, and dignity. Questions serve their lived experience, not our curiosity. |
-| **E — Experience-focused** | Every interaction in the session (consent, warm-up, probes, close) must feel intuitive, respectful, and positive. A clunky moderator moment is bad research. |
-| **A — Amplifying** | AI drafts the protocol; the human researcher drives strategy, synthesis, and empathy. The guide is a starting point, not a script cage. |
-| **R — Responsible** | Proactive about ethics, PII, consent, and bias mitigation — not a box-check. Scrub PRDs/RPPs of PII before pasting. |
-| **T — Transparent** | Disclose AI-assisted drafting to stakeholders. Disclose the approved study purpose and any planned recording/observation to participants. Trust is the currency. |
-
-**Source note:** H.E.A.R.T. is the team's responsible AI-assisted research framework. Internal source identifiers are intentionally omitted from this public package.
+The five principles are **H**uman-centered, **E**xperience-focused, **A**mplifying, **R**esponsible and **T**ransparent; what each means for a moderation guide is in `references/mod-guide-methodology.md` §0. H.E.A.R.T. is the team's responsible AI-assisted research framework. Internal source identifiers are intentionally omitted from this public package.
 
 The researcher is the final authority, and the skill is quick: it asks only the **type of study**, the **format** (moderated only), and the **timing**, one question at a time and all up front (an unmoderated study is handed off at the end), makes the best informed choice for everything else from the PRD, plan, or brief, and lists every choice it made at the end so the researcher can change any of them. Never lock in a safety-critical item (consent, recording, privacy, incentive wording; source authorization; destination and sharing) without the source or the researcher: use `[TBD — confirm ResOps standard language]` or ask. Ground every parameter and question in the supplied inputs; if a fact is not in the inputs, mark it `[TBD — fill in]` rather than inventing it ("grounded in data, never assumed").
 
@@ -34,19 +26,15 @@ The researcher is the final authority, and the skill is quick: it asks only the 
 
 For a real-study run, completion requires all gates 0–6:
 
-0. **The type of study, then the format (moderated only) and the timing, have been confirmed, all up front** (the only study questions, asked one at a time, plus the "Interview vs. your plan" follow-up when it applies), and the matching template reference has been loaded: Moderated (remote or in person) usability/prototype test → `references/template-prototype-usability.md`; Moderated (remote or in person) interview → `references/template-interview.md`; Unmoderated remote (UserTesting or Maze) → after the timing answer, show the hand-off message and hand off to `/usertesting-script`, which writes the unmoderated usability test script straight away (no moderation guide). The type forks every downstream step. See Step 2a and Step 3.
+0. **The type of study, then the format (moderated only) and the timing, have been confirmed, all up front** (the only study questions, asked one at a time, plus the "Interview vs. your plan" follow-up when it applies), and the matching template reference has been loaded: Moderated (remote or in person) usability/prototype test → `references/template-prototype-usability.md`; Moderated (remote or in person) interview → `references/template-interview.md`; Unmoderated remote (UserTesting or Maze) → after the timing answer and the delivery gates, show the hand-off message and hand off to `/usertesting-script`, which writes the unmoderated usability test script straight away (no moderation guide). The type forks every downstream step. See Step 2a and Step 3.
 1. Non-public sources are authorized for AI processing before access, participant-level data is excluded, and the minimum necessary de-identified inputs have been read. Follow `references/source-and-delivery-safety.md`.
 2. Every study parameter other than type and timing was decided from the source and is listed in the closing **Decisions I made** table, and the whole guide was built in one pass from the matching template, source-grounded and included in the final audit — the sequence depends on the chosen format (interview: Objectives → Introduction & Rapport → thematic deep-dives → Wrap-Up → optional Parking Lot; prototype: Objectives → Intro → Background → construct-matched stimulus/task phases → optional Comparisons/Recap → Wrap-Up → optional vendor back-matter).
-3. The mandatory baseline safety/method audit has passed. The enhanced two-reviewer check has also run when the researcher opted in, with confirmed fixes folded in.
+3. The mandatory baseline safety/method audit has passed. The enhanced two-reviewer check has also run when the researcher opted in, with confirmed fixes folded in. Both run before the Google Doc is drafted.
 4. When a Doc will be created: the Drive destination is set (the plan's or PRD's folder, or the one folder the researcher gave when there is none), a fresh permissions read shows it is no broader than the intended audience, and one partial-Doc policy (trash it, or keep it marked PARTIAL) is recorded before creation.
 5. The guide has been built into the **team template** Google Doc (`references/guide-doc-design.md`) with `scripts/script_doc_layout.py`: validate the spec → build (6 revision-bound phases, the last turns RACI names into people chips) → read back → verify PASS → render. Plain native Google Docs is only a disclosed fallback when the builder cannot run.
 6. A working Google Doc link has been returned with a one-line pilot reminder and verification status (a test run with no requested test Doc returns the labeled approved Markdown instead and says no Doc was created).
 
 **A real study always ends with a verified Google Doc**, never a Markdown or .md file; Markdown is only the working draft the Doc is built from. **A test run stays out of Drive unless the tester explicitly asks for a test Doc** (the same rule as `/research-plan`, set 2026-12-10): without one, it ends with the approved Markdown, labeled as a test, and says no Doc was created. A requested test Doc is titled `[TEST] …`, carries the `⚠️ TEST ARTIFACT` warning at the top, goes to a private, owner-only folder, and is never written to a tracker or progress file. For a demo, mock, sample, fixture, or pressure test, gates 0–3 apply in full and gates 4–6 apply only when a test Doc was requested. For the Unmoderated hand-off, gates 0 and 1 apply, and no moderation guide or audit is built: the delivery gates are settled right after timing (still up front, Step 3) and passed to `/usertesting-script`, which builds the script Doc in the team script design, then ends with the **Decisions I made** table for the choices the script made from the plan.
-
-The mandatory baseline audit and any selected enhanced review run before the final Google Doc is drafted. Drive destination confirmation must happen before document creation.
-
-Markdown is an intermediate representation for every run, never the completed deliverable.
 
 ## Flow overview
 
@@ -79,8 +67,8 @@ The skill asks as little as possible. Use native `AskUserQuestion` checklist pop
 
 Everything else is decided, built, and reported. **Never ask:** the study title, participants, profile, tasks, team, recording wording, backup, rating, first-impression placement, approvals of individual blocks, or "accept the plan's values."
 
-- Number the options. Mark one **Recommended**, based on the source.
-- Keep the built-in **Other / comments** field so the researcher can type a custom value (for example "75 min" or "in-person").
+- Number the options. Mark one **Recommended**, based on the source, and say in a few words why it was picked (timing shows minutes only). Keep the question text short, in plain English, ending with "?".
+- Keep the built-in **Other / comments** field so the researcher can type a custom value (for example "75 min" or "in-person"). It's added automatically; never add your own Other option.
 - Each question has one Recommended option, at most two alternatives, and **"Brainstorm with me" last**. Three exceptions: the yes/no **Google Docs write route** approval, the **Partial-Doc policy** question, and the timing question (**"Section 1: How long is each session?"**), which shows minute values only (for example "60 min (Recommended)", "45 min", "90 min") with no description text and no Brainstorm option; the native Other field takes a custom length. After a Brainstorm exchange, re-show the same question with the revised options and wait for a pick. Native `AskUserQuestion` allows at most 4 questions per call and 4 options per question.
 - Label each pop-up with its section and what it asks, with no step numbers, for example **"Section 1: What type of study is this?"** (never repeat the topic before the question). Put it at the start of the question text; the header chip (max 12 characters) holds a short form such as `Study type`, `Format`, or `Timing`.
 - After the last Section 1 answer, do not stop again: build, audit, and deliver, then show the **Decisions I made** table so any choice can be changed afterward. An Unmoderated pick ends with the hand-off message, then `/usertesting-script` builds the script in the same turn, with no further questions. The researcher isn't waiting around: every question the run needs is asked in Section 1, up front.
@@ -138,12 +126,10 @@ Ask the researcher to paste or share the de-identified study inputs. Say:
 Once the inputs are in hand, before asking any parameter questions, say in chat:
 
 > Now that you've shared your inputs, I'll read them, make my best recommendation, and ask you one question at a time, all up front: **what type of study this is**, then, for a moderated study, **the format**, then **the timing**. Then I'll build the whole guide without stopping. (An unmoderated study goes to `/usertesting-script` at the end instead.)
->
 > **What happens next**
 > **Section 1:** you pick the type of study (Moderated remote, Moderated in person, or Unmoderated remote (UserTesting or Maze)); for a moderated study, the format (usability/prototype test or interview); then the session timing.
 > **Section 2:** I write the full guide from your plan, with every other choice made from the plan.
 > **Section 3:** I run the safety and method audit, fix what it finds, and return the guide with a short **Decisions I made** table so you can change any choice.
->
 > Reading your inputs now…
 
 Section 1 is the only planned questioning phase (plus the delivery gates when a Doc will be created).
@@ -176,24 +162,11 @@ Analyze the inputs and prepare the Recommended options for the Section 1 questio
 
 **Where the old 5 study types land:** *Usability Test* and *Concept Test* (artifact-driven; task-led or reaction-led by construct) → **Prototype/Usability**. *In-Depth Interview (IDI)*, *Diary Study Check-in*, and *Focus Group* (conversation-driven) → **Interview**. Automatically load `references/mod-guide-methodology.md` §3 for concept tests, diary check-ins, and focus groups; those subtypes need their specific reveal, entry-review, or turn-taking rules.
 
-**Time split (applied to the confirmed duration):**
-
-| Format / study type | Time Split |
-|---------------------|-----------|
-| Prototype — Usability Test | 5% intro / 5% background / tasks no more than 80% (Comparisons count as tasks) / Wrap-Up never more than 5 min for 45 to 60 min sessions, about 10% for longer ones, because a 15% wrap gave 4 short questions 9 min in a live test. Round to whole minutes, then move any spare minute into intro or background so tasks stay at or under 80%. Worked splits (intro / background / tasks / wrap): **45 min = 2 / 3 / 35 / 5; 60 min = 4 / 3 / 48 / 5; 75 min = 4 / 4 / 60 / 7; 90 min = 5 / 5 / 72 / 8**. Four buckets: the prototype parameter table wants intro/background/tasks/wrap separately |
-| Prototype — Concept Test | 5% intro / 10% background / stimulus/reaction phases (a comparison block counts toward them) no more than 75 to 80% / Wrap-Up 3 min at 30 min, never more than 5 min for 45 to 60 min sessions, about 10% for longer ones; spare minutes go to intro or background. Worked splits (intro / background / concepts incl. comparison / wrap): **30 min = 2 / 3 / 22 / 3; 45 min = 2 / 5 / 34 / 4; 60 min = 3 / 6 / 46 / 5**. Keep each concept to at most 4 to 5 prompts at 6 min per concept |
-| Prototype — In-person observation (home, kitchen, store) | intro 5% / setup and tour about 5% / observed activity no more than 80% / wrap about 10%. Worked splits (intro / setup / activity / wrap): **60 min = 4 / 4 / 47 / 5; 90 min = 5 / 5 / 72 / 8** |
-| Interview — IDI | Consent 1 + Introduction 2 + Background about 5 to 8% / core (themes) 70 to 80% / Wrap-Up 4 to 5 min up to 60 min, about 10% beyond. Worked splits (consent / intro / background / core / wrap): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5; 75 min = 1 / 2 / 6 / 58 / 8; 90 min = 1 / 2 / 7 / 72 / 8** |
-| Interview — Diary check-in | Use the IDI worked splits, with Background replaced by a brief reconnect (1 to 2 questions): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5**. Inside the core, at least two-thirds goes to the participant's own entries, and the logging-problem check takes at most 3 min (30 min: entries 14, fit 4, logging 3) |
-| Interview — Focus Group | 15% / 70% / 15% |
-
-Rationale: time splits follow NN/g's qualitative usability testing study guide and Rosala's interview-guide conventions.
+**Time split:** apply the split for the chosen format and study type, from the table in `references/mod-guide-methodology.md` §3 (worked splits for every session length), to the confirmed duration.
 
 ### 2b. Skip the recommendation table — go straight to Section 1 pop-ups
 
-**Do NOT show a "Based on your inputs, here's what I recommend" summary table.** After analyzing the inputs internally, go straight into the Section 1 `AskUserQuestion` pop-ups (Step 3). The extracted parameters inform the Recommended options in each pop-up — they do not need to be shown as a standalone table first.
-
-**Hand-off to Section 1 (Step 3):** immediately after Step 2a/2c analysis, ask the first Section 1 question (Row 0) in the same turn. No intermediate table, no interim summary in chat.
+**Do NOT show a "Based on your inputs, here's what I recommend" summary table**, and no interim summary in chat: right after the Step 2a/2c analysis, ask the first Section 1 question (Row 0) in the same turn. The extracted parameters only inform each pop-up's Recommended option.
 
 ### 2c. Say-Do Gap Risk Check
 
@@ -244,7 +217,7 @@ Only **Row 0**, **Row 0B**, and **Row 4** are asked (Row 0B only after a moderat
 
 | # | Question | Select | Recommended (Claude's pick) | Alternatives |
 |---|----------|--------|------------------------------|--------------|
-| **0** | **Type of study** — Moderated remote, Moderated in person, or Unmoderated remote (UserTesting or Maze) (**ALWAYS ASKED, first, on its own**) | single | The type the PRD or plan points to (moderator-led: Moderated remote; in person, lab, home or store: Moderated in person; plan says unmoderated: Unmoderated remote) | The other types · "Brainstorm with me". **Unmoderated remote: ask timing, then show the hand-off message and hand off to `/usertesting-script`** |
+| **0** | **Type of study** — Moderated remote, Moderated in person, or Unmoderated remote (UserTesting or Maze) (**ALWAYS ASKED, first, on its own**) | single | The type the PRD or plan points to (moderator-led: Moderated remote; in person, lab, home or store: Moderated in person; plan says unmoderated: Unmoderated remote) | The other types · "Brainstorm with me". **Unmoderated remote: ask timing, then the delivery gates, then show the hand-off message and hand off to `/usertesting-script`** |
 | **0B** | **Study format** — Usability / prototype test or Interview (**ASKED only after a moderated pick**) | single | The format the PRD or plan points to (prototype, tasks, variants: usability/prototype; talk only: interview) | The other format · "Brainstorm with me". On the pick, **load the matching template reference** and decide its format-specific rows in Row 11 |
 | **0A** | **Study title** — derived, NOT asked (no pop-up) | none | Exact source title, or a concise source-grounded draft when none exists; shown in the first Section 2 draft, where the researcher can change it | n/a |
 | 1 | **Phase/scope** — which phase or sub-study to build (only if multi-phase plan) | single | The earliest unbuilt phase | Other phases · Both phases |
@@ -276,30 +249,13 @@ Only **Row 0**, **Row 0B**, and **Row 4** are asked (Row 0B only after a moderat
 
 **Never skip a decision silently:** every row is decided and listed in **Decisions I made**, even when the plan states it exactly.
 
-### Multi-cohort studies (comparison-cohort branching)
+### Multi-cohort studies
 
-When the research plan specifies more than one cohort (e.g. an "abandoner" cohort vs. a "non-abandoner" comparison cohort — the same contrastive-design pattern the upstream `/research-plan` skill supports), don't leave per-cohort differences to be improvised inline. Label any Section 1 question or Section 2 theme/phase that diverges per cohort with an explicit `(Cohort A) / (Cohort B)` suffix (or however many cohorts exist) — e.g. "Theme 2 (Cohort A)" / "Theme 2 (Cohort B)".
-
-**For a prototype/usability guide the cohorts often see *different stimuli or task flows*, not just differently-worded questions** — a between-subjects design (Section 1 Row P6). In that case the `(Cohort A)/(Cohort B)` label goes on the **flow/stimulus assignment** itself (which prototype variant or flow each cohort runs), and the cohort labels must be the same structure as the P6 experimental design and its counterbalance grid — one coherent scheme, not two unrelated mechanisms. State the per-cohort stimulus/flow assignment once, up top, alongside the experimental-design note.
+Label every per-cohort question, theme or flow as the rules in `references/template-shared-scaffolding.md` (Multi-cohort studies) say.
 
 ### Question order rules
 
-Section 1 asks **one question per call**, in order: Row 0, then Row 0B only after a moderated pick, then Row 4 for every type. Each answer sets the next question's options. After that, when a Doc will be created, the delivery gates follow.
-
-When a Doc will be created, the final sequence is the **Drive folder** (only when it must be asked, in chat), then one pop-up call with **Partial-Doc policy** plus **Google Docs write route** when it applies. All of them are locked before Section 2 drafting begins.
-
-For a test run with a requested test Doc, the folder must be private and owner-only (the tester's own project folder or My Drive), and the Doc is titled `[TEST] …`; never a shared team folder.
-
-### How to phrase each question
-
-For every question, structure the popup like this:
-
-- **Question text** — short, plain English, ends with a "?". Example: "How long should the session be?"
-- **Header chip** — ≤ 12 chars (`Duration`, `Participants`, `Study type`).
-- **Option 1** — `(Recommended)` label suffix, with the Claude-picked value plus a brief description of *why* it was picked (Timing: minutes only, no description).
-- **Options 2–3** — at most two alternatives with brief tradeoffs.
-- **Final option** — "Brainstorm with me" (not on Timing or the write route).
-- "Other" is auto-added — never include it manually. The researcher uses it to type custom values.
+Section 1 asks **one question per call**, in order: Row 0, then Row 0B only after a moderated pick, then Row 4 for every type. Each answer sets the next question's options. When a Doc will be created, the final sequence is the **Drive folder** (only when it must be asked, in chat), then one pop-up call with **Partial-Doc policy** plus **Google Docs write route** when it applies. All of them are locked before Section 2 drafting begins. For a test run with a requested test Doc, the folder must be private and owner-only (the tester's own project folder or My Drive), and the Doc is titled `[TEST] …`; never a shared team folder.
 
 ### 🎬 Test-run rule (no Doc unless asked)
 
@@ -355,13 +311,9 @@ Use the researcher's Section 1 answers and the decisions from the Parameter deci
 
 The **shared scaffolding** — `# Moderation Guide`, study title, ownership/RACI, parameter table, Pre-Session Checklist, and Post-Session Debrief — is standardized on both formats. Consent appears once in the loaded template: interview Consent table or prototype Introduction list. Show the scaffolding alongside the first core block.
 
-### After the build
-
-Run the mandatory baseline audit (Step 4.5) and, only when the researcher asks and independent reviewers are available, the two-reviewer check (Step 5). Apply the fixes as the Post-audit change control says, then deliver (Step 6) with the **Decisions I made** table.
-
 ### Assembly
 
-Apply the approved parameters and blocks using the selected OUTPUT TEMPLATE. Interview core questions are nested prose bullets; prototype phases are bold-label read/do lists. Tables are limited to the shapes each template explicitly allows. Assemble the approved Markdown intermediate. A real study, or a test run with a requested test Doc, continues to the verified Google Doc in Step 6; any other test run ends with the labeled approved Markdown.
+Apply the approved parameters and blocks using the selected OUTPUT TEMPLATE. Interview core questions are nested prose bullets; prototype phases are bold-label read/do lists. Tables are limited to the shapes each template explicitly allows. Assemble the approved Markdown intermediate. A real study, or a test run with a requested test Doc, continues to the verified Google Doc in Step 6; any other test run ends with the labeled approved Markdown. Run the mandatory baseline audit (Step 4.5) and, only when the researcher asks and independent reviewers are available, the two-reviewer check (Step 5). Apply the fixes as the Post-audit change control says, then deliver (Step 6) with the **Decisions I made** table.
 
 **Test/demo/mock-run output:** add the shared `⚠️ TEST ARTIFACT` header line — see `../../references/output-status-and-labeling-conventions.md`. Treat any invocation described as a test, sample, demo, mock, fixture, or pressure scenario as simulated even when the brief sounds realistic; omit the label only when the researcher confirms it is a real study. Keep it prominent; never save a test run's output to a tracker or project folder, and keep it out of Drive unless the tester asked for a test Doc.
 
@@ -381,80 +333,15 @@ Populate each RACI field only from the approved Row 9 assignment. For Responsibl
 >
 > **Markdown review draft only (not the native Doc):** In a **prototype/usability** guide the Introduction and every phase/task, comparison, and recap block are **bold-label lists** (`- **Label:** "line"`), not Cue tables. The only two prototype tables are the Parameter dashboard and Session Flow agenda. Interview guides use prose bullets, with tables only for parameters and consent.
 
-```
-# Moderation Guide
-
-## [Study Title — derived from research goal]
-
-*[Source-approved study period or TBD — fill in]*
-
-- **Responsible:** [TBD — fill in] ([TBD — fill in])
-- **Accountable:** [TBD — fill in] ([TBD — fill in])
-- **Consulted:** [TBD — fill in]
-- **Informed:** [TBD — fill in]
-
-[Prototype only — a Links row containing only audience-approved study/prototype links; never participant grids, schedules, biographies, or recording links]
-
-| Parameter | Detail |
-|-----------|--------|
-| **Study Type & Format** | [Combined — e.g. "Moderated usability test — in-person" or "Moderated cognitive interview — remote via Zoom"] |
-| **Duration** | [X] minutes |
-| **Participants** | N=[N] — [screening criterion] |
-| [Prototype only] **Stimulus** | [Link to stimulus — Phase A: [link] · Phase B: [link]] |
-| **Goal** | [1-sentence research goal] |
-
----
-
-[Prototype only: Session Flow, then Objectives & Research Questions, go here, before the Pre-Session Checklist. Interview: Research Objectives (and the path (b) Interpretation limit) go here.]
-
-## Pre-Session Checklist
-
-[Bullet list with ☐ checkboxes — NOT a table:]
-- ☐ Participant validated — [screening criterion confirmed]
-- ☐ [Prototype loaded & tested; backup ready — prototype only]
-- ☐ Device — [participant on their own device / remote-control handoff; in person: own phone or a provided test device, as the source says, else [TBD — fill in]]
-- ☐ [Approved recording/observation setup confirmed; omit when not applicable]
-
----
-
-[FORMAT-SPECIFIC CONSENT + BODY — build from the matching reference]
-
----
-
-## Post-Session Debrief
-
-[Numbered list, NOT a table. Within 5 min of session end:]
-1. **[Primary field — interview: top themes / prototype usability: per-flow task outcomes / concept test: per-concept reaction and preferred concept / in-person observation: where the activity broke down]:** ☐ [A] · ☐ [B] · ☐ [C] · ☐ Mixed
-2. **[Secondary field — interview: most surprising / prototype: top friction point]:** ☐ … — plus a one-line rationale
-3. **Most diagnostic verbatim quote:** one sentence, exact words from the participant
-```
-
-### OUTPUT TEMPLATE — the format-specific body
-
-Build the consent and body from the matching reference:
-
-- **Interview** → Research Objectives (plain goals; plus Interpretation limit on path (b)) → Pre-Session Checklist → Consent table → Introduction & Rapport → Background → thematic deep-dive blocks → Wrap-Up → optional Parking Lot. Keep participant operations in a separate restricted artifact.
-- **Prototype/Usability** → Session Flow → Objectives/RQs (supplied hypotheses/priorities only) → Pre-Session Checklist → Introduction with consent/think-aloud → Background → construct-matched stimulus/task phases → optional Comparisons/Recap → Wrap-Up → optional vendor back-matter. Only Parameter and Session Flow are tables.
-
-The shared scaffolding above wraps this body identically for both formats.
-
-**IMPORTANT:**
-- The Markdown review draft ends at optional Parking Lot (or Post-Session Debrief) for interview; Post-Session Debrief for internal prototype; or vendor Communication & Deliverables for vendor prototype. Do not add participant logs, Master Probe Bank, Bias Checklist, audit output, or pilot reminder inside the guide.
-- **Read-aloud tables contain only participant-facing lines.** Parameter and Session Flow tables contain only their approved metadata. Probes, watch-fors, observation cues, tagging guidance, "don'ts," and methodology rationale always live in prose outside participant-facing tables and read/do lists.
+The full draft template (title, RACI, Links, parameter table, Pre-Session Checklist, Post-Session Debrief), the format-specific body order and the **IMPORTANT** ending rules are in `references/template-shared-scaffolding.md`. Load it with the format template.
 
 ---
 
 ### FORMATTING RULES (visual + structural)
 
-#### Structural (Markdown review draft only; the native Doc uses the single three-band table in Step 6)
-- **Interview tables:** only the Parameter dashboard and Consent script. Core questions are nested prose bullets.
-- **Prototype tables:** only the Parameter dashboard and Session Flow. Every phase/task is a bold-label read/do list.
-- **Probes, watch-fors, "don'ts," tagging guidance, and rationale stay outside read/do lines.**
-- **Use `>` blockquotes** for one-line moderator reminders that follow a table (e.g. "Wait for the protocol's required explicit consent before recording.").
-- **No `<br><br>` line breaks inside table cells.** Each cell holds one short scannable line. If a question has multiple parts, split into separate rows (`Q12`, `Q12 follow-up`) or sub-questions (`Q6a`, `Q6b`, …).
-- **Pre-Session Checklist and Post-Session Debrief are bullets/numbered lists, NOT tables** (they aren't questions).
-- **Total target length is format-dependent: interview ~4–5 pages (max 7); prototype/usability ~6–8 pages** (task lists + screens push it longer). If a guide exceeds its ceiling, cut moderator-note paragraphs and redundant explanation — never the task/observation content.
-- **Comparison-cohort studies:** label each cohort's theme or flow/stimulus assignment consistently with the approved experimental design.
+#### Structural
+
+The Markdown draft's table and list rules are in `references/template-shared-scaffolding.md` (Formatting rules). The native Doc uses the single three-band table in Step 6.
 
 #### Visual
 
@@ -494,37 +381,9 @@ Run the bundled `scripts/script_doc_layout.py` and `scripts/guide_delivery.py` i
 
 ---
 
-### PROBING TAXONOMY — QUICK REFERENCE
+### PROBING TAXONOMY AND BIAS CHECKLIST
 
-Reference `references/mod-guide-methodology.md` for the full taxonomy (definitions, examples, sources). In-line names to use in the guide:
-
-| Probe | One-line rule |
-|-------|---------------|
-| **Echo** (NN/g Pernice) | Repeat their last phrase with slight interrogatory tone. |
-| **Silence** (Portigal, Hall) | Count 5-10. Let them fill the gap — don't rescue. |
-| **Tell-Me-More** (Anderson, NN/g) | "Tell me more about that." Evergreen. |
-| **Laddering / Why** (Portigal) | "Why was that important to you?" Climb from behavior to value. |
-| **Critical Incident** (Flanagan via NN/g) | Start with "What is the most recent time, if any, that you…?" After an event is confirmed, follow with "Tell me about the last time…" |
-| **Contrast** (Portigal) | "How did that compare to [prior experience]?" |
-| **Hypothetical / Projective** (Portigal — late only) | "If we came back in 5 years, what would be different?" |
-| **Boomerang** (NN/g Pernice) | Return their question: "What would you normally do?" |
-| **Columbo** (NN/g Pernice) | Trail off mid-sentence; let them complete. |
-| **Specificity** (NN/g) | When vague words appear (frustrated, confusing): "What do you mean by [word]?" |
-
----
-
-### BIAS MITIGATION CHECKLIST
-
-Embed these reminders in `[Moderator Note]` callouts through the guide. Full discussion in references/.
-
-- [ ] **Leading questions** — No "Do you like…?", "Was it because…?", or "Would you prefer…?" (NN/g, Hall)
-- [ ] **Social desirability** — Participants lean helpful/positive. Normalize negative answers explicitly: "I didn't design this." (Portigal, Indi Young)
-- [ ] **Acquiescence bias** — Avoid yes/no framing. Use open questions. (Hall — *Just Enough Research*)
-- [ ] **Confirmation bias (moderator)** — Brain-dump hypotheses before the session so you aren't hunting for them. (Portigal)
-- [ ] **Recall bias** — Pin to recent, specific incidents ("last time") not general patterns. (NN/g CIT)
-- [ ] **Stated-vs-actual (say-do gap)** — Don't trust self-reported frequency or intent. Combine with observation. (NN/g, Indi Young)
-- [ ] **Observer effect** — At most two observers, muted and off camera, with questions routed through the moderator; in person, out of the participant's line of sight. (Lyssna, *How to Observe User Interviews*)
-- [ ] **Moderator talk-ratio** — Aim for the participant to talk about 80% of the time. (NN/g Fessenden, for interviews)
+Name probes in-line in the guide so moderators build muscle memory: Echo, Silence, Tell-Me-More, Laddering / Why, Critical Incident, Contrast, Hypothetical / Projective (late only), Boomerang, Columbo, Specificity. Their rules, examples and checked sources are in `references/mod-guide-methodology.md` §1. Embed the bias reminders from §4 (leading questions, social desirability, acquiescence, moderator confirmation bias, recall bias, the say-do gap, observer effect, and the moderator talk ratio) in `[Moderator Note]` callouts through the guide.
 
 ---
 
@@ -548,85 +407,7 @@ If a required safety, protocol, traceability, or coverage fix cannot be applied,
 
 **🔀 FORMAT-AWARE — apply only the rows that fit the chosen format.** Each row is tagged **[Interview]**, **[Prototype]**, or **[Both]**. Skip a row tagged for the other format — do NOT flag a correctly-built prototype guide for "missing warm-up questions" or a correctly-built interview guide for "missing task success criteria." Read the **expected phase names and time split from the chosen format's Step 2a row**, not from a hardcoded interview shape: interview-IDI Core ≈ 80%, usability Core (tasks) ≈ 80%, concept ≈ 75%. A prototype guide's "Core" is the Task Flows block; its warm-up is the Background block.
 
-### Part 0 — Safety, protocol fidelity, and traceability
-
-| Check | What to verify |
-|-------|----------------|
-| **Source authorization/minimization** | Every non-public source was authorized before access; participant-level data is absent; reviewer packets are minimum necessary and de-identified. |
-| **Consent/privacy fidelity** | Exactly one format-correct consent pass; no invented recording modality, observer disclosure, anonymity, access scope, clips, retention/deletion, or incentive promise. Unknown language remains `[TBD — confirm ResOps standard language]`. |
-| **Plan fidelity** | Sample, timeline, cohorts, stimuli, RACI, and protocol match the approved plan. Any deviation is explicitly approved as a plan amendment. |
-| **Coverage crosswalk** | On path (b) (discovery round), the round's own objectives are audited here and the plan's objectives, RQs, and hypotheses pass only as **deferred, not tested**, each with the evidence it still needs; never mark them measured. Otherwise, every objective/RQ/supplied hypothesis maps to a guide block and a required construct-matched evidence-collection element. Behavioral constructs map to executable tasks; reaction/comprehension/desirability and other attitudinal constructs map to required neutral prompts. No optional wording makes required evidence skippable, and no invented task changes the construct. |
-| **Restricted operations data** | No participant schedule, biography, contact detail, recording link, or session-summary link appears in the guide. |
-| **Required section inventory** | The selected template's required sections are all physically present before phrasing review. Interview includes Research Objectives; prototype includes Objectives & Research Questions and Session Flow. Missing a required section blocks delivery; do not claim a source goal maps to a section that is absent. |
-
-### Part 1 — Methodological Audit (Structure & Flow)
-
-| Dimension | Tag | What "Good" Looks Like |
-|-----------|-----|------------------------|
-| **Opening rapport & consent** | [Both] | Warm opening; explicit consent before any approved recording/observation begins; purpose, duration, and right to skip/stop. Privacy language is only what the plan/ResOps approves. Prototype adds think-aloud + prototype-limitations caveat. |
-| **Phase structure** | [Both] | Phases and times match the **chosen format's Step 2a row**, displayed per section. Interview: Intro → Warm-up → Core (themes) → Wrap-up. Prototype: Intro → Background → Task Flows → Wrap-up (+ vendor back-matter). Don't force interview phase names onto a prototype guide. (AIxUXR §Prompt A "Calculate and Allocate Time") |
-| **Funnel within Core** | [Interview] | Broad "Grand Tour" question first, then specific-incident probes, then optional factual clarifiers. (Prototype analog: usability tasks ordered simple → complex; a reaction-led concept phase starts with the approved unaided exposure before deeper prompts. P8 = Task-only remains valid only when no approved construct depends on that unaided response.) (AIxUXR §Prompt A.3; NN/g Rosala) |
-| **Time budgeting** | [Both] | Per-phase minutes allocated and summing to the session length; Core/Task-Flows gets the format's share (IDI ≈ 80%, usability ≈ 80%, concept ≈ 75%). For interviews, count the separately timed 1-minute Consent heading and allocate only the post-consent remainder to Introduction (`Consent 1 + Introduction 2`, never `Consent 1 + Introduction 3`, for a 3-minute opening). Warm-up/Background not eating Core. Wrap-up protected. (AIxUXR §Prompt A.1) |
-| **Question / task sequencing** | [Both] | Each question or task builds on the last; no abrupt jumps without a bridge; transitions signposted. (AIxUXR §V2 Prompt B Part 2) |
-| **Wrap-up dual function** | [Both] | (a) Reflection — interview: "play back the themes"; prototype: most-important / most-confusing. (b) an open catch-all ("What else, if anything, would you like to share that we didn't get to?"). (AIxUXR §Prompt B SRQ1.2) |
-
-### Part 2 — Question Quality Audit (Phrasing & Bias)
-
-Before declaring this part passed, build an audit-only inventory of every participant-facing research question and probe, including conditional and fallback lines, spoken transitions, and any moderator-note text read aloud. Mark every item for closed yes/no and compound framing; classify any closed item as exact approved consent confirmation, eligibility screening, a one-fact clarifier after an open response, an approved rating scale, or a §2b.5 recent-window count about a behavior the participant has already described, when the Say-Do module is Included, and rewrite every other failure. Report the checked-item count in the audit summary. Keep the inventory outside the guide.
-
-| Check | Tag | Fail Pattern → Fix |
-|-------|-----|--------------------|
-| **Leading questions** | [Both] | ❌ "Don't you find the new checkout faster?" → ✅ "Describe your experience using the new checkout." (AIxUXR §Prompt B example row; NN/g 6 Mistakes) |
-| **Hypothetical / speculative** | [Both] | ❌ "Would you use this?" / predicted personal behavior → ✅ "What is the most recent time, if any, that you…?" then probe after confirmation. Future expert-landscape questions are allowed only when future judgment is the construct. |
-| **Closed yes/no framing** | [Both] | ❌ "Did you like it?" → ✅ "How would you describe that experience?" Allowed closed forms are exact approved consent confirmation, eligibility screening, one-fact clarification after an open response, an approved post-task scale, and a §2b.5 recent-window count about a behavior the participant has already described, when the Say-Do module is Included; none may replace an open generative question. (AIxUXR §V2 Prompt B; Hall) |
-| **Compound / double-barrelled** | [Both] | ❌ "How easy and enjoyable was it?" → ✅ Split into two questions. (NN/g) |
-| **Presupposition** | [Both] | ❌ "When did you realize this was a problem?" → ✅ "What, if anything, made this feel like a problem?" Never imply an event or opinion occurred. |
-| **Jargon / insider terminology** | [Both] | ❌ UI labels, internal product names, acronyms the participant hasn't used → ✅ Plain language matched to participant vocabulary. (AIxUXR §Responsible AI — "Inclusivity of language") |
-| **Past-behavior anchoring** | [Interview] | Interview Core questions tied to a concrete, recent incident — not "typically"/"in general." *Do NOT apply to prototype task rows* (they are present-tense observed actions by design — check instead that the task's **scenario** grounds a realistic situation). (AIxUXR §Prompt A.4; NN/g CIT) |
-| **Construct-matched phase framing** | [Prototype] | Usability tasks describe the goal, not the interface ("find a way to add these items", never "click the green Add button") and carry a scenario. Concept prompts measure the approved reaction/comprehension/relevance construct without inventing a task. P8 follows the subtype-aware gate. (AIxUXR §Use Cases 2–3) |
-| **Inclusivity & cultural assumptions** | [Both] | Questions don't assume a household structure, income level, cooking frequency, dietary pattern, or tech proficiency. (AIxUXR §RAI "Equity and Fairness") |
-| **Opposite-answer test** | [Both] | Read each question aloud: could a reasonable participant give the opposite answer without feeling corrected? If not, it's leading. Balanced wording ("What was easy or difficult…") and "if at all" fix most failures. Questions that blame the participant ("Why couldn't you find…?") also fail. (Great Question; NN/g Schade, *Avoid Leading Questions*) |
-| **Closed frequency framing** | [Interview] | "How often…" and "How many…" are closed questions too. Replace them with the neutral incident gate, or leave frequency to the screener or analytics. (Torres, *Story-Based Customer Interviews*) |
-| **Task wording lint** | [Prototype] | Each task passes Content Generation Rule 20: one action, no interface words or revealed steps, no elaborate scenario, no emotional triggers or jokes, current dates, enough specifics to act. |
-
-### Part 3 — Probing & Moderator Guidance Audit
-
-| Check | Tag | What to Verify |
-|-------|-----|----------------|
-| **Probe quality per question** | [Interview] | Each interview Core question has 1-2 named probes attached (Echo, Tell-Me-More, Laddering, Silence, Critical Incident). No "naked" questions. (Prototype: think-aloud + observation cues play this role.) (See Probing Taxonomy.) |
-| **Moderator Notes / cues embedded** | [Both] | Interview: `[Moderator Note: ...]` at every transition + Core topic. Prototype: per-phase **observation cues** (yes/no + "if not, what instead?") in a prose line below each phase list, plus behavior forks / WoZ triggers. (AIxUXR §Prompt A.5) |
-| **Silence as a tool** | [Both] | Reminds moderator to count 5-10 seconds before filling gaps. (Portigal; Hall) |
-| **Observation cues present** | [Prototype] | Every task flow carries a success/observation cue (yes/no + "if not, what do they do instead?"). When Row P7 selected a rating, reuse that exact scale per flow. No task flow without a cue. |
-| **Task framing: goal not UI** | [Prototype] | Tasks describe the goal, not the UI ("find a way to…" not "click the red button"). (AIxUXR §Use Case 2 Critical Rule) |
-| **Priming → Expectation → Action → Alignment** | [Prototype] | Each task flow includes the four-part sequence; a chained flow (for example adapt, then add to cart, then return) may share one Expectation and one Alignment, and each later step carries a behavior fork for when the earlier step failed (`[If they did not reach X: ...]`), so no task presupposes success (set context → what do you expect → do it → did it match?). (AIxUXR §Use Case 4; NN/g) |
-| **Problem validation before reveal** | [Prototype — concept only] | Blind-need questions precede the concept reveal to avoid biasing desirability. (AIxUXR §Use Case 3 "The Reveal technique") |
-| **Expected path, success and stuck fallback** | [Prototype] | Every task has its moderator-only **Expected path**, **Success** and **If stuck** lines (Rule 19), never inside the read-aloud list. While any `[Researcher to confirm]` tag remains, the audit result is **passed with listed limitations** (not field-ready). |
-
-### Part 4 — Strategic & Efficiency Audit
-
-| Check | What to Verify |
-|-------|----------------|
-| **Coverage of research objectives** | (On path (b), audit the round's own objectives; the plan's items are deferred, per Part 0.) Every objective/RQ/hypothesis maps to at least one required Core question, prompt, comparison, or executable task appropriate to its construct. No orphan objective, no orphan evidence-producing guide item, and no task invented to satisfy traceability. |
-| **Source-grounding check** | Walk every claim against the source plan: preserve denominators, hedges (for example "(interpretation, ...)"), hypothesis provenance tags, surfaces, dates, sample, and method. A talk-only guide cannot inherit a prototype plan's hypotheses or session dates as though it tested the artifact. |
-| **Redundancy check** | Scan for questions that probe the same underlying construct twice. Consolidate to save session time. (AIxUXR §V2 Prompt B Part 4 "Redundancy & Efficiency Report") |
-| **Gaps / additional questions** | Are there adjacent insights the guide misses? Suggest 1-3 generative additions tied to objectives. (AIxUXR §V2 Prompt B Part 3) |
-| **Scope discipline** | Critique stays methodological/strategic. Do NOT suggest UI copy changes, design decisions, or product strategy. (AIxUXR §V2 Prompt B role: "NOT a UI/UX copywriter") |
-| **Pilot reminder** | The Step 6 chat summary (not the guide document itself) includes a one-line reminder to pilot the guide with a teammate or friendly participant before formal data collection. (AIxUXR §6 "Always, pilot your guide") |
-| **Priority tiering** | Must-haves are unmarked and placed early; nice-to-haves carry the skip note (Rule 15); the cut order is probes, then nice-to-haves, never a must-have. |
-| **Two-way coverage** | Every question maps to an objective, research question or hypothesis; an orphan question is cut, and an objective with no question gets one. (Great Question; NN/g Rosala, *Writing an Effective Guide for a UX Interview*) |
-| **Session load** | Must-have content fits the approved duration within the format's Core share. A guide with more must-haves than its core minutes allow (Rule 15) is re-tiered, not rushed. |
-
-### Part 5 — Responsible-AI & Construct-Validity Checks (from Questionnaire Critique)
-
-Applies especially when the guide includes structured rating questions or quant-style intercepts within a qual session.
-
-| Check | What to Verify |
-|-------|----------------|
-| **Construct validity** | For any rating/scale question, ensure the revised wording still measures the intended construct — not just a clearer-sounding variant. (AIxUXR §Questionnaire Critique "VALIDATE THE CONSTRUCT") |
-| **Automation-bias guardrail** | Researcher must sanity-check every AI-suggested revision against the original research intent, not blindly accept. (AIxUXR §Questionnaire Critique "Primary Risk: Automation Bias") |
-| **PII recheck** | Confirm the pre-access minimization gate held: no participant names, contacts, schedules, biographies, recording links, or other unnecessary participant-level data entered the draft or reviewer packet. |
-| **Attribution & disclosure** | When sharing the final guide with stakeholders, note that AI was used for the first-pass draft/critique. Transparency builds trust. (AIxUXR §6 "Attribute the Assist"; H.E.A.R.T. "Transparent") |
-| **Guide is a protocol, not a cage** | Remind researcher: in live session, deviate from the script when valuable emergent narratives appear. (AIxUXR §6 "The Guide is a Protocol, Not a Cage") |
+**The audit rows live in `references/baseline-audit.md`:** Part 0 safety, protocol fidelity and traceability; Part 1 structure and flow; Part 2 question quality; Part 3 probing and moderator guidance; Part 4 strategy and efficiency; Part 5 responsible AI and construct validity. Load it now and walk every applicable row.
 
 ---
 
@@ -697,8 +478,9 @@ When the researcher supplies an example for design, read it **before** composing
 - **Connected Google Docs / Drive read tools** — read authorized non-public plans and fresh document structure, revisions, parents, and permissions after the applicable gates.
 - **Connected Google Docs / Drive tools** — create the guide in the confirmed folder, apply the batch operations from the template builder (or native styles on the plain-native fallback), read it back to verify, and return the link. No personal script required.
 - **`scripts/script_doc_layout.py`** + **`references/script-doc-style.json`** + **`references/guide-doc-design.md`** — **default (portable) builder:** the team template, the same file as `/usertesting-script`'s copy (kept identical by a test). `validate` / `plan` / `build` / `verify`.
-- **`scripts/option4_guide_layout.py`** — legacy Option 4 — Leadership formatter, no longer the default; kept for older guides only.
-- **`references/option4-guide-style.json`** + **`references/option4-guide-style.md`** — legacy Option 4 visual contract, not used for new guides.
+- **`scripts/option4_guide_layout.py`** + **`references/option4-guide-style.json`** / **`.md`** — legacy Option 4 — Leadership formatter and visual contract, no longer the default; kept for older guides only.
+- **references/template-shared-scaffolding.md** — load with the format template in Step 4: the draft's shared spine, body order, structural formatting rules and multi-cohort labels.
+- **references/baseline-audit.md** — load at Step 4.5: the audit rows (Parts 0–5).
 - **references/template-prototype-usability.md** — **load in Section 1 when the format is Prototype/Usability.** Holds the prototype Section 1 params, Section 2 blocks, OUTPUT TEMPLATE, and generation rules.
 - **references/template-interview.md** — **load in Section 1 when the format is Interview.** Holds the interview Section 1 params, Section 2 blocks, OUTPUT TEMPLATE, and generation rules. (Only the format-neutral shared scaffolding is inline in Step 4; the interview body template lives here.)
 - **references/source-and-delivery-safety.md** — load before non-public source access, reviewer handoff, or any Google Doc creation.
@@ -708,16 +490,4 @@ When the researcher supplies an example for design, read it **before** composing
 
 ## Sources
 
-- Portigal, S. (2023). *Interviewing Users: How to Uncover Compelling Insights* (2nd ed.). Rosenfeld Media. [portigal.com](https://portigal.com/books/interviewing-users-2/)
-- Young, I. *Listening Deeply* and mental model method. [indiyoung.com](https://indiyoung.com/method/)
-- Hall, E. (2019). *Just Enough Research* (revised ed.). A Book Apart.
-- Sharon, T. (2016). *Validating Product Ideas: Through Lean User Research*. Rosenfeld Media.
-- Nielsen Norman Group: Rosala, M. — [6 Mistakes When Crafting Interview Questions](https://www.nngroup.com/articles/interview-questions-mistakes/), [Writing an Effective Guide for a UX Interview](https://www.nngroup.com/articles/interview-guide/), [Why User Interviews Fail](https://www.nngroup.com/articles/why-user-interviews-fail/), [The Critical Incident Technique in UX](https://www.nngroup.com/articles/critical-incident-technique/), [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/); Rosala, M. & Pernice, K. — [User Interviews 101](https://www.nngroup.com/articles/user-interviews/); Rosala, M. & Moran, K. — [The Funnel Technique](https://www.nngroup.com/articles/the-funnel-technique-in-qualitative-user-research/); Fessenden, T. — [5 Facilitation Mistakes to Avoid During User Interviews](https://www.nngroup.com/articles/interview-facilitation-mistakes/); Nielsen, J. — [Thinking Aloud: The #1 Usability Tool](https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/); Pernice, K. — [Talking with Participants During a Usability Test](https://www.nngroup.com/articles/talking-to-users/).
-- Anderson, N. — [User Research Academy](https://www.userresearchacademy.com/) and dscout *People Nerds*.
-- Anderson, N. (dscout *People Nerds*) — [17 Pro Tips to Perfect One-on-One Interviews](https://dscout.com/people-nerds/tips-master-researcher-participant-interviews), [Dig Deeper on 1-1 Interviews with Insightful Follow-Up Questions](https://dscout.com/people-nerds/generative-research-questions).
-- Nielsen Norman Group (task writing and remote sessions): Schade, A. — [Avoid Leading Questions to Get Better Insights from Participants](https://www.nngroup.com/articles/leading-questions/), [Write Better Qualitative Usability Tasks: Top 10 Mistakes to Avoid](https://www.nngroup.com/articles/better-usability-tasks/); McCloskey, M. — [Turn User Goals into Task Scenarios for Usability Testing](https://www.nngroup.com/articles/task-scenarios-usability-testing/); Moran, K. & Pernice, K. — [Remote Moderated Usability Tests: How to Do Them](https://www.nngroup.com/articles/moderated-remote-usability-test/).
-- Torres, T. — [Story-Based Customer Interviews](https://www.producttalk.org/2022/09/story-based-customer-interviews/).
-- Clarke, T. (Great Question) — [How to write a discussion guide for user interviews](https://www.greatquestion.com/ux-research/how-to-write-a-discussion-guide-for-user-interviews).
-- Ronsen, M. (Lyssna) — [UX research discussion guide template](https://www.lyssna.com/blog/ux-research-discussion-guide-template/); Leyman, D. (Lyssna) — [How to observe user interviews](https://www.lyssna.com/blog/how-to-observe-user-interviews/).
-- Krug, S. — [Usability test script](https://sensible.com/downloads/test-script-web.pdf), from *Rocket Surgery Made Easy* (2010).
-- Public sources were re-checked against their pages on 2026-12-10. A rule or move with no source named is team practice or a skill default.
+The full source list, each re-checked against its page on 2026-12-10, is in `references/mod-guide-methodology.md` §10. Rules name their source in brackets; a rule with no source named is team practice or a skill default.
