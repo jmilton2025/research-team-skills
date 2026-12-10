@@ -216,6 +216,12 @@ class ContractValidationTests(unittest.TestCase):
                 result = analysis_contract.validate_packet(self.packet)
                 self.assertIn("links[0].url must be an http(s) URL", result.errors)
 
+    def test_coded_sheet_link_may_wait_for_delivery(self) -> None:
+        self.packet["links"] = [{"label": "Coded Sheet", "url": "[Coded Sheet]"}]
+        self.assertNotIn("links[0].url must be an http(s) URL", analysis_contract.validate_packet(self.packet).errors)
+        self.packet["links"] = [{"label": "Transcript", "url": "[Coded Sheet]"}]
+        self.assertIn("links[0].url must be an http(s) URL", analysis_contract.validate_packet(self.packet).errors)
+
     def test_local_test_run_requires_a_note_when_links_are_empty(self) -> None:
         self.packet.pop("links_note")
         result = analysis_contract.validate_packet(self.packet)
@@ -884,6 +890,13 @@ class SheetCrosscheckTests(unittest.TestCase):
                 packet, sheet = _pair()
                 packet["findings"][0][field] = text
                 self.assertCross(packet, sheet, f"findings[0].{field}")
+
+    def test_testers_and_people_counts_are_cross_checked(self) -> None:
+        for text in ("4 of 4 testers found Swap.", "Swap was found by 2 of 2 people."):
+            with self.subTest(text=text):
+                packet, sheet = _pair()
+                packet["findings"][0]["title"] = text
+                self.assertCross(packet, sheet, "findings[0].title")
 
     def test_task_and_diary_counts_are_not_participant_support(self) -> None:
         packet, sheet = _pair()

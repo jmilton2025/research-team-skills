@@ -2,7 +2,7 @@
 
 Use this reference whenever [`delivery-routing.md`](delivery-routing.md) selects
 Instacart Green, including the Markdown fallback. Create a Google Doc only after
-the analysis is approved, final QA has passed, and the destination is known.
+the analysis is approved and final QA has passed (files go private to the researcher's own My Drive unless they named a folder).
 
 ## When this style applies
 
@@ -144,7 +144,7 @@ Never pass `100` to the custom MCP wrapper—it can become stored `lineSpacing: 
 
 ## Production workflow and interchangeable adapters
 
-1. Route the deliverable and obtain any required external-write authorization with `delivery-routing.md`.
+1. Route the deliverable with `delivery-routing.md` (private in the researcher's own My Drive by default).
 2. Copy only the appropriate variant from `instacart-green-analysis-skeleton.md` and replace every placeholder.
 3. Preserve separate paragraphs for the four finding lines. Some Markdown importers merge consecutive non-blank lines; use blank source lines when needed, then remove only the resulting in-finding blank paragraphs after import.
 4. Use whichever supported Docs adapter is actually available:

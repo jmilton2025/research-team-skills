@@ -108,6 +108,12 @@ class StructureTests(unittest.TestCase):
         tab(packet, "group")["rows"][1][0] = "S-P01"
         self.assertError(packet, "duplicate case key")
 
+    def test_plain_participant_key_from_the_deidentifier_is_allowed(self) -> None:
+        packet = json.loads(json.dumps(load()).replace("S-P0", "P0"))
+        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        tab(packet, "group")["rows"][0][0] = "Ana"
+        self.assertError(packet, "case key")
+
     def test_case_key_pattern(self) -> None:
         packet = load()
         tab(packet, "group")["rows"][2][0] = "bad key!"

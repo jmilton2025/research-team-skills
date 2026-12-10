@@ -70,7 +70,7 @@ COUNT_TOKEN = r"(\d+|" + "|".join(COUNT_WORDS) + ")"
 PROSE_RATIO = re.compile(rf"(?<![\w./-]){COUNT_TOKEN}(?:\s*/\s*|\s+(?:out\s+)?of\s+(?:the\s+)?){COUNT_TOKEN}\b", re.I)
 SUPPORT_UNIT = re.compile(
     r"\s+(?:(?:usable|eligible|coded|independent|study)\s+)*(?:participants?|sessions?|cases?|"
-    r"respondents?|shoppers?|users?)\b", re.I
+    r"respondents?|shoppers?|users?|testers?|people|customers?|employees?)\b", re.I
 )
 SUBJECT_START = re.compile(r"(?:^|[.!?;:—])\s*(?:only\s+)?$", re.I)
 SUPPORT_VERB = re.compile(r"\s+(?:found|said|chose|agreed|(?:reported|selected|rated|noticed|preferred)"
@@ -257,7 +257,10 @@ def _validate_links(
             )
         except ValueError:
             valid_url = False
-        if not valid_url:
+        # Before delivery the Sheet does not exist yet: its link may be the [Coded Sheet] placeholder,
+        # replaced with the verified Sheet URL once build_coded_sheet.py has read the Sheet back.
+        pending_sheet = url == "[Coded Sheet]" and "coded sheet" in str(link.get("label", "")).lower()
+        if not valid_url and not pending_sheet:
             errors.append(f"{path}.url must be an http(s) URL")
 
 

@@ -2,10 +2,10 @@
 
 Use this reference twice:
 
-1. **Early Evidence QA** after the coded Sheet (its Evidence tab is the evidence ledger) and draft claims exist, before researcher approval.
-2. **Final Mode-Aware QA** after researcher approval and before delivery.
+1. **Early Evidence QA** after the coded Sheet (its Evidence tab is the evidence ledger) and draft claims exist, before the Doc is written.
+2. **Final Mode-Aware QA** on the Sheet and Doc packets, before delivery.
 
-These gates assess evidence and method. Researcher approval does not waive a failed check.
+These gates assess evidence and method. Nothing waives a failed check.
 
 ## Status vocabulary
 
@@ -22,7 +22,7 @@ Do not use letter grades. Do not convert a failure into a pass because the resea
 
 ## Gate 1: Early Evidence QA
 
-Run this gate on every proposed claim before showing findings for approval.
+Run this gate on every proposed claim before the Doc is written.
 
 | Check | Pass condition |
 |---|---|
@@ -53,7 +53,7 @@ Do not count repeated uses of one quote as independent evidence. Do not use an a
 
 - Revise or remove every failed evidence item or claim.
 - Quarantine unresolved ambiguity rather than smoothing it over.
-- Then show the cleaned draft and the important limitations to the researcher for approval.
+- Then write the Doc from the cleaned claims, keeping the important limitations visible.
 - If n=1–4, show one consolidated draft by default; unit-by-unit review remains available.
 
 ## Multidimensional confidence
@@ -75,11 +75,11 @@ Do not average the dimensions. If a summary confidence label is needed, identify
 
 ## Gate 2: Final shared QA
 
-After researcher approval, check every retained claim and the analysis as a whole.
+Before delivery, check every retained claim and the analysis as a whole.
 
 | Check | Required result |
 |---|---|
-| **Authorization and purpose** | Authorization, consent/reuse basis, secondary-use status, and deidentification are documented truthfully. |
+| **Basis and deidentification** | Basis recorded as researcher-run study analysis; participants were deidentified as P01, P02, P03 ... before the source was read (`deidentify_source.py`, or the researcher's own clean copy); every `check_by_hand` location was checked; the key file was never opened; no name or contact detail appears in the Sheet or the Doc. |
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
 | **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
@@ -92,7 +92,7 @@ After researcher approval, check every retained claim and the analysis as a whol
 | **Confidence** | Multidimensional ratings are consistent with the evidence and limitations. |
 | **Method coherence** | The work performed matches the named method and variant. |
 | **H.E.A.R.T.** | Human authority, participant grounding, privacy, responsible limitations, and AI transparency are visible. |
-| **Process transparency** | Method, analysis passes, AI role, researcher approvals, deviations, and limitations are documented. |
+| **Process transparency** | Method, analysis passes, AI role, deviations, and limitations are documented. |
 | **Safety/severity** | Low-frequency evidence with serious harm was not suppressed by pattern thresholds. |
 
 ## Mode-aware QA
@@ -140,7 +140,7 @@ Apply only the row for the selected mode. Mark other modes `N/A` with the reason
 
 ## Independent review
 
-When an independent reviewer or two-reviewer check is available inside the approved data environment, use it after researcher approval and before finalizing. Give the reviewer the approved scope, the coded Sheet packet (its Evidence tab is the evidence ledger), the draft Doc, the method, and the deidentified source. Ask for:
+When an independent reviewer or two-reviewer check is available inside the approved data environment, use it before delivery. Give the reviewer the approved scope, the coded Sheet packet (its Evidence tab is the evidence ledger), the draft Doc, the method, and the deidentified source. Ask for:
 
 - quote and locator verification;
 - scope and attribution errors;
@@ -151,7 +151,7 @@ When an independent reviewer or two-reviewer check is available inside the appro
 
 Do not move data to a new tool or reviewer outside the authorization boundary. If independent review is unavailable or not permitted, mark it `N/A` with the reason and set the overall gate to at most `Pass with limitation`; never claim it ran.
 
-## Final outcome and reapproval
+## Final outcome
 
 Use a compact table:
 
@@ -166,4 +166,4 @@ Overall outcome:
 - **Fail** — at least one applicable check fails. Revise, remove, or stop before delivery.
 - **N/A** — allowed only for an individual structurally inapplicable check, not as the overall result of an analysis run.
 
-After fixes, return for researcher reapproval only when the analytic meaning materially changed: claim wording, evidence basis, confidence, implication, priority, or inclusion/exclusion. Typographic and layout-only changes do not require analytic reapproval.
+After fixes that change analytic meaning (claim wording, evidence basis, confidence, implication, priority, or inclusion/exclusion), re-run the checks on that unit and name the change in the hand-off to the researcher.

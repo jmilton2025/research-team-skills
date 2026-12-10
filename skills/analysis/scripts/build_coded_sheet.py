@@ -545,11 +545,25 @@ def finalize(links_out: str, outcome: dict[str, Any], kind: str, file_id: str, s
     return outcome
 
 
+MY_DRIVE = "root"
+
+
+def resolve_folder(folder: str | None) -> str:
+    """'root' (the default) is the researcher's own My Drive, where new files stay private until they
+    share or move them. Return the real folder ID so receipts and parent checks compare like with like."""
+    if folder and folder != MY_DRIVE:
+        return folder
+    found = gws("drive", "files", "get", params={"fileId": MY_DRIVE, "fields": "id"})
+    remember_id(found["id"])
+    return found["id"]
+
+
 def create(packet: Mapping[str, Any], folder: str, links_out: str) -> dict[str, Any]:
     result = sc.validate_sheet(packet)
     if not result.ok:
         return {"ok": False, "stage": "validate", "title": packet.get("title"), "errors": result.errors}
     title = packet["title"]
+    folder = resolve_folder(folder)
     # Fail before Drive creation if even a single cell cannot fit. Use the largest
     # Sheets ID here so a longer actual ID cannot invalidate the size preflight.
     for _ in request_batches(build_requests(packet, [{"sheetId": 2147483647}])):
@@ -598,7 +612,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     make = sub.add_parser("create")
     make.add_argument("packet")
-    make.add_argument("--folder", required=True, help="Drive folder ID confirmed by the researcher")
+    make.add_argument("--folder", default=MY_DRIVE,
+                      help="Drive folder ID; default: the researcher's own My Drive (private until they share it)")
     make.add_argument("--links-out", required=True, help="JSON file that keeps the file IDs and links")
     check = sub.add_parser("verify", help="read an existing coded Sheet back and re-check it")
     check.add_argument("spreadsheet_id")

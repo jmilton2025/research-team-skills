@@ -272,6 +272,20 @@ class WriterSafetyTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertNotIn(short_id, out.getvalue())
 
+    def test_default_folder_is_the_researchers_own_drive(self) -> None:
+        calls = []
+
+        def fake(*args, params=None, body=None):
+            calls.append(args)
+            return {"id": "MyDriveRootFolder01"}
+
+        builder.gws = fake
+        self.assertEqual(builder.resolve_folder(None), "MyDriveRootFolder01")
+        self.assertEqual(builder.resolve_folder("root"), "MyDriveRootFolder01")
+        self.assertEqual(builder.resolve_folder("SomeProjectFolder"), "SomeProjectFolder")
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("MyDriveRootFolder01", builder.sanitize("folder MyDriveRootFolder01"))
+
     def test_links_go_to_file_and_unverified_stay_in_recovery(self) -> None:
         self.assertEqual(builder.save_links(self.links, {"ok": True, "title": "t", "spreadsheet_id": "X", "url": "u"}), "links.json")
         self.assertEqual(builder.save_links(self.links, {"ok": False, "title": "t", "spreadsheet_id": "Y", "url": "u"}), "links.recovery.json")
