@@ -6,10 +6,10 @@ title, RACI with people chips, Project Plan Overview with Key Information / Proj
 Appendix bands, a Phase x Week timeline table, and Appendix file chips). Everything it needs is
 bundled here: no personal template, reference Doc, or local script is required.
 
-  team_layout.py lint APPROVED.md                 # layout failures, content-rule flags, quotes to confirm
-  team_layout.py html APPROVED.md plan.html       # the import-ready HTML
-  team_layout.py publish plan.html --name "Title" --folder FOLDER_ID --people people.json [--gws PATH]
-  team_layout.py verify final-doc.json APPROVED.md --people people.json
+  team_layout.py lint APPROVED.md --run-type real # layout failures, content-rule flags, quotes to confirm
+  team_layout.py html APPROVED.md plan.html --run-type real # the import-ready HTML
+  team_layout.py publish plan.html --name "Title" --folder FOLDER_ID --people people.json --run-type real [--gws PATH]
+  team_layout.py verify final-doc.json APPROVED.md --people people.json --run-type real --pdf final.pdf
 
 `publish` imports the HTML into the confirmed Drive folder, sets landscape pages, fixed column
 widths and cell padding, clears stray highlight on divider lines, then replaces RACI names with
@@ -33,6 +33,9 @@ from html.parser import HTMLParser
 from itertools import groupby
 from pathlib import Path
 
+import page_evidence
+import plan_native
+
 OVERVIEW, TIMELINE = "# Project Plan Overview", "# Research Timeline"
 BANDS = {"KEY INFORMATION": "Key Information", "PROJECT DETAILS": "Project Details", "APPENDIX": "Appendix"}
 REQUIRED = ["Topic", "TL;DR Summary of findings", "Background", "Existing insights", "Objectives",
@@ -42,6 +45,23 @@ REQUIRED = ["Topic", "TL;DR Summary of findings", "Background", "Existing insigh
 APPENDIX_ROWS = ["Additional UXR docs", "Resources from XFN"]
 BANNERS = ("⚠️ TEST ARTIFACT — mock inputs, not a real study. Do not use as a deliverable.",
            "⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.")
+RUN_BANNERS = {"mock": BANNERS[0], "test": BANNERS[1], "real": None}
+
+
+def check_banner(markdown, mode):
+    expected = RUN_BANNERS[mode]
+    lines = [plain(line.strip().lstrip('> ').strip()) for line in markdown.splitlines()]
+    warnings = [line for line in lines if line.startswith(('⚠', 'TEST ARTIFACT', 'TEST RUN'))]
+    if warnings != ([expected] if expected else []):
+        return [f"Wrong, missing or duplicate banner for {mode} run"]
+    if expected:
+        informed = next((i for i,l in enumerate(lines) if l.startswith('- Informed:')), -1)
+        if not (informed >= 0 and lines[informed+1:lines.index(OVERVIEW)] and
+                [l for l in lines[informed+1:lines.index(OVERVIEW)] if l] == [expected]):
+            return ["Test banner must immediately follow the RACI before Project Plan Overview"]
+    return []
+
+
 TIMING = re.compile(r"^(Weeks?|Days?|Months?) (\d+)(?:\s*[–-]\s*(\d+))?: (.+)$")
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
 GWS_FALLBACK = Path.home() / ".config" / "gohan" / "bin" / "gws"
@@ -128,9 +148,9 @@ def is_subhead(line: str) -> bool:
     return bool(re.fullmatch(r"(<u>)?\*\*[^*]+\*\*(</u>)?", line.strip()))
 
 
-def lint(markdown: str) -> tuple[list[str], list[str], list[str]]:
+def lint(markdown: str, run_type: str | None = None) -> tuple[list[str], list[str], list[str]]:
     p = parse(markdown)
-    failures, flags, quotes = [], [], []
+    failures, flags, quotes = check_banner(markdown, run_type) if run_type else [], [], []
     labels = [r["label"] for r in p["rows"]]
     for label in REQUIRED:
         if label not in labels:
@@ -365,6 +385,8 @@ def layout_requests(doc: dict) -> list[dict]:
     for t in [e for e in c if "table" in e]:
         n, rows = t["table"]["columns"], t["table"]["rows"]
         widths = OVERVIEW_COLS if n == 2 else [TIMELINE_LABEL_COL] + [(usable - TIMELINE_LABEL_COL) / (n - 1)] * (n - 1)
+        reqs.append({"updateTableRowStyle": {"tableStartLocation": {"index": t["startIndex"]},
+                     "tableRowStyle": {"preventOverflow": True}, "fields": "preventOverflow"}})
         for i, w in enumerate(widths):
             reqs.append({"updateTableColumnProperties": {"tableStartLocation": {"index": t["startIndex"]}, "columnIndices": [i],
                          "tableColumnProperties": {"widthType": "FIXED_WIDTH", "width": pt(w)}, "fields": "widthType,width"}})
@@ -377,6 +399,7 @@ def layout_requests(doc: dict) -> list[dict]:
         if para and any("horizontalRule" in x for x in para["elements"]):
             reqs.append({"updateTextStyle": {"range": {"startIndex": e["startIndex"], "endIndex": e["endIndex"]},
                          "textStyle": {}, "fields": "backgroundColor"}})
+    reqs.extend(plan_native.style_requests(doc))
     return reqs
 
 
@@ -480,11 +503,33 @@ class RaciPreflight(HTMLParser):
             self.in_list = False
 
 
-def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None) -> dict:
+def check_html_banner(markup, mode):
+    # Validate visible paragraph text, not stylesheet/comments or a warning elsewhere in the file.
+    class Paragraphs(HTMLParser):
+        def __init__(self):
+            super().__init__(); self.parts = None; self.lines = []
+        def handle_starttag(self, tag, attrs):
+            if tag in ("li", "p", "h2"): self.parts = []
+        def handle_data(self, data):
+            if self.parts is not None: self.parts.append(data)
+        def handle_endtag(self, tag):
+            if tag in ("li", "p", "h2") and self.parts is not None:
+                self.lines.append("".join(self.parts).strip()); self.parts = None
+    reader = Paragraphs(); reader.feed(markup); reader.close()
+    expected = RUN_BANNERS[mode]
+    warnings = [t for t in reader.lines if t.startswith(("⚠", "TEST ARTIFACT", "TEST RUN"))]
+    idx = next((i for i,t in enumerate(reader.lines) if t.startswith("Informed:")), -1)
+    if warnings != ([expected] if expected else []) or (expected and (idx < 0 or reader.lines[idx+1:idx+2] != [expected] or "Project Plan Overview" not in reader.lines[idx+2:])):
+        raise LayoutError("Missing, wrong or misplaced HTML test banner; nothing was created")
+
+
+def publish(html_path: str, name: str, folder: str, people_path: str | None, binary: str | None, *, run_type: str) -> dict:
     people = json.loads(Path(people_path).read_text()) if people_path else {}
     source = Path(html_path).expanduser().resolve()
     if not source.is_file():
         raise LayoutError(f"HTML file not found: {source}; nothing was created")
+    page_evidence.preflight()
+    check_html_banner(source.read_text(encoding="utf-8"), run_type)
     binary = resolve_gws(binary)  # resolve against the caller's cwd, before changing directories
     if not isinstance(people, dict) or any(not valid_email(v) for v in people.values()):
         raise LayoutError("--people must map confirmed names to work emails")
@@ -680,7 +725,7 @@ def verify_appendix(table, plan, problems):
                 problems.append(f"Appendix {label}: item is not clickable as the approved link/chip, or its TBD text differs")
 
 
-def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
+def verify_content(doc: dict, markdown: str, people: dict[str, str] | None = None) -> list[str]:
     """Compare the native document with the approved content and identities, not just its labels."""
     plan = parse(markdown); problems = []
     if people is not None and not isinstance(people, dict):
@@ -701,6 +746,14 @@ def verify(doc: dict, markdown: str, people: dict[str, str] | None = None) -> li
     return problems
 
 
+def verify(doc, markdown, people, *, run_type, pdf):
+    """Final verification requires rendered evidence; verify_content alone is not delivery."""
+    if not doc.get("revisionId"):
+        raise LayoutError("Missing native revision")
+    return (check_banner(markdown, run_type) + verify_content(doc, markdown, people)
+            + plan_native.check(doc, parse(markdown), RUN_BANNERS[run_type], page_evidence.read_pages(pdf)))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -709,27 +762,36 @@ def main() -> int:
     s = sub.add_parser("publish"); s.add_argument("html"); s.add_argument("--name", required=True)
     s.add_argument("--folder", required=True); s.add_argument("--people"); s.add_argument("--gws")
     s = sub.add_parser("verify"); s.add_argument("doc_json"); s.add_argument("plan"); s.add_argument("--people")
+    s.add_argument("--pdf", required=True, help="Fresh native PDF export of this exact revision")
+    for cmd in ("lint", "html", "publish", "verify"):
+        sub.choices[cmd].add_argument("--run-type", choices=RUN_BANNERS, required=True)
+    sub.add_parser("preflight", help="Check local export inspection tools before Doc creation")
     a = ap.parse_args()
     try:
+        if a.cmd == "preflight":
+            page_evidence.preflight(); print("Local page tools available (not authorization or Drive preflight)"); return 0
         if a.cmd == "lint":
-            failures, flags, quotes = lint(Path(a.plan).read_text())
+            failures, flags, quotes = lint(Path(a.plan).read_text(), a.run_type)
             for f in failures: print("FAIL:", f)
             for f in flags: print("FIX OR ACCEPT:", f)
             for q in quotes: print("CONFIRM QUOTE:", q, "— keep the quote marks only if this is word for word in the cited source")
             print(f"lint: {len(failures)} layout failure(s), {len(flags)} to fix or accept, {len(quotes)} quote(s) to confirm" if failures or flags or quotes else "PASS")
             return 1 if failures else 0
         if a.cmd == "html":
+            errors = check_banner(Path(a.plan).read_text(), a.run_type)
+            if errors: raise LayoutError("; ".join(errors))
             write_private(a.out, to_html(Path(a.plan).read_text()))
             print(f"PASS: team-template HTML written -> {a.out}"); return 0
         if a.cmd == "publish":
-            result = publish(a.html, a.name, a.folder, a.people, a.gws)
+            result = publish(a.html, a.name, a.folder, a.people, a.gws, run_type=a.run_type)
             print(json.dumps(result)); return 0
         people = json.loads(Path(a.people).read_text()) if a.people else None
-        problems = verify(json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text(), people)
+        doc, md = json.loads(Path(a.doc_json).read_text()), Path(a.plan).read_text()
+        problems = verify(doc, md, people, run_type=a.run_type, pdf=a.pdf)
         for pr in problems: print("FAIL:", pr)
-        print("PASS: team template layout, chips, timeline, and clickable Appendix" if not problems else f"verify: {len(problems)} problem(s)")
+        print("PASS: native content, semantic styles and PDF page checks; inspect every page before handoff" if not problems else f"verify: {len(problems)} problem(s)")
         return 1 if problems else 0
-    except (LayoutError, OSError, KeyError, subprocess.TimeoutExpired) as e:
+    except (ValueError, OSError, KeyError, subprocess.SubprocessError) as e:
         print(f"FAIL: {e}", file=sys.stderr); return 1
 
 

@@ -151,7 +151,7 @@ class ReviewRegressionTest(unittest.TestCase):
         doc = good_doc()
         for row in doc["body"]["content"][-1]["table"]["tableRows"][1:]:
             row["tableCells"][1]["content"] = [para(text("[TBD — fill in]\n"))]
-        self.assertEqual(tl.verify(doc, approved, PEOPLE), [])
+        self.assertEqual(tl.verify_content(doc, approved, PEOPLE), [])
 
     def test_timeline_choice_keeps_milestones_visible(self):
         ch = CHOICES + [{"id": "timeline", "question": "Timeline", "row": "Timeline", "options": [{"label": "3 weeks", "recommended": True}, {"label": "2 weeks"}]}]
@@ -285,7 +285,7 @@ class ReviewRegressionTest(unittest.TestCase):
             runs = [
                 [SCRIPT, "build", self.tmp / "draft.md", self.tmp / "review.html"],
                 [SCRIPT, "build", self.tmp / "draft.md", fresh],
-                [SKILL_DIR / "scripts" / "team_layout.py", "html", self.tmp / "draft.md", self.tmp / "plan.html"],
+                [SKILL_DIR / "scripts" / "team_layout.py", "html", self.tmp / "draft.md", self.tmp / "plan.html", "--run-type", "mock"],
             ]
             for args in runs:
                 r = subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True)

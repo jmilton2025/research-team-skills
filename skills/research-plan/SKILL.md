@@ -272,12 +272,12 @@ Place the banner for the run type set in Step 1 after the RACI block, copied exa
 | Any other test, including one on real, authorized inputs | `⚠️ TEST RUN — real, authorized inputs, created to test the workflow. Not a stakeholder deliverable.` |
 | Not called a test (real study) | No banner |
 
-The builder accepts only these two lines; any other line starting with ⚠️ fails `lint`. Keep the banner prominent in every rendered option.
+Record `RUN_TYPE` from Step 1, independently of the Markdown: `mock` for invented inputs, `test` for authorized real-input tests, `real` otherwise. Pass `--run-type "$RUN_TYPE"` to every `team_layout.py` command below except `preflight`. A missing, wrong, duplicated or misplaced test banner blocks lint, HTML and publication; the delivered Doc and page 1 must retain it. A Markdown-only test stops before native preflight; it needs neither Poppler nor a PDF.
 
 ### Checks before the page
 
 ```bash
-python3 scripts/team_layout.py lint DRAFT.md
+python3 scripts/team_layout.py lint DRAFT.md --run-type "$RUN_TYPE"
 ```
 
 Resolve `scripts/…` from the directory containing this `SKILL.md`. Fix every `FAIL:` line before the page, and fix each `FIX OR ACCEPT:` line that drafting can fix; the researcher can accept the rest during the review. `CONFIRM QUOTE:` lines are resolved under Quote provenance in Step 4.5.
@@ -315,7 +315,7 @@ The Doc goes in the PRD's folder. Before creation, confirm with a fresh permissi
 
 Pressure-test the assembled plan before creating the final Doc. Run the checklist as a **self-critique** by default. Use a separate critique agent only when `references/source-and-delivery-safety.md` authorizes its processing and reviewer access, and provide only minimum necessary de-identified extracts. Fix clear gaps; present judgment calls to the researcher for Accept / Consider / Reject.
 
-Start from the `python3 scripts/team_layout.py lint APPROVED.md` output: every `FIX OR ACCEPT` line is either fixed or explicitly accepted by the researcher, and every `CONFIRM QUOTE` line is resolved under Quote provenance below.
+Start from the `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN_TYPE"` output: every `FIX OR ACCEPT` line is either fixed or explicitly accepted by the researcher, and every `CONFIRM QUOTE` line is resolved under Quote provenance below.
 
 | Dimension | Check |
 |---|---|
@@ -368,29 +368,29 @@ The expected sequence is **approved plan → critique → two-reviewer check (or
 
 ## Step 6: Copyedit, build, publish, verify, and render the Google Doc
 
-A successful API response is not completion. The final link must point to the confirmed folder and pass `verify` plus a look at every rendered page.
+Only enter this step when a native Doc is authorized. Before creation, run `python3 scripts/team_layout.py preflight` (Python 3.10+, Poppler `pdftohtml` and `pdftoppm` on PATH; install with `brew install poppler` or your distribution’s `poppler-utils`). These local tools do not replace the Drive, permission or recovery preflight. Run the installed scripts in place with private working-file paths. A successful API response is not completion. The final link must point to the confirmed folder and pass `verify` plus a look at every rendered page.
 
-1. **Copyedit** `APPROVED.md` for clarity and consistent terms, keeping every approved claim and link. Rerun `python3 scripts/team_layout.py lint APPROVED.md`.
+1. **Copyedit** `APPROVED.md` for clarity and consistent terms, keeping every approved claim and link. Rerun `python3 scripts/team_layout.py lint APPROVED.md --run-type "$RUN_TYPE"`.
 2. **Google Docs write route.** `gws` takes each batch as a process argument. Ask once per run, in a pop-up labeled **“Google Docs write route”** with no Brainstorm option: *“Your Google Docs tool (`gws`) takes each batch of edits directly, so other programs on this computer could briefly see it.”* — **“Use gws (Recommended)”** / **“Don't create the Doc”**. Also confirm the partial-Doc policy once: **“Trash it (Recommended)”** / **“Keep it, marked PARTIAL”**.
 3. **Build the HTML and publish** from the private working folder (gws uploads only files in the current folder):
 
    ```bash
-   python3 scripts/team_layout.py html APPROVED.md plan.html
-   python3 scripts/team_layout.py publish plan.html --name "<title>" --folder <PRD folder ID> --people people.json
+   python3 scripts/team_layout.py html APPROVED.md plan.html --run-type "$RUN_TYPE"
+   python3 scripts/team_layout.py publish plan.html --name "<title>" --folder <PRD folder ID> --people people.json --run-type "$RUN_TYPE"
    ```
 
    `publish` imports the Doc, sets landscape pages, column widths and spacing, then turns RACI names into people chips and Google file links into file chips. It prints the Doc ID, URL, chip count, and any name it couldn't chip.
-4. **Verify** against freshly fetched raw JSON, then export a PDF and inspect **every page** (orphaned band, split row, clipped text, blank page):
+4. **Verify** against freshly fetched raw JSON **and the native PDF exported from that same Doc/revision** (re-fetch revision after export; discard stale evidence). Inspect **every page** (orphaned band, split row, clipped text, blank page):
 
-   From the private working folder, fetch the Doc's raw JSON (stdout only, so no sign-in notice gets mixed in), verify it, then export the PDF to inspect (gws needs a relative `--output` path):
+   From the private working folder, fetch the Doc's raw JSON (stdout only, so no sign-in notice gets mixed in), export the PDF of that same revision (gws needs a relative `--output` path), then verify both together:
 
    ```bash
    gws docs documents get --params '{"documentId": "<Doc ID>"}' > final-doc.json
-   python3 scripts/team_layout.py verify final-doc.json APPROVED.md --people people.json
-   gws drive files export --params '{"fileId": "<Doc ID>", "mimeType": "application/pdf"}' --output plan.pdf
+   gws drive files export --params '{"fileId": "<Doc ID>", "mimeType": "application/pdf"}' --output final.pdf
+   python3 scripts/team_layout.py verify final-doc.json APPROVED.md --people people.json --run-type "$RUN_TYPE" --pdf final.pdf
    ```
 
-   Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles. Every confirmed name needs a matching email; TBD entries stay plain, even in mixed roles. It also checks Appendix file chips, ordinary external links and unresolved placeholders. A missing mapping or failed check blocks final delivery.
+   Use the **same `people.json`** used to publish. `verify` checks approved overview text and links, each milestone sentence and green period, and the people chips in each of the four RACI roles. Every confirmed name needs a matching email; TBD entries stay plain, even in mixed roles. It also checks Appendix file chips, ordinary external links and unresolved placeholders. A missing mapping or failed check blocks final delivery. The gate also checks effective semantic fonts and emphasis, whole rows and headings with their content against the actual PDF. Missing/unreadable/mismatched pages are not a pass. Render **all** pages with `pdftoppm -png -r 110 final.pdf page` in a new private directory and inspect each for clipping, unreadable chips and layout; only return the link after both checks pass.
 5. **Correct** any issue with a fresh fetch and a revision-bound batch, then re-verify and re-render, for at most three rounds; then handle the Doc under the partial-document policy and give the blocked result. Read the document back as text and compare it with every approved row and link.
 
 ### Write safety — create, update, and recover

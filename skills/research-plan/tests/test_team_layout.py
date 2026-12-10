@@ -85,7 +85,7 @@ class TeamLayoutTest(unittest.TestCase):
         appendix = table([[[run("Appendix")], [run("")]], [[run("Additional UXR docs")], [run("Plain words")]]])
         doc = {"documentStyle": {"pageSize": {"width": {"magnitude": 792}}},
                "body": {"content": [run("x", person="a@b.c"), overview, timeline, appendix]}}
-        problems = tl.verify(doc, FIXTURE)
+        problems = tl.verify_content(doc, FIXTURE)
         self.assertTrue(any("not clickable" in p for p in problems))
         # A full passing Doc, and the Codex counterexample, live in test_layout_regressions.py.
 
