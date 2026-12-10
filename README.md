@@ -8,8 +8,8 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 
 | Command | Skill | What it does |
 |---------|-------|--------------|
-| `/research-plan` | Research Plan | Generates a structured research plan and delivers it as an edited, verified Google Doc in the exact Option 4 — Leadership visual system |
-| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Option 4 Google Doc |
+| `/research-plan` | Research Plan | Generates a structured research plan from your PRD, lets you approve it on a short review page, and delivers a verified Google Doc in the team research plan template (Claude Code only: it needs `gws`) |
+| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Google Doc in the team template. It is also the one entry point for unmoderated tests: pick Unmoderated remote (UserTesting or Maze) and it runs `/usertesting-script` for you |
 | `/analysis` | Analysis | Asks no intake questions: deidentifies Google Sheet tabs and CSV exports as P01, P02, P03 ... before reading them (a transcript can't be stripped by the script, so it says so up front), then builds a coded Google Sheet (five study-type lenses: usability, interview, unmoderated, concept test, diary check-in) and a short findings Doc written from it, both private in your own Drive; pilot signals, affinity, thematic analysis and tagging |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
 | `/two-reviewer-agent-check` | Two-Reviewer Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |
@@ -22,7 +22,7 @@ All skills use collaborative approval gates: Claude recommends starting content,
 
 **`/research-plan` contract:**
 
-**Target: about 15 minutes from kickoff to Google Doc.** The researcher stops three times: one kickoff pop-up, one review page, and one short approval of the corrections.
+**Target: about 15 minutes from kickoff to Google Doc.** The researcher stops four times: one kickoff pop-up, one review page, one short approval of the corrections, and one Google Docs write-route pop-up right before the Doc is built.
 
 1. **Read the PRD under the researcher-shared PRD basis:** the researcher running the study shares it in this run for this study, it opens under their own signed-in account, and it is an internal product document (not participant data, partner-confidential material, or a restricted-label file). If any condition is unmet or unclear, stop and ask before reading. Record the basis; permission to read is not permission to quote, redistribute, or send to reviewers. See [source and delivery safety](skills/research-plan/references/source-and-delivery-safety.md#1-authorize-sources-before-access).
 2. **Kickoff (one pop-up):** audit the decision (stop or reframe when the answer is already closed), authorize other sources, and choose whether to run the multi-agent check (`/two-reviewer-agent-check`: an Evidence checker and a Stakeholder reader).
@@ -41,12 +41,12 @@ The bundled scripts need Python 3.9 or later (the macOS `/usr/bin/python3` from 
 **`/mod-guide` contract:**
 
 1. Authorize and minimize non-public source material before access; participant operations data stays outside the guide.
-2. Choose Interview or Prototype/Usability first, then approve the source-grounded parameters and content blocks for that format.
+2. Ask only the type of study, the format (moderated only) and the session length, one question at a time and all up front; decide every other parameter from the plan and list it in a **Decisions I made** table. No per-block approval pop-ups.
 3. Run the mandatory safety/method audit; the enhanced two-reviewer panel is optional and receives only approved, de-identified material.
-4. Confirm the exact Drive folder, intended audience, effective permissions, and one authorized partial-document recovery path before creation.
-5. Create once; fail closed on document/manifest drift; apply revision-bound normalization and formatting; then read back content/location/permissions, render, and verify before returning the link.
+4. When a Doc will be created, put it in the plan's Drive folder (asked only when there is none of the researcher's own), with a fresh permissions read and one partial-Doc policy (trash it, or keep it marked PARTIAL). A test run creates no Doc unless the tester asks for one.
+5. Create once; build the team template with `scripts/script_doc_layout.py` in revision-bound phases; read back content, folder and permissions; export the PDF of the same revision, run `scripts/guide_delivery.py verify` and look at every rendered page before returning the link.
 
-Every moderation guide uses `# Moderation Guide` plus the study title. Interview bodies use nested question/probe bullets and one Consent table; prototype bodies use bold-label read/do lists and keep only the Parameter and Session Flow tables. Recording, privacy, anonymity, retention, and incentive language comes only from an approved plan or ResOps protocol. **Option 4 — Leadership** is the default visual system, with plain native Google Docs available only as an explicit or pre-approved disclosed fallback.
+The Markdown review draft uses `# Moderation Guide` plus the study title; the Google Doc's title follows the team template (for example "Interview Guide"). Interview drafts use nested question/probe bullets and one Consent table; prototype drafts use bold-label read/do lists and keep only the Parameter and Session Flow tables; the Doc puts everything in one Study Overview table. Recording, privacy, anonymity, retention, and incentive language comes only from an approved plan or ResOps protocol and is copied word for word. Every guide uses the **team template** (`skills/mod-guide/references/guide-doc-design.md`); plain native Google Docs is only a disclosed fallback when the builder can't run, and Option 4 is kept for older guides only.
 
 ## Need a self-serve, no-researcher-required read instead?
 
@@ -60,22 +60,26 @@ See [INSTALL.md](./INSTALL.md).
 
 Found a better methodology? Want to add a new skill? Open a PR. Each skill lives in `skills/{skill-name}/SKILL.md`. Heavy methodology references live in `skills/{skill-name}/references/`.
 
-Before changing `/research-plan`, run its contract test:
+Before changing `/research-plan`, run its contract check and every test suite:
 
 ```bash
 python3 skills/research-plan/tests/validate_contract.py
-python3 skills/research-plan/tests/test_option4_layout.py
-python3 skills/research-plan/tests/test_review_page.py
+python3 -m unittest discover -s skills/research-plan/tests -p 'test_*.py'
 ```
 
-Behavioral pressure scenarios, the Option 4 fixture, and the exact visual-contract test are documented in `skills/research-plan/tests/README.md`.
+The behavioral release gate (pressure scenarios), the team-template fixture, and the legacy Option 4 tests are documented in `skills/research-plan/tests/README.md`. Rerun the behavioral gate whenever the flow changes.
 
-Before changing `/mod-guide`, run its cross-file and formatter tests:
+Before changing `/mod-guide`, run every one of its tests:
 
 ```bash
 python3 skills/mod-guide/tests/validate_contract.py
+python3 skills/mod-guide/tests/test_native_pages.py
+python3 skills/mod-guide/tests/test_doc_handoff.py
+python3 skills/mod-guide/tests/test_check_connections.py
 python3 skills/mod-guide/tests/test_option4_guide_layout.py
 ```
+
+`test_option4_guide_layout.py` covers the legacy Option 4 formatter, kept for older guides.
 
 The current template fixtures, revision/idempotency regressions, and behavioral acceptance scenarios are documented in `skills/mod-guide/tests/README.md`.
 

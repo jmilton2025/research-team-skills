@@ -1,23 +1,33 @@
 # Moderation-guide release tests
 
-These offline tests protect the default **Option 4 — Leadership** Google Docs
-delivery path and the cross-file `/mod-guide` contract. They use only the Python
-standard library and make no Google API calls.
+These offline tests protect the cross-file `/mod-guide` contract, the team-template
+Google Doc delivery path (`scripts/script_doc_layout.py` plus the page checks in
+`scripts/guide_delivery.py`), and the legacy **Option 4 — Leadership** formatter kept
+for older guides. They use only the Python standard library and make no Google API
+calls.
 
 ## Run the release gate
 
-From the repository root:
+From the repository root, run every test file:
 
 ```bash
 python3 skills/mod-guide/tests/validate_contract.py
+python3 skills/mod-guide/tests/test_native_pages.py
+python3 skills/mod-guide/tests/test_doc_handoff.py
+python3 skills/mod-guide/tests/test_check_connections.py
 python3 skills/mod-guide/tests/test_option4_guide_layout.py
 ```
 
-The layout file also runs under pytest when pytest is available:
+`python3 -m unittest discover -s skills/mod-guide/tests -p "test_*.py"` runs the four
+`test_*.py` files at once; run `validate_contract.py` too.
 
-```bash
-python3 -m pytest skills/mod-guide/tests/test_option4_guide_layout.py
-```
+- `test_native_pages.py`: the guide page checks. A blank page or a heading cut off from
+  its content fails, and a guide spec must use the moderator template.
+- `test_doc_handoff.py`: the `/mod-guide` and `/usertesting-script` hand-off returns the
+  verified Doc link, never a folder, and keeps the reader and programming copies distinct.
+- `test_check_connections.py`: the Gohan + gws connection banner.
+- `test_option4_guide_layout.py`: the legacy Option 4 formatter. Its repository-path test
+  skips itself when the skill isn't inside a git repository (a plugin install).
 
 ## What each gate protects
 
@@ -27,8 +37,8 @@ The deterministic cross-file gate verifies:
 
 - valid skill metadata and the required formatter, template, style, and safety
   assets;
-- Option 4 is the single documented default, with plain native Docs only as an
-  explicit or pre-approved disclosed fallback;
+- the team template is the single documented default, Option 4 is labeled legacy,
+  and plain native Docs is only a disclosed fallback;
 - the formatter resolves its contract package-relatively and contains no
   user-specific absolute path;
 - the source-and-delivery safety reference is wired into the skill and contains
@@ -46,7 +56,7 @@ The deterministic cross-file gate verifies:
 - the machine-readable visual contract describes the current template shapes
   and the wide-Phase/compact-Time geometry.
 
-### `test_option4_guide_layout.py`
+### `test_option4_guide_layout.py` (legacy Option 4 formatter)
 
 The formatter suite constructs synthetic raw Google Docs JSON and exercises the
 real parse, normalize, format, and verify functions. Coverage includes:
@@ -130,14 +140,21 @@ observable task and cue, and contains zero First impression rows or placeholders
 ## Live integration gate
 
 Offline success does not prove Google Docs behavior. Before relying on the live delivery path,
-run both current template shapes through a write-capable integration:
+run both guide types (interview and prototype) through a write-capable integration, in a
+private, owner-only test folder, following `SKILL.md` Step 6:
 
-1. import Markdown into the confirmed permission-checked folder;
-2. fetch raw tab content and a fresh revision;
-3. apply the revision-bound normalize batch and re-fetch;
-4. apply the revision-bound format batch and re-fetch;
-5. run the verifier;
-6. repeat normalize to confirm it is a no-op;
-7. export/render and inspect the opening, dense interior, and final pages; and
-8. confirm parent folder, effective permissions, content, links, and duplicate
-   prevention before returning the Doc.
+1. create one empty Doc in the confirmed folder and record its ID;
+2. `scripts/script_doc_layout.py build` (6 revision-bound phases, the last makes people chips);
+3. fetch fresh JSON, run `scripts/guide_delivery.py plan-pagination`, apply the batch;
+4. fetch the final JSON, export the PDF of that same revision, and confirm the revision
+   did not move;
+5. run `scripts/guide_delivery.py verify --doc --spec --pdf` and look at every rendered page;
+6. confirm parent folder, owner-only permissions, and both partial-Doc paths (trash by ID,
+   and keep it retitled `[PARTIAL]`).
+
+**Last live run (2026-12-10, P17 release QA):** interview guide (4 pages) and prototype
+guide (6 pages), both with a RACI people chip: build PASS, pagination applied, same-revision
+PDF, `verify` PASS, every page inspected. It found and fixed one bug: Poppler printed the
+chip's text after the rest of its line, so `page_evidence.py` now reads same-line fragments
+left to right. Both partial-Doc paths ran on real throwaway Docs.
+

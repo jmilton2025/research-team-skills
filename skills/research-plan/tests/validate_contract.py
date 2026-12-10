@@ -29,6 +29,10 @@ FILES = {
     "behavior_gate": TEST_DIR / "behavioral-release-gate.md",
     "example": SKILL_DIR / "examples" / "two-reviewer-check-example.md",
     "fixture": TEST_DIR / "fixtures" / "leadership-plan.md",
+    "team_fixture": TEST_DIR / "fixtures" / "team-plan.md",
+    "team_script": SKILL_DIR / "scripts" / "team_layout.py",
+    "native_script": SKILL_DIR / "scripts" / "plan_native.py",
+    "review_template": SKILL_DIR / "assets" / "section-review.html",
 }
 
 texts = {name: path.read_text(encoding="utf-8") for name, path in FILES.items()}
@@ -407,15 +411,27 @@ SCENARIOS = (
     "Review skipped",
     "Personal review panel",
     "Real-data test run",
-    "Skill update mid-run",
+    "Mock test on invented inputs",
     "Unverified quote",
     "Background without Why now",
     "Personal default template",
+    "Restricted PRD",
+    "Researcher-shared PRD",
+    "Review page unavailable",
+    "Off-page rows",
+    "Missing people-chip email",
+    "Signed-out gws",
+    "Short PM ask",
+    "Glean signed out",
+    "Open decision",
+    "Non-researcher request",
+    "Partly unresearchable ask",
+    "Too many objectives",
 )
 for term in SCENARIOS:
     require("test_readme", term)
 
-require("behavior_gate", "**Contract version:** 2026-10-02")
+require("behavior_gate", "**Contract version:** 2026-12-10")
 for term in SCENARIOS:
     require_regex("behavior_gate", rf"{re.escape(term)}.*?\*\*PASS\*\*", f"captured PASS for {term}")
 require("behavior_gate", f"PASS — {len(SCENARIOS)} of {len(SCENARIOS)} scenarios")
@@ -676,6 +692,61 @@ for required in ("scripts/review_page.py", "assets/section-review.html", "script
         failures.append(f"{required} must ship with the skill")
 for term in ("one short screen at a time", "Do not reinsert rejected objectives", "same choices file"):
     require("skill", term)
+
+# 2026-12-09 simulated teammate run: in-place wording edits, an honest test-run approval label,
+# owner-only working files, and a Drive folder question when the brief has no Drive folder.
+for term in (
+    "**“Edit wording”**",
+    "`REWORDED`",
+    "**“Build the Doc (Recommended)”**",
+    "**“Approve the corrections (Recommended)”**",
+    "mkdir -m 700",
+):
+    require("skill", term)
+require_regex("skill", r"edit on an unchecked item never brings it back", "edits on rejected items are ignored")
+require_regex("skill", r"test run.{0,200}no test Doc.{0,200}“Approve the corrections \(Recommended\)”.{0,40}no Doc is built",
+              "test-run corrections label when no Doc is built")
+require_regex("skill", r"local file or pasted text.{0,300}ask once for the Drive folder.{0,300}fresh permissions read",
+              "local-file brief asks once for a Drive folder")
+require_regex("skill", r"ask once for the Drive folder.{0,500}no Doc will be created.{0,120}don't ask", "no folder question when no Doc is made")
+require_regex("safety", r"local file or pasted text.{0,300}ask once for the Drive folder", "local-file brief destination rule")
+require_regex("safety", r"mkdir -m 700.{0,200}0600", "owner-only folder and files")
+require("rules", "2026-12-09")
+
+# 2026-12-09: the team draft template (tests/fixtures/team-plan.md) and its builder. A neutral
+# conversion header (the old header still parses); one "do not cite" footer on every exported page of
+# a mock or test plan, the Doc's page footer included; the decision rule under the title; review picks
+# that survive a reload; editable Timeline labels; Task:/Probe: wording that isn't a source quote.
+MOCK_FOOTER = "Demo data — do not cite. Mock inputs, not a real study."
+TEST_FOOTER = "Test run — do not cite. Made to test the workflow, not a stakeholder deliverable."
+require("team_fixture", "| Section / element | Plan content |")
+forbid("team_fixture", "Approved content")
+team_lines = [line for line in texts["team_fixture"].splitlines() if line.strip()]
+if team_lines[-1:] != ["> " + MOCK_FOOTER]:
+    failures.append("team_fixture: the mock footer must be the plan's last line, exactly")
+require("team_fixture", "<u>Proposed definitions, to confirm with the decision owner in Week 1:</u>")
+for term in (MOCK_FOOTER, TEST_FOOTER, '"createFooter"', 'DECISION_ROW = "What decisions will be made with this research?"',
+             "FALLBACK_DECISION_LABEL",
+             "SCRIPT_LABEL", "U+2014", 'label == "Section / element"'):
+    require("team_script", term)
+for term in ("def footer_problems(", "def strip_footer(", "decision rule must appear once",
+             "DECISION_LABELS = ('Decision rule:', 'Proposed decision rule:')", "an import leftover"):
+    require("native_script", term)
+for term in ("SAVE_KEY=SAVE_PREFIX+DATA.digest", "Clear saved picks", "labels:{}", "TIMING", "out.textContent=text;clearSaved();"):
+    require("review_template", term)
+
+# 2026-12-09: plan-writing rules (objectives, key research questions, method limits) and the
+# who-is-asking gate.
+require("skill", "### Who is asking — before anything else")
+for name in ("skill", "rules"):
+    for term in ("diy-triage", "Won't tell us", "At most four"):
+        require(name, term)
+require("rules", "<u>Won't tell us:</u>")
+for term in ("MAX_OBJECTIVES = 4", 'VAGUE_OBJECTIVE_VERBS = ("understand", "explore")',
+             'CLOSED_QUESTION_WORDS = ("do", "does", "did", "will", "would", "can", "could", "should", "is", "are")',
+             "WONT_TELL_US", "must be the closing bullet"):
+    require("team_script", term)
+require("team_fixture", "<u>Won't tell us:</u>")
 
 if failures:
     print(f"FAIL: {len(failures)} research-plan contract check(s) failed")

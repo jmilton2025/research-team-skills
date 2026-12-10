@@ -2,7 +2,21 @@
 
 Deep reference for the `/mod-guide` skill. Load on demand when the researcher asks about a specific probe type, bias, study-type nuance, or wants example scripts beyond the main template.
 
-Grounded in: Portigal (*Interviewing Users*, 2nd ed.), Young (*Listening Deeply* / mental models), Hall (*Just Enough Research*), Sharon (*Validating Product Ideas*), NN/g (Rosala, Pernice, Moran, Fessenden), Anderson (User Research Academy), dscout *People Nerds*.
+Grounded in: Portigal (*Interviewing Users*, 2nd ed.), Young (*Listening Deeply* / mental models), Hall (*Just Enough Research*), Sharon (*Validating Product Ideas*), NN/g (Rosala, Pernice, Moran, Fessenden, Nielsen, Schade, McCloskey), Torres, Great Question, Lyssna, Krug, Anderson (User Research Academy), dscout *People Nerds*. Moves with no source named are team practice or a skill default.
+
+---
+
+## 0. Guiding Philosophy — H.E.A.R.T. (from Instacart's AIxUXR Playbook)
+
+Every guide the skill produces, and every session it supports, upholds the **H.E.A.R.T.** framework. The moderator is the final authority; the skill is a co-pilot, not the driver.
+
+| Principle | What It Means for a Moderation Guide |
+|-----------|--------------------------------------|
+| **H — Human-centered** | Prioritize the participant's context, comfort, and dignity. Questions serve their lived experience, not our curiosity. |
+| **E — Experience-focused** | Every interaction in the session (consent, warm-up, probes, close) must feel intuitive, respectful, and positive. A clunky moderator moment is bad research. |
+| **A — Amplifying** | AI drafts the protocol; the human researcher drives strategy, synthesis, and empathy. The guide is a starting point, not a script cage. |
+| **R — Responsible** | Proactive about ethics, PII, consent, and bias mitigation — not a box-check. Scrub PRDs/RPPs of PII before pasting. |
+| **T — Transparent** | Disclose AI-assisted drafting to stakeholders. Disclose the approved study purpose and any planned recording/observation to participants. Trust is the currency. |
 
 ---
 
@@ -12,7 +26,7 @@ Use these names **in-line** in generated guides so moderators build muscle memor
 
 | # | Probe | Rule | Example phrase | Source |
 |---|-------|------|----------------|--------|
-| 1 | **Echo** | Repeat the participant's last phrase with a slight interrogatory tone. Lets them expand without leading. | Participant: "The table was weird." → Moderator: "Table was weird?" | Fessenden — NN/g *Talking to Users* |
+| 1 | **Echo** | Repeat the participant's last phrase with a slight interrogatory tone. Lets them expand without leading. | Participant: "The table was weird." → Moderator: "Table was weird?" | Pernice — NN/g *Talking with Participants During a Usability Test* |
 | 2 | **Silence** | Count 5-10 seconds after an answer. Silence is a tool; participants fill the void with richer content. | (Pause. Count to 10 before re-prompting.) | Portigal; Hall; Anderson |
 | 3 | **Tell-Me-More** | The evergreen open probe. Works anywhere. | "Tell me more about that." | Anderson (TEDW); NN/g |
 | 4 | **Laddering / Why-chain** | Climb from behavior → reason → value. Stop when they hit a terminal value or say "I just do." | "Why was that important to you?" / "In what sense?" / "How so?" | Portigal; dscout |
@@ -20,8 +34,8 @@ Use these names **in-line** in generated guides so moderators build muscle memor
 | 6 | **Contrast** | Compare two experiences to surface implicit criteria. | "How did that compare to [prior experience]?" | Portigal |
 | 7 | **Specificity** | When a vague or emotionally loaded word appears (frustrating, confusing, easy, annoying), unpack it immediately. | "What do you mean by 'frustrating'?" / "Can you give me an example of that?" | NN/g; dscout |
 | 8 | **Hypothetical / Projective** | Use **sparingly and late**. Good for dreams / 5-year-out / magic-wand; bad for predicting actual future behavior. | "If we came back in 5 years, what would be different?" / "If you had a magic wand…" | Portigal; avoid per NN/g 6 Mistakes |
-| 9 | **Boomerang** | Return the participant's question to them. Common in usability tests when they ask for help. | "What do you think?" / "What would you normally do?" | Fessenden — NN/g |
-| 10 | **Columbo** | Trail off mid-sentence; let the participant complete the thought. Acts like an investigator, not an expert. | "So you clicked on that because…" (trail off) | Fessenden — NN/g |
+| 9 | **Boomerang** | Return the participant's question to them. Common in usability tests when they ask for help. | "What do you think?" / "What would you normally do?" | Pernice — NN/g |
+| 10 | **Columbo** | Trail off mid-sentence; let the participant complete the thought. Acts like an investigator, not an expert. | "So you clicked on that because…" (trail off) | Pernice — NN/g |
 | 11 | **Mirroring** | Match tone and energy. Build comfort. | (Non-verbal: lean in, nod, match pace.) | dscout *17 Pro Tips* |
 | 12 | **Participatory / Artifact** | Ask them to sketch, show, or walk through a real artifact. Grounds abstract talk in evidence. | "Can you walk me through your last order on your phone right now?" / "Can you draw how you think about this?" | Portigal |
 
@@ -64,7 +78,20 @@ Use when stated behavior likely diverges from actual behavior. NN/g: *"Interview
 
 ## 3. Interview Structure by Study Type
 
-### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; SKILL.md Step 2a has the worked splits)
+**Time split (applied to the confirmed duration):**
+
+| Format / study type | Time Split |
+|---------------------|-----------|
+| Prototype — Usability Test | 5% intro / 5% background / tasks no more than 80% (Comparisons count as tasks) / Wrap-Up never more than 5 min for 45 to 60 min sessions, about 10% for longer ones, because a 15% wrap gave 4 short questions 9 min in a live test. Round to whole minutes, then move any spare minute into intro or background so tasks stay at or under 80%. Worked splits (intro / background / tasks / wrap): **45 min = 2 / 3 / 35 / 5; 60 min = 4 / 3 / 48 / 5; 75 min = 4 / 4 / 60 / 7; 90 min = 5 / 5 / 72 / 8**. Four buckets: the prototype parameter table wants intro/background/tasks/wrap separately |
+| Prototype — Concept Test | 5% intro / 10% background / stimulus/reaction phases (a comparison block counts toward them) no more than 75 to 80% / Wrap-Up 3 min at 30 min, never more than 5 min for 45 to 60 min sessions, about 10% for longer ones; spare minutes go to intro or background. Worked splits (intro / background / concepts incl. comparison / wrap): **30 min = 2 / 3 / 22 / 3; 45 min = 2 / 5 / 34 / 4; 60 min = 3 / 6 / 46 / 5**. Keep each concept to at most 4 to 5 prompts at 6 min per concept |
+| Prototype — In-person observation (home, kitchen, store) | intro 5% / setup and tour about 5% / observed activity no more than 80% / wrap about 10%. Worked splits (intro / setup / activity / wrap): **60 min = 4 / 4 / 47 / 5; 90 min = 5 / 5 / 72 / 8** |
+| Interview — IDI | Consent 1 + Introduction 2 + Background about 5 to 8% / core (themes) 70 to 80% / Wrap-Up 4 to 5 min up to 60 min, about 10% beyond. Worked splits (consent / intro / background / core / wrap): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5; 75 min = 1 / 2 / 6 / 58 / 8; 90 min = 1 / 2 / 7 / 72 / 8** |
+| Interview — Diary check-in | Use the IDI worked splits, with Background replaced by a brief reconnect (1 to 2 questions): **30 min = 1 / 2 / 2 / 21 / 4; 45 min = 1 / 2 / 3 / 35 / 4; 60 min = 1 / 2 / 5 / 47 / 5**. Inside the core, at least two-thirds goes to the participant's own entries, and the logging-problem check takes at most 3 min (30 min: entries 14, fit 4, logging 3) |
+| Interview — Focus Group | 15% / 70% / 15% |
+
+Rationale: time splits follow NN/g's qualitative usability testing study guide and Rosala's interview-guide conventions.
+
+### 3a. In-Depth Interview (IDI) — 60 min example (the skill's interview default is 45 min; the Time split table above has the worked splits)
 
 | Section | Time | Purpose |
 |---------|------|---------|
@@ -73,7 +100,7 @@ Use when stated behavior likely diverges from actual behavior. NN/g: *"Interview
 | Core Discussion (3-4 topics) | 47 min | Main data |
 | Wrap-Up / Debrief | 5 min | Catch-all, surprises, magic wand |
 
-*(Sums to 60. SKILL.md Step 2a has the worked splits for 30 to 90 minutes.)*
+*(Sums to 60. The Time split table at the top of §3 has the worked splits for 30 to 90 minutes.)*
 
 Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosala). A closed clarifier may confirm one fact after an open response; it must not replace the open generative question.
 
@@ -88,9 +115,9 @@ Funnel each topic: broad → specific → optional factual clarifier (NN/g Rosal
 | Task 3 | 16 min | Observe |
 | Wrap-Up | 5 min | Subjective reactions, what changed |
 
-*(Sums to 60, tasks 80%. SKILL.md Step 2a has the worked splits for 45 to 90 minutes.)*
+*(Sums to 60, tasks 80%. The Time split table at the top of §3 has the worked splits for 45 to 90 minutes.)*
 
-**Think-aloud intro script (Kate Moran / NN/g):**
+**Think-aloud intro script (adapted from NN/g's think-aloud guidance):**
 > "As you use this, please think out loud — say whatever comes to mind. What are you looking for, what do you expect, what surprises or confuses you. There's no right way to do this; just narrate your thinking. If you go quiet for a bit, I may gently remind you to keep talking."
 
 **Demo it** with a short example before Task 1 (NN/g: show a video or demonstrate).
@@ -147,12 +174,12 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 
 ### 4b. In the room (prevent in-session)
 - [ ] **Brain-dump hypotheses before starting** — so you're not hunting for confirmation (Portigal)
-- [ ] **Moderator talk ≤ 20%** (NN/g)
+- [ ] **Participant talks about 80% of the time** (NN/g Fessenden, for interviews)
 - [ ] **Neutral body language** — no head-shakes, no "great!", no frowns (NN/g; Portigal)
-- [ ] **Don't finish their sentences** — Columbo/Silence instead (Fessenden)
+- [ ] **Don't finish their sentences** — Columbo/Silence instead (NN/g Pernice; Portigal)
 - [ ] **Remove evaluation pressure without prevalence claims** — "I didn't design this, you won't hurt my feelings" (Portigal)
 - [ ] **Third-person framing for sensitive topics** (Indi Young)
-- [ ] **Max 2-3 silent observers**, out of frame (NN/g Rosala)
+- [ ] **At most two observers**, muted and off camera (Lyssna); in person, out of the participant's line of sight
 - [ ] **Avoid the word "interview"** — call it a "chat" (NN/g)
 
 ### 4c. Specific biases to name and counter
@@ -161,7 +188,7 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 |------|--------------------|--------|
 | **Social desirability** | "I always read ingredient labels" (when they don't) | Use non-evaluative framing and a neutral incident gate; ground in an approved artifact only after confirmation and permission |
 | **Acquiescence (yea-saying)** | "Yes" to every question regardless | Use open questions, avoid yes/no framing |
-| **Recall bias** | Participants reconstruct rather than remember | Anchor to specific recent incidents (CIT), "in the last 7 days…" |
+| **Recall bias** | Participants reconstruct rather than remember | Anchor to specific recent incidents (CIT), within roughly the last two months (SKILL.md Content Generation Rule 17) |
 | **Query effect** (NN/g) | Preferences form *because* you asked | Don't ask about preferences for things they haven't used; observe instead |
 | **Confirmation (moderator)** | Moderator hears what confirms hypothesis | Pre-session hypothesis brain-dump; have a note-taker; review tape |
 | **Hawthorne / observer effect** | Behavior changes because observed | Small footprint; observers silent + out of frame |
@@ -218,29 +245,83 @@ Diary studies close the say-do gap structurally — you probe *recorded* behavio
 
 ---
 
-## 7. Sources — Full List
+## 7. Session Recovery Playbook
+
+Moderator-facing moves for the moments a guide can't script. They are moderator prep: never read-aloud lines, and never pasted into the guide. Each study still gets its own drafted **If stuck** line per task (SKILL.md Content Generation Rule 19), which the researcher confirms.
+
+| Situation | Move | Source |
+|---|---|---|
+| Participant is stuck on a task | Wait before helping (about 30 seconds, a skill default): struggle is data. Then a neutral nudge ("What are you looking for?"). Give a hint only as a last resort, and record the task as assisted. | Team practice |
+| Participant says "I give up" | Acknowledge it, end the task without judgment, and record it as not completed unassisted. Then anchor to real life: "When something like this has happened outside a session like this, what have you done, if anything?" | Team practice |
+| Participant asks you a question | Boomerang ("What do you think?") or defer: "I want to hear your thoughts first; I'm happy to answer at the end." Say this in the intro too. | NN/g Pernice, *Talking with Participants*; Krug test script |
+| Participant blames themselves | "If it was confusing, that's exactly what we need to know. We're testing the design, not you." | Krug test script (the same reassurance in its intro) |
+| Participant redesigns the screen | "That's a helpful idea; I'll note it." Then refocus on the task as they'd do it now. Suggestions are not findings. | Team practice |
+| Participant drifts off-topic | Let a tangent run only while it serves an objective. Then acknowledge and steer: "That's really useful. I want to make sure we get to [topic]; can we come back to [question]?" | Team practice |
+| Participant jumps between their story and generalities | At a natural pause, guide them back to the specific instance they named. | Torres, *Story-Based Customer Interviews* |
+| Participant gets emotional | Pause. Acknowledge ("That sounds really hard; take your time"). Offer to skip or stop; don't rush to the next question. | Team practice |
+| You realize you asked a leading question | Recover neutrally: "Let me ask that differently: in your own words, what was that like?" Flag the segment in your notes so analysis can discount it. | Team practice |
+| Answers sound polite rather than true | "You seem to be weighing something. What's going through your mind?" | Team practice |
+
+**Think-aloud nudges.** After 10 to 15 seconds of silence, rotate neutral prompts: "What are you looking at?", "What are you looking for?", "Keep thinking out loud for me." Never "Are you confused?", "Did you see the button?" or "Is this hard?": each suggests an answer.
+
+**Why-chains.** Stop after two or three "why"s in a row; it starts to feel like an interrogation. "What were you thinking there?" works better than "Why did you do that?"
+
+## 8. Observer and Note-Taker Brief
+
+Share before the first session, outside the guide:
+
+- **At most two observers on the call** (Lyssna); the moderator is the only one who talks to the participant.
+- **Observers stay muted and off camera** (in person, out of the participant's line of sight) and send their questions through the moderator (Lyssna). The moderator collects them before the wrap-up: "I'm going to check whether the team has any follow-up questions."
+- **Give each observer a lens** (quotes, usability problems, or one business question) so notes don't overlap.
+- **Notes separate what happened from what it means** (Lyssna): two columns, observation and interpretation, with a timestamp per note.
+- **Per task:** start and end time, Complete / Partial / Fail, assists given, errors, path taken.
+- **No solutioning during sessions**; save it for the debrief.
+
+Source: Leyman, D. (Lyssna), *How to Observe User Interviews*. Points without a source are team practice.
+
+## 9. Running the Study: Pilot, Calibration and Mid-Study Changes
+
+- **Pilot** with a teammate, or with a friendly participant who has no internal access (or in an incognito window), so you catch prototype permissions and stale data. Re-check task dates and prototype links the day before.
+- **Remote task delivery.** Paste each task into the chat and ask the participant to read it aloud before starting (NN/g Moran & Pernice, *Remote Moderated Usability Tests*).
+- **Calibrate moderators.** When several moderators share a guide, run one session together and debrief before fieldwork starts.
+- **Change the guide mid-study only on purpose** (Great Question). Ask: is the question broken because of its wording, or because the objective was unclear? Have I asked it enough times to know it isn't working? If I change it, can I still compare sessions? Log every change with the session number it took effect from (a skill default).
+- **Moderator self-check after each session.** Did the participant talk about 80% of the time (NN/g Fessenden, for interviews)? Did I ask anything leading? Did I probe surface answers? Did I use silence? Capture the 3 to 5 most vivid moments within the hour.
+
+## 10. Sources — Full List
 
 **Books (primary canon):**
 - Portigal, S. (2023). *Interviewing Users: How to Uncover Compelling Insights* (2nd ed.). Rosenfeld Media.
 - Young, I. *Practical Empathy* and *Mental Models*. Rosenfeld Media. [indiyoung.com](https://indiyoung.com/books/)
+- Young, I. *Listening Deeply* and the mental model method. [indiyoung.com](https://indiyoung.com/method/)
 - Hall, E. (2019). *Just Enough Research* (revised ed.). A Book Apart.
 - Sharon, T. (2016). *Validating Product Ideas: Through Lean User Research*. Rosenfeld Media.
 - Flanagan, J. C. (1954). "The Critical Incident Technique." *Psychological Bulletin*.
 
 **Nielsen Norman Group articles:**
-- Rosala, M. — [User Interviews 101](https://www.nngroup.com/articles/user-interviews/)
+- Rosala, M. & Pernice, K. — [User Interviews 101](https://www.nngroup.com/articles/user-interviews/)
 - Rosala, M. — [6 Mistakes When Crafting Interview Questions](https://www.nngroup.com/articles/interview-questions-mistakes/)
 - Rosala, M. — [Writing an Effective Guide for a UX Interview](https://www.nngroup.com/articles/interview-guide/)
-- Rosala, M. — [The Funnel Technique in Qualitative User Research](https://www.nngroup.com/articles/the-funnel-technique-in-qualitative-user-research/)
-- Rosala, M. — [5 Facilitation Mistakes to Avoid](https://www.nngroup.com/articles/interview-facilitation-mistakes/)
+- Rosala, M. & Moran, K. — [The Funnel Technique in Qualitative User Research](https://www.nngroup.com/articles/the-funnel-technique-in-qualitative-user-research/)
+- Fessenden, T. — [5 Facilitation Mistakes to Avoid During User Interviews](https://www.nngroup.com/articles/interview-facilitation-mistakes/)
 - Rosala, M. — [Why User Interviews Fail](https://www.nngroup.com/articles/why-user-interviews-fail/)
 - Rosala, M. — [The Critical Incident Technique in UX](https://www.nngroup.com/articles/critical-incident-technique/)
-- Pernice, K. & Moran, K. — [Thinking Aloud: The #1 Usability Tool](https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/)
-- Fessenden, T. — [Talking with Users in a Usability Test](https://www.nngroup.com/articles/talking-to-users/)
-- Fessenden, T. — [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/)
+- Nielsen, J. — [Thinking Aloud: The #1 Usability Tool](https://www.nngroup.com/articles/thinking-aloud-the-1-usability-tool/)
+- Pernice, K. — [Talking with Participants During a Usability Test](https://www.nngroup.com/articles/talking-to-users/)
+- Rosala, M. — [Checklist for Moderating a Usability Test](https://www.nngroup.com/articles/usability-checklist/)
 - NN/g — [Qualitative Usability Testing: Study Guide](https://www.nngroup.com/articles/qual-usability-testing-study-guide/)
+- Schade, A. — [Avoid Leading Questions to Get Better Insights from Participants](https://www.nngroup.com/articles/leading-questions/)
+- Schade, A. — [Write Better Qualitative Usability Tasks: Top 10 Mistakes to Avoid](https://www.nngroup.com/articles/better-usability-tasks/)
+- McCloskey, M. — [Turn User Goals into Task Scenarios for Usability Testing](https://www.nngroup.com/articles/task-scenarios-usability-testing/)
+- Moran, K. & Pernice, K. — [Remote Moderated Usability Tests: How to Do Them](https://www.nngroup.com/articles/moderated-remote-usability-test/)
+
+**Added 2026-12-10 (each re-checked against its page):**
+- Torres, T. — [Story-Based Customer Interviews](https://www.producttalk.org/2022/09/story-based-customer-interviews/)
+- Clarke, T. (Great Question) — [How to write a discussion guide for user interviews](https://www.greatquestion.com/ux-research/how-to-write-a-discussion-guide-for-user-interviews)
+- Ronsen, M. (Lyssna) — [UX research discussion guide template](https://www.lyssna.com/blog/ux-research-discussion-guide-template/)
+- Leyman, D. (Lyssna) — [How to observe user interviews](https://www.lyssna.com/blog/how-to-observe-user-interviews/)
+- Krug, S. — [Usability test script](https://sensible.com/downloads/test-script-web.pdf), from *Rocket Surgery Made Easy* (2010)
 
 **Author-led / community:**
 - Anderson, N. — [User Research Academy](https://www.userresearchacademy.com/) / [UXR Strategist Substack](https://www.uxrstrategist.com/)
-- dscout *People Nerds* — [17 Pro Tips to Perfect One-on-One Interviews](https://dscout.com/people-nerds/tips-master-researcher-participant-interviews), [Dig Deeper with Follow-Up Questions](https://dscout.com/people-nerds/generative-research-questions)
+- dscout *People Nerds* — [17 Pro Tips to Perfect One-on-One Interviews](https://dscout.com/people-nerds/tips-master-researcher-participant-interviews), [Dig Deeper on 1-1 Interviews with Insightful Follow-Up Questions](https://dscout.com/people-nerds/generative-research-questions) (both by Nikki Anderson)
 - Hall, E. — [Interviewing Humans (Medium)](https://medium.com/research-things/interviewing-humans-fa198f809c40)

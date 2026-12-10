@@ -1,6 +1,8 @@
 # Option 4 — Leadership Visual Contract
 
-This is the visual source of truth for every Google Doc produced by `/research-plan`. The machine-readable values live in [`option4-style-contract.json`](option4-style-contract.json); the formatter and verifier consume that contract.
+> **Legacy — not used by new runs.** Since 2026-12-03, every `/research-plan` Doc uses the team research plan template built by `scripts/team_layout.py` (contract: `SKILL.md` and `content-rules.md` section 10). This file and `scripts/option4_layout.py` stay only for older Option 4 Docs, their tests, and the `send` helper.
+
+This was the visual source of truth for `/research-plan` Google Docs before the team template. The machine-readable values live in [`option4-style-contract.json`](option4-style-contract.json); the formatter and verifier consume that contract.
 
 The approved private Option 4 Google Doc was used once to audit these values. It is not a runtime dependency, and colleagues do not need access to it.
 
