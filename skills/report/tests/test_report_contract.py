@@ -86,6 +86,14 @@ class ReviewAndDelivery(unittest.TestCase):
         self.assertIn("**Source authorization, before opening any non-public material.**", self.skill)
         self.assertIn("**Connection check, first message.**", self.skill)
 
+    def test_end_to_end_fixes(self):
+        for phrase in ("Stop after that one re-run", "Review found open issues " + EM + " not final",
+                       "Section 3 > Plan answers", "one call with three questions", "rough effort and impact",
+                       "re-approving changes to locked items", "the two-reviewer check's own brief doesn't ask for these"):
+            self.assertIn(phrase, self.skill)
+        self.assertNotIn("[Owner not provided", self.skill)
+        self.assertNotIn("Reopen both reviews", self.skill)
+
     def test_section_labels_keep_their_dashes(self):
         for label in ("Section 1 " + EM + " Setup & Framing", "Section 2 " + EM + " Findings & Evidence",
                       "Section 3 " + EM + " Insights", "Section 4 " + EM + " Recommendations & Business Case"):
@@ -147,11 +155,15 @@ class DeckTemplate(unittest.TestCase):
             self.assertTrue((DECK / "slides" / f"{slide}.html").exists(), slide)
         ref = read(REFS / "instacart-slides-deck.md")
         for slide in re.findall(r"`([a-z0-9-]+)`", ref.split("## Slides per variant", 1)[1].split("## What goes where", 1)[0]):
-            if slide in {"questions", "method-learnings", "exec-summary-2"} or slide.endswith("-N"):
+            if slide in {"method-learnings", "exec-summary-2"} or slide.endswith("-N"):
                 continue
             if (DECK / "slides" / f"{slide}.html").exists() or slide.startswith("finding-"):
                 continue
             self.fail(f"variant order names a missing slide: {slide}")
+
+    def test_questions_slide_and_two_card_grid(self):
+        self.assertIn('id="questions"', read(DECK / "slides" / "questions.html"))
+        self.assertIn(".cards.two", read(DECK / "deck.css"))
 
     def test_test_label_source_keeps_its_dash(self):
         self.assertIn("TEST ARTIFACT", read(LABELS))

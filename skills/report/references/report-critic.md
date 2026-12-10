@@ -18,7 +18,7 @@ Source: the Report Critic framework in the AIxUXR Playbook (Instacart Research, 
 | **Researcher authorship** | The named "Responsible" researcher has actually reviewed this, or — if someone else supplied the input on their behalf — the delivery message says so and flags it for that researcher's sign-off before it ships as final. |
 | **Visual hierarchy** | One idea per slide; the executive summary slide alone carries the argument. Priority pills (P0/P1/P2) lead findings and recommendation rows. No dense paragraphs (>3 lines → split the slide, or convert to a table or cards). In the markdown working copy, 2-column tables and emoji priorities as before. |
 | **Executive scannability** | A skimmer reading only headers, bolded phrases, and the first cell of each table gets the argument. Bolded keywords guide the scan. |
-| **Rec-to-insight ratio** | Recommendations ≤ insights. If recs outnumber insights, cut — that is speculation. |
+| **Rec-to-insight ratio** | Every recommendation has a grounding insight (or, in an evaluative study, a finding). More recs than insights is a flag to check, not an automatic cut: one insight may spawn two differently-prioritized recs, and a "fund a follow-up study" ask needs no partner (rules 10 and 24). Cut any rec with no grounding. |
 | **Hedging discipline** | Sample limitations caveated once in Methodology, not re-apologized for in every finding. |
 | **Data-centric grounding** | Every claim traces to provided data. No external facts, no invented quotes, no unsupported metric claims. If the researcher didn't give a number, the report doesn't manufacture one. |
 | **Transparency (H.E.A.R.T. "T")** | AI assist is attributable. The researcher is the accountable human author. The report does not pretend to be anything other than a researcher-validated deliverable. |
@@ -59,7 +59,7 @@ Borrowed from the AIxUXR Playbook's Prompts 1b, 2, and 3 (internal). Run each pa
 | Over-hedging | Every finding caveated individually | Caveat once in Methodology. |
 | Clip overload | 12 quotes per finding | Curate to 3 hero quotes. Rest in appendix. |
 | No open questions | Report reads as final word | Every study has follow-ons. List them. |
-| Rec-to-insight inflation | 12 recs from 6 insights | Cut to ≤1:1 ratio. |
+| Rec-to-insight inflation | 12 recs from 6 insights | Cut every rec with no grounding insight or finding (rule 10). |
 | Sanitized quotes | Every quote perfect grammar | Restore verbatim. Authenticity matters. |
 | Topic-label headings | "Onboarding", "Pricing" | Rewrite as a claim (rule 19). |
 | Guide-order report | Findings follow the discussion guide question by question | Re-order by decision impact (rule 20). |

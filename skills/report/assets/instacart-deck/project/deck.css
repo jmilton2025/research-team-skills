@@ -70,6 +70,7 @@ section.divider { justify-content: flex-end; }
 
 /* Cards (context, insights, next steps) */
 .cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.cards.two { grid-template-columns: 1fr 1fr; }
 .card { background: #FAF1E5; border-radius: 24px; padding: 40px; display: flex; flex-direction: column; }
 section.cashew .card { background: #FFFFFF; }
 .card ul { font-size: 26px; line-height: 1.4; margin: 0; padding-left: 32px; color: #1A1A1A; }

@@ -71,7 +71,7 @@ A run is complete only when all of the following are true:
 2. The primary-audience variant has been picked and the structure and style approved.
 3. The researcher has approved every applicable content item: each finding and each insight one at a time, then the recommendations, the business framing and the next steps as one set each (unless the whole-draft override was explicitly invoked).
 4. The critique pass (Report Critic self-critique) and the two-reviewer check have both run, with fixes folded in, and `scripts/review_gate.py` passes on the final Markdown. If the independent check cannot run or the gate fails, the run ends at a review copy labeled "Independent review pending — not final" (Step 7), never a stakeholder-final report.
-5. The final deliverable is the **Instacart slide deck** (Step 8). Polished markdown is the fallback only when no slide tool is available in the session, or when the researcher chose the clean-outline style. If a Google Slides copy or a Google Doc is made instead, the Drive destination is confirmed first.
+5. The final deliverable is the **Instacart slide deck** (Step 8). Polished markdown is the fallback only when no slide tool is available in the session, or when the researcher chose the clean-outline style. If a Google Slides copy or a Google Doc is made instead, the Drive destination is confirmed first. When Step 7 ends at a review copy, the review copy is the deliverable unless the researcher asks for a deck anyway.
 6. The final deliverable has been produced **last**, after both quality checks, and handed back: the deck link (private to the researcher until they share it), with verification status and review status.
 
 Both quality checks run before the final report is produced. When anything is created in Drive, destination confirmation must happen before creation.
@@ -98,7 +98,7 @@ A mock or demo is labeled per the test-artifact conventions and is never shared 
 Use native `AskUserQuestion` checklist pop-ups when available.
 
 - Ask one decision per pop-up.
-- **Use `multiSelect: true` where multiple items legitimately apply** — findings to include, quotes/evidence, insights, recommendations, stakeholders to Consult/Inform, and open questions. **Use single-select only for the genuinely exclusive choices:** the primary-audience variant (a report has one primary audience, Step 1), structure approval (Step 3), output style (Step 3.5), and the Responsible researcher and the BLUF (Step 3.6).
+- **Use `multiSelect: true` where multiple items legitimately apply** — findings to include, quotes/evidence, insights, recommendations, stakeholders to Consult/Inform, and open questions. **Use single-select only for the genuinely exclusive choices:** the primary-audience variant (a report has one primary audience, Step 1), structure approval (Step 3), output style (Step 3.5), the Responsible researcher and the BLUF (Step 3.6), and the plan answers (Section 3).
 - Number the options. Mark a **Recommended** option based on the inputs and the audience.
 - Rely on the tool's built-in **Other / comments** field for additions, corrections and rewrites. Don't write your own "Other" option: the tool already adds one.
 - Show the proposed content before asking for approval.
@@ -141,9 +141,9 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Before asking anything, check what's already been given.** If the requester's initial message already answers a question (study name, audience, method, findings, quotes, draft recs), don't re-ask it — only batch questions for what's genuinely missing. A dense one-message brain-dump is the common case; walking through every question anyway wastes the requester's time.
 
-**Connection check, first message.** If the run will read Google Docs or company search, or create a Google Slides copy or Doc, check those connections before asking anything and flag any that need sign-in in your first message, so the researcher can sign in while answering. The default Claude Slides deck needs no Google connection.
+**Connection check, first message.** Before asking anything, check the directory or people-search tool used to verify RACI names (Step 3.6) and, if the run will read Google Docs or company search or create a Google Slides copy or Doc, those connections too. Flag any that need sign-in in your first message, so the researcher can sign in while answering. The default Claude Slides deck needs no Google connection.
 
-**Source authorization, before opening any non-public material.** Connector access is not authorization. Before reading a linked doc, analysis, transcript or clip, confirm that the researcher may use it for AI-assisted drafting, that participant data is de-identified, and who the report's audience is. Quotes, links and clips in the report must not reach a wider audience than their source allows. Prefer the approved `/analysis` output over raw transcripts. If raw, identifiable data is pasted, don't repeat it; ask for a de-identified version.
+**Source authorization, before opening any non-public material.** Connector access is not authorization. Before reading a linked doc, analysis, transcript or clip, confirm that the researcher may use it for AI-assisted drafting, that participant data is de-identified, and who the report's audience is. Quotes, links and clips in the report must not reach a wider audience than their source allows. Prefer the approved `/analysis` output over raw transcripts. If raw, identifiable data is pasted, don't repeat it; ask for a de-identified version. This applies to pasted material too. Ask it as the first pop-up, before Batch 1, with three options: "Yes: cleared for AI drafting, de-identified, audience is [X] (Recommended)", "Partly: I'll say what to leave out" and "Not sure: stop until I check".
 
 **Authorship check:** If the person driving this conversation is not the researcher who ran the study (a PM or designer relaying someone else's finished analysis is a normal, supported case), confirm the named researcher for the "Responsible" field rather than defaulting to whoever is typing. Note in the delivery message (Step 8) that the named researcher should review and sign off before this ships as final — "Responsible" should never imply a review that didn't happen.
 
@@ -176,7 +176,7 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Q6 — Evidence available** (quotes? video clips? metrics? screenshots? which are hero-worthy?)
 
-**Q7 — Draft recommendations** (if the researcher has any) — these will be prioritized and owned in Step 4
+**Q7 — Draft recommendations and the decision** (if the researcher has any): for each, the owner, rough effort and impact if known, and who decides by when. These are prioritized and owned in Step 4; anything not given becomes a `[FLAG: …]`, never a guess
 
 **Q8 — Open questions / follow-ups** (what the study did not answer)
 
@@ -190,7 +190,7 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 
 **Q12 — Contact:** the team Slack channel for questions
 
-**Don't fabricate what wasn't asked for.** The templates in Step 4 have fields these questions don't explicitly prompt for — a named owner per recommendation, the OKR/PRD name for Business Framing, fielded start/end dates, links for Discussion Guide/Coded Data. If the researcher's answers don't cover one, either ask a brief follow-up or mark it explicitly as unresolved (e.g., "[Owner not provided — flag for researcher]") rather than inventing a plausible-sounding value.
+**Don't fabricate what wasn't asked for.** The templates in Step 4 have fields these questions don't explicitly prompt for — a named owner per recommendation, the OKR/PRD name for Business Framing, fielded start/end dates, links for Discussion Guide/Coded Data. If the researcher's answers don't cover one, either ask a brief follow-up or mark it explicitly as unresolved (always in one format: `[FLAG: owner not provided]`, `[FLAG: fielded dates not provided]`) rather than inventing a plausible-sounding value.
 
 **Orient the researcher (say this in chat once inputs are received):**
 
@@ -277,7 +277,7 @@ After style is confirmed, say: *"Style locked. Two more setup items — authorsh
 
 ### Step 3.6: Section 1 — Setup & Framing: Confirm Authorship, then Lock the BLUF
 
-Two decisions, one pop-up each (per the interaction contract — one decision per pop-up).
+Two decisions, one pop-up each (per the interaction contract — one decision per pop-up). The RACI pop-up is one call with three questions: Responsible (single-select), Consulted and Informed (`multiSelect: true`).
 
 **Authorship / RACI.** Show the drafted RACI block — Responsible, Consulted, Informed — and confirm every name is current. Use the people-search verification from Step 1: a name is only carried forward once it's people-search verified, or confirmed directly with the researcher when the live check can't run. Consulted and Informed are `multiSelect: true` (several people legitimately belong in each); Responsible is single (one accountable author). Pop-up label: **"Section 1 > Step 3 of 4: Authorship / RACI"**. Last option always **"Brainstorm with me"**. After lock, say: *"Authorship locked. Moving on to the BLUF."*
 
@@ -304,7 +304,8 @@ Draft and approve **one finding at a time**. For each finding:
 - Curate to the strongest hero quotes (up to three for a strong pattern); the rest go to the Appendix.
 - Headline it as a claim, not a topic (rule 19), and word it at the strength its confidence allows (rule 26).
 - Say whether any participant contradicted it and how (rule 21).
-- Order the findings by decision impact, not by guide or session order (rule 20); propose that order before drafting Finding 1.
+- Order the findings by decision impact, not by guide or session order (rule 20); show that order in chat as a numbered list before drafting Finding 1; the researcher can reorder it in the Finding 1 pop-up's comments field.
+- Low-confidence items go to Open Questions, not the findings list (rule 26).
 - Pop-up label: **"Section 2 > Step N of M: Finding N — [headline]"** where M is the total number of findings. `multiSelect: true` — the researcher can select which quotes/evidence to keep for that finding. Last option always **"Brainstorm with me"**.
 - After each lock: *"Finding N locked. Moving on to Finding N+1."* (After the last: *"All findings locked. Moving on to Section 3 — Insights."*)
 
@@ -313,7 +314,9 @@ Draft and approve **one finding at a time**. For each finding:
 Draft and approve the insights, each present-tense and interpretive, each **citing the parent finding numbers** it flows from ("Supported by Findings 1, 3"). Use Nikki Anderson's insight template where it fits. Approve one insight at a time. In an evaluative study, skip an insight the finding already answers (rule 24) and say so, rather than padding the section.
 
 - Pop-up label: **"Section 3 > Step N of M: Insight N"**. `multiSelect: true` — multiple insights and multiple supporting findings can apply. Last option always **"Brainstorm with me"**.
-- After each lock: *"Insight N locked. Moving on to Insight N+1."* (After the last: *"All insights locked. Moving on to Section 4 — Recommendations & Business Case."*)
+- After each lock: *"Insight N locked. Moving on to Insight N+1."* (After the last: *"All insights locked. Moving on to Section 4 — Recommendations & Business Case."*) When a research plan exists, approve the plan answers first (below).
+
+**What We Set Out to Answer (only when a research plan exists).** After the last insight, draft it as one set: each research question verbatim with its status and one-line answer, each hypothesis with its verdict, and the decision readout in the plan's own terms. A decision term the plan doesn't define is a `[FLAG: …]`, never invented. If the readout differs from the ask in the locked BLUF, show both and ask which to update. Pop-up label: **"Section 3 > Plan answers"**. Single-select (approve or adjust). Last option always **"Brainstorm with me"**.
 
 **Executive-variant exception:** the Executive variant has no standalone Insights section — the "so what" folds into the Bottom Line (and into the finding language) instead of standing alone. When the primary audience is Executive, do **not** force a separate Insights step; confirm the folded-in interpretation as part of the BLUF / findings and move directly to Section 4. The "so what" must still be present somewhere — never skipped.
 
@@ -355,8 +358,8 @@ The report templates for every variant (Product / PM, Executive, Engineering) ar
 6. **Numbers with denominator for small n** — "7 of 10," not "70%", when n < 20. The n < 20 cut-off is a common working threshold, not a published standard.
 7. **Tense discipline** — Findings: past. Insights: present. Recommendations: imperative.
 8. **Priority emojis lead** — 🔴 P0 / 🟡 P1 / 🟢 P2. Consistent across all tables and the exec summary.
-9. **Owned recommendations** — Every rec has a named human owner. "Someone should…" is not a recommendation; it's an open question. Move it.
-10. **Rec count ≤ insight count** — If recs outnumber insights, cut. Speculation flag. This is a check against recs invented with no grounding insight, not a strict cap: one insight legitimately spawning two differently-prioritized recs is fine, and a meta-level "fund a follow-up study" recommendation doesn't need its own 1:1 insight partner — it's the ask the whole report is building toward.
+9. **Owned recommendations** — Every rec has a named human owner. When the researcher hasn't named one yet, show `[FLAG: owner not provided]` and add "Name an owner for Rec N" to Decisions Needed; never invent one. A vague "someone should…" with no clear action is an open question: move it.
+10. **Rec count ≤ insight count** — If recs outnumber insights, check each for a grounding insight (or finding) and cut the ones without. Speculation flag. This is a check against recs invented with no grounding insight, not a strict cap: one insight legitimately spawning two differently-prioritized recs is fine, and a meta-level "fund a follow-up study" recommendation doesn't need its own 1:1 insight partner — it's the ask the whole report is building toward.
 11. **Caveat once** — Sample size and limitations are acknowledged in Methodology, not re-apologized for in every finding.
 12. **Cut methodology from exec variant** — One paragraph at the bottom. Execs do not need to know about the think-aloud protocol.
 13. **Imperative recommendations** — "Move the badge," not "consider moving the badge."
@@ -372,7 +375,7 @@ The report templates for every variant (Product / PM, Executive, Engineering) ar
 23. **Severity isn't priority** — Usability severity (when the analysis rated it) says how bad a problem is; P0/P1/P2 is the business call on when to fix it, weighing reach, cost and strategy. Show both when both exist.
 24. **Evaluative studies may stop at findings** — When a finding already answers an evaluative question, don't manufacture an insight. Every recommendation still traces to a finding or an insight.
 25. **A length limit is a ceiling, not a target** — Don't pad to a page or slide count or add empty boilerplate sections. Splitting a slide to keep its evidence is not padding.
-26. **Confidence sets the wording** — Carry each claim's confidence from the analysis when it has one (`/analysis` rates High / Medium / Low). High: state it directly. Medium: attribute or bound it ("among the 5 weekly shoppers…"). Low: only as a limitation or an open question. Unverified: leave it out, and name the missing evidence if the gap matters.
+26. **Confidence sets the wording** — Carry each claim's confidence from the analysis when it has one (`/analysis` rates High / Medium / Low). High: state it directly. Medium: attribute or bound it ("among the 5 weekly shoppers…"). Low: only as a limitation or an open question, never as a finding with a claim heading, a priority pill or its own slide (in the Engineering variant a single sighting can be an edge-case lead). Unverified: leave it out, and name the missing evidence if the gap matters.
 27. **Answer the plan in its own words** — When a research plan exists, answer each of its research questions, give each hypothesis a verdict, and use its decision terms (go / narrow / no-go, or the study's own) unchanged. No synonyms.
 
 ---
@@ -381,7 +384,7 @@ The report templates for every variant (Product / PM, Executive, Engineering) ar
 
 Assemble every approved item — the locked BLUF, findings with their evidence, insights, recommendations, business framing, and next steps / open questions — into the full report draft, using the OUTPUT TEMPLATES (`references/output-templates.md`) for the chosen audience variant and the approved style. This is the intermediate draft: it feeds the two quality checks (Steps 6 and 7) and is only finalized in Step 8.
 
-- Preserve the approved meaning of every item; do not silently re-word locked content.
+- Preserve the approved meaning of every item; do not silently re-word locked content. When a critique or review fix (Steps 6 and 7) changes the wording or meaning of a locked item (the BLUF, a finding, a recommendation), show it as before and after and get it re-approved in one pop-up, several fixes as one `multiSelect` list; formatting-only fixes go in without asking.
 - Verify nothing dropped: every approved finding, insight, and recommendation is present, and every source link and quote is carried through intact.
 - Apply the **mock / test-artifact warning** to the assembled draft when this is a demo/simulated run (per Step 4's test/demo labeling and `../../references/output-status-and-labeling-conventions.md`), keeping it prominent.
 
@@ -404,10 +407,10 @@ Run the two-reviewer check on the fixed report content — before the final deli
 - Say in chat: *"Running the two-reviewer check now — two researchers read the report in parallel: an Evidence checker against the data, and a Stakeholder reader reading it as [audience]."*
 - Check the live skill list, then invoke `/two-reviewer-agent-check` when it is installed. Pass it the fixed report, the evidence excerpts it cites, and the audience; called from here, it doesn't ask the researcher anything.
 - Send the reviewers only the minimum, de-identified material: the fixed report, the evidence excerpts it cites, and the audience. Never full source files or identifiable participant data, unless the Step 1 source authorization covers it.
-- If the independent check cannot run, stop at a **review copy**. Label it “Independent review pending — not final”; do not upload or hand it off as stakeholder-ready. A private demo copy still needs an explicit request and an authorized destination. A review copy is the polished Markdown with "Independent review pending — not final" as its first line (or, if the researcher asks for a deck anyway, that line in the cover pill and every slide footer), returned with that status.
-- Fold any confirmed fixes into the assembled draft before producing the deliverable.
+- If the independent check cannot run, stop at a **review copy**. Label it “Independent review pending — not final”; do not upload or hand it off as stakeholder-ready. A private demo copy still needs an explicit request and an authorized destination. A review copy is the polished Markdown with "Independent review pending — not final" as its first line (Step 8 then runs only if the researcher asks for a deck anyway; the deck carries that line in a `.test-pill` directly under the cover title and at the start of every slide footer), returned with that status. If the reviews ran but a must-fix is still open after the one re-run below, the label is "Review found open issues — not final", followed by the open items.
+- Fold any confirmed fixes into the assembled draft before producing the deliverable, re-approving changes to locked items as Step 5 says.
 
-For each reviewer, keep a private, local JSON receipt tied to the **same final Markdown bytes**. Use the actual review-tool identity or distinct reviewer job ID (not two labels for a single reviewer), the file’s SHA-256, and the timestamp from that review. Bind the approved source set to the review request. Each reviewer records `role` (`evidence` or `stakeholder`), `reviewer`, `reviewed_at` (ISO time with offset), `draft_sha256`, `checked` (specific observation), `verdict` (`ready` or `fix_first`), `open_must_fixes` and `unverified_claims` (lists). Write each receipt from that reviewer's own returned result, in a private scratch folder outside the skills repo and the researcher's project folders, and save the final Markdown there as `report.md`. `--author` is the drafting session's own label, which must differ from both reviewer IDs. Do not synthesize a pass, treat an evidence gap as verified, or put private receipts in the report.
+For each reviewer, keep a private, local JSON receipt tied to the **same final Markdown bytes**. Use the actual review-tool identity or distinct reviewer job ID (not two labels for a single reviewer), the file’s SHA-256, and the timestamp from that review. Bind the approved source set to the review request. Each reviewer records `role` (`evidence` or `stakeholder`), `reviewer`, `reviewed_at` (ISO time with offset), `draft_sha256`, `checked` (specific observation), `verdict` (`ready` or `fix_first`), `open_must_fixes` and `unverified_claims` (lists). Ask each reviewer to return its verdict, open must-fixes, unverified claims and one specific observation; the two-reviewer check's own brief doesn't ask for these, so add that request when you invoke it. Then write each receipt yourself from that returned result, with the reviewer's agent or job ID, the SHA-256 of the exact Markdown you sent it and the time it returned, in a private scratch folder outside the skills repo and the researcher's project folders, and save the final Markdown there as `report.md`. `--author` is the drafting session's own label, which must differ from both reviewer IDs. Do not synthesize a pass, treat an evidence gap as verified, or put private receipts in the report.
 
 Immediately before final delivery, run from this skill’s directory:
 
@@ -415,7 +418,7 @@ Immediately before final delivery, run from this skill’s directory:
 python3 scripts/review_gate.py report.md --author "$DRAFT_AUTHOR_ID" --review evidence.json --review stakeholder.json
 ```
 
-Missing reviewers, an unverified factual claim or a stale receipt blocks final delivery. Reopen both reviews on the final revision after edits, or keep a clearly labeled private review copy. A passing receipt is neither human signoff nor permission to share.
+Missing reviewers, an unverified factual claim or a stale receipt blocks final delivery. After fixes, re-run both reviews once on the final revision (new receipts, new SHA-256). **Stop after that one re-run:** if a must-fix still needs facts only the researcher has (an owner, a date, a missing recommendation), ask for them in one pop-up; if they can't supply them now, end at the review copy and list the open items. Never loop reviews to chase a pass. A passing receipt is neither human signoff nor permission to share.
 
 The expected sequence is **approved content → assemble → critique → two independent reviews → fixes and revision recheck → produce the requested deliverable**. Never describe the report as stakeholder-final before both checks have run.
 
@@ -423,7 +426,7 @@ The expected sequence is **approved content → assemble → critique → two in
 
 ## Step 8: Produce the Final Deliverable
 
-This is the last step. The deck is produced only after the critique (Step 6) and two-reviewer check (Step 7) have run and fixes are folded in. Follow [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md) step by step; the summary is below.
+This is the last step. The deck is produced only after the critique (Step 6) and two-reviewer check (Step 7) have run, fixes are folded in and the gate passed (after a review copy, only if the researcher asks, and labeled as one). Follow [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md) step by step; the summary is below.
 
 ### 8.1 Build the Instacart slide deck (default)
 

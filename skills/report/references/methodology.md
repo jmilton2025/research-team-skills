@@ -152,7 +152,7 @@ Pooled from Sharon, NNG (Gibbons on "research that sticks"), and the dscout post
 | Over-hedging | Every finding caveated | Caveat once in Methodology. |
 | Clip overload | Every quote included | Curate. Strongest 3 per finding. Rest in appendix. |
 | No open questions | Report presented as final word | Every study has follow-ons. List them. |
-| Rec-to-insight inflation | 12 recs from 6 insights | Ratio should be roughly 1:1 or fewer recs than insights. |
+| Rec-to-insight inflation | 12 recs from 6 insights | Cut recs with no grounding insight or finding; roughly 1:1 is typical. |
 | Sanitized quotes | Every quote reads like a press release | Restore verbatim. Hedges and "um" matter. |
 
 ---
