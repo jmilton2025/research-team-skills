@@ -1,8 +1,8 @@
 # Option 4 — Leadership Visual Contract (Moderation Guide)
 
-This is the visual source of truth for the default **Option 4 — Leadership** path of `/mod-guide`. The machine-readable values live in [`option4-guide-style.json`](option4-guide-style.json); the formatter and verifier ([`../scripts/option4_guide_layout.py`](../scripts/option4_guide_layout.py)) consume that contract.
+**Legacy.** This is the visual contract for the legacy **Option 4 — Leadership** path of `/mod-guide`, kept only for older guides; new guides use the team template in [`guide-doc-design.md`](guide-doc-design.md). The machine-readable values live in [`option4-guide-style.json`](option4-guide-style.json); the formatter and verifier ([`../scripts/option4_guide_layout.py`](../scripts/option4_guide_layout.py)) consume that contract.
 
-**This is the default deliverable look.** It is applied by the bundled `option4_guide_layout.py` with no personal environment or private reference Doc. Plain-native Google Docs is an explicit choice or a pre-approved, disclosed fallback. The finished moderation guide uses the same clean leadership visual system as `/research-plan`, not a raw import.
+**Legacy, not the default deliverable look.** It is applied by the bundled `option4_guide_layout.py` with no personal environment or private reference Doc. Plain-native Google Docs is an explicit choice or a pre-approved, disclosed fallback. An Option 4 guide uses the same clean leadership visual system as `/research-plan`, not a raw import.
 
 The visual language is shared with `/research-plan` Option 4. The `page`, `colors`, `typography`, `warning`, and `spacing` tokens are copied verbatim from that skill's contract; `derived_from` in the JSON points at the canonical origin. No private reference document is a runtime dependency.
 
@@ -94,7 +94,7 @@ The batch files use the native Google Docs API request schema, bound to the snap
 An approximate Option 4 is never a completed deliverable.
 
 - **Strict Option 4 — Leadership:** block before creation when any required capability below is unavailable.
-- **Option 4 — Leadership with pre-approved plain-native fallback (default):** when an Option 4-only capability is unavailable, switch before creation to plain native Google Docs, disclose the fallback, and never claim that Option 4 passed.
+- **Option 4 — Leadership with pre-approved plain-native fallback (the legacy path's usual mode):** when an Option 4-only capability is unavailable, switch before creation to plain native Google Docs, disclose the fallback, and never claim that Option 4 passed.
 
 **Required on every delivery path:**
 

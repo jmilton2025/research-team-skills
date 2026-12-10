@@ -46,7 +46,7 @@ Use your clone's path if different. The smoke installs twice in a disposable `HO
 
 ## Other team skills
 
-Skills that deliver a Google Doc, including `/research-plan` and `/mod-guide`, need Docs create, batch-update and export access. `/research-plan`, `/mod-guide` and `/usertesting-script` check for `gws` at the start. To read a linked PRD or plan through Glean, authenticate Glean from `/mcp` in Claude Code; alternatively, paste authorized text. Glean is not needed for the offline smoke. The `/research-plan` interactive review page ships in the skill and needs only a local browser.
+Skills that deliver a Google Doc, including `/research-plan` and `/mod-guide`, need Docs create, batch-update and export access. `/research-plan`, `/mod-guide` and `/usertesting-script` check for `gws` at the start. To read a linked PRD or plan through Glean, authenticate Glean from `/mcp` in Claude Code; alternatively, paste authorized text. Glean is not needed for the offline smoke. The `/research-plan` interactive review page ships in the skill and needs only a local browser. Before `/mod-guide` creates a Doc, its page check needs Poppler (`pdftohtml` and `pdftoppm`); on a Mac, run `brew install poppler`.
 
 `/report` builds its deck with Claude Slides (the artifacts tools in Claude), so the default deck needs no Google sign-in. Reading a linked Google Doc needs a Google Docs or company-search connector (or paste authorized text). The Google Slides fallback and an optional Google Doc need Drive plus Slides or Docs access, and are created private. Its pre-delivery review uses `/two-reviewer-agent-check` (installed with this repo) and Python 3.9 or later for `scripts/review_gate.py`.
 

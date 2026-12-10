@@ -9,7 +9,7 @@ Each skill is grounded in methodology from the most trusted voices in UX researc
 | Command | Skill | What it does |
 |---------|-------|--------------|
 | `/research-plan` | Research Plan | Generates a structured research plan from your PRD, lets you approve it on a short review page, and delivers a verified Google Doc in the team research plan template (Claude Code only: it needs `gws`) |
-| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Option 4 Google Doc |
+| `/mod-guide` | Moderation Guide | Builds interview or prototype/usability guides, audits them for protocol and method safety, and delivers a verified Google Doc in the team template. It is also the one entry point for unmoderated tests: pick Unmoderated remote (UserTesting or Maze) and it runs `/usertesting-script` for you |
 | `/analysis` | Analysis | Coded Google Sheet first (five study-type lenses: usability, interview, unmoderated, concept test, diary check-in), then a short findings Doc written from it; pilot signals, affinity, thematic analysis and tagging |
 | `/report` | Research Report | Research reports with executive summaries, findings, recommendations, and next steps |
 | `/two-reviewer-agent-check` | Two-Reviewer Agent Check | Before anything is shared, two researcher reviewers check the finished deliverable in parallel — an Evidence checker (quotes, numbers, claim strength) and a Stakeholder reader (clarity, actionability) — and return one fix list with a Ready / Fix-first verdict |
@@ -41,12 +41,12 @@ The bundled scripts need Python 3.9 or later (the macOS `/usr/bin/python3` from 
 **`/mod-guide` contract:**
 
 1. Authorize and minimize non-public source material before access; participant operations data stays outside the guide.
-2. Choose Interview or Prototype/Usability first, then approve the source-grounded parameters and content blocks for that format.
+2. Ask only the type of study, the format (moderated only) and the session length, one question at a time and all up front; decide every other parameter from the plan and list it in a **Decisions I made** table. No per-block approval pop-ups.
 3. Run the mandatory safety/method audit; the enhanced two-reviewer panel is optional and receives only approved, de-identified material.
-4. Confirm the exact Drive folder, intended audience, effective permissions, and one authorized partial-document recovery path before creation.
-5. Create once; fail closed on document/manifest drift; apply revision-bound normalization and formatting; then read back content/location/permissions, render, and verify before returning the link.
+4. When a Doc will be created, put it in the plan's Drive folder (asked only when there is none of the researcher's own), with a fresh permissions read and one partial-Doc policy (trash it, or keep it marked PARTIAL). A test run creates no Doc unless the tester asks for one.
+5. Create once; build the team template with `scripts/script_doc_layout.py` in revision-bound phases; read back content, folder and permissions; export the PDF of the same revision, run `scripts/guide_delivery.py verify` and look at every rendered page before returning the link.
 
-Every moderation guide uses `# Moderation Guide` plus the study title. Interview bodies use nested question/probe bullets and one Consent table; prototype bodies use bold-label read/do lists and keep only the Parameter and Session Flow tables. Recording, privacy, anonymity, retention, and incentive language comes only from an approved plan or ResOps protocol. **Option 4 — Leadership** is the default visual system, with plain native Google Docs available only as an explicit or pre-approved disclosed fallback.
+The Markdown review draft uses `# Moderation Guide` plus the study title; the Google Doc's title follows the team template (for example "Interview Guide"). Interview drafts use nested question/probe bullets and one Consent table; prototype drafts use bold-label read/do lists and keep only the Parameter and Session Flow tables; the Doc puts everything in one Study Overview table. Recording, privacy, anonymity, retention, and incentive language comes only from an approved plan or ResOps protocol and is copied word for word. Every guide uses the **team template** (`skills/mod-guide/references/guide-doc-design.md`); plain native Google Docs is only a disclosed fallback when the builder can't run, and Option 4 is kept for older guides only.
 
 ## Need a self-serve, no-researcher-required read instead?
 
@@ -69,12 +69,17 @@ python3 -m unittest discover -s skills/research-plan/tests -p 'test_*.py'
 
 The behavioral release gate (pressure scenarios), the team-template fixture, and the legacy Option 4 tests are documented in `skills/research-plan/tests/README.md`. Rerun the behavioral gate whenever the flow changes.
 
-Before changing `/mod-guide`, run its cross-file and formatter tests:
+Before changing `/mod-guide`, run every one of its tests:
 
 ```bash
 python3 skills/mod-guide/tests/validate_contract.py
+python3 skills/mod-guide/tests/test_native_pages.py
+python3 skills/mod-guide/tests/test_doc_handoff.py
+python3 skills/mod-guide/tests/test_check_connections.py
 python3 skills/mod-guide/tests/test_option4_guide_layout.py
 ```
+
+`test_option4_guide_layout.py` covers the legacy Option 4 formatter, kept for older guides.
 
 The current template fixtures, revision/idempotency regressions, and behavioral acceptance scenarios are documented in `skills/mod-guide/tests/README.md`.
 
