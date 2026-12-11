@@ -734,8 +734,11 @@ def validate_packet(packet: Any) -> ValidationResult:
     return ValidationResult(errors, normalized_mode, len(context_items), len(findings))
 
 
-NEEDS_TEXT_KEYS = ("masthead", "title", "question", "byline", "goal", "summary", "method_note")
-NEEDS_AUTHORED_KEYS = ("goal", "summary", "fix_first", "question")
+NEEDS_TEXT_KEYS = ("masthead", "title", "byline", "summary", "method_note")
+NEEDS_AUTHORED_KEYS = ("summary", "fix_first", "question")
+NEEDS_RACI = ("responsible", "accountable", "consulted", "informed")
+NEEDS_SNAPSHOT_LINES = ("background", "objective", "test")
+SNAPSHOT_MAX_WORDS = 45
 
 
 def _validate_needs_report(packet: Mapping[str, Any], mode: str | None, errors: list[str]) -> None:
@@ -755,6 +758,25 @@ def _validate_needs_report(packet: Mapping[str, Any], mode: str | None, errors: 
         return
     for key in NEEDS_TEXT_KEYS:
         _require_text(report, key, "needs_report", errors)
+    raci = report.get("raci")
+    if not isinstance(raci, Mapping) or not all(_is_nonempty_text(raci.get(k)) for k in NEEDS_RACI):
+        errors.append("needs_report.raci needs responsible, accountable, consulted and informed, copied from the "
+                      "research plan (write 'Not named in the research plan' for a role it leaves out)")
+    snapshot = report.get("snapshot")
+    if not isinstance(snapshot, Mapping):
+        errors.append("needs_report.snapshot needs background, objective, research_questions and test")
+    else:
+        for key in NEEDS_SNAPSHOT_LINES:
+            line = snapshot.get(key)
+            if not _is_nonempty_text(line):
+                errors.append(f"needs_report.snapshot.{key} is required")
+            elif len(line.split()) > SNAPSHOT_MAX_WORDS:
+                errors.append(f"needs_report.snapshot.{key} must be one short line ({SNAPSHOT_MAX_WORDS} words at most)")
+            elif any(SUPPORT_UNIT.match(line[m.end():]) for m in PROSE_RATIO.finditer(line)):
+                errors.append(f"needs_report.snapshot.{key} holds a count; counts belong in findings")
+        questions = _list(snapshot.get("research_questions"))
+        if not 1 <= len(questions) <= 5 or not all(_is_nonempty_text(q) and q.strip().endswith("?") for q in questions):
+            errors.append("needs_report.snapshot.research_questions must list 1 to 5 questions, each ending with '?'")
     lead = report.get("lens_lead")
     if not isinstance(lead, Mapping) or not _is_nonempty_text(lead.get("title")) \
             or not _list(lead.get("header")) or not _list(lead.get("rows")):

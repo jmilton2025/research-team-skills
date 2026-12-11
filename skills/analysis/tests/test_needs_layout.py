@@ -30,7 +30,14 @@ def pilot_needs_packet() -> dict:
         "title": "Smart Swaps usability",
         "question": "Can shoppers find, understand and trust ingredient swaps?",
         "byline": "Test researcher  ·  December 2026  ·  2 simulated sessions",
-        "goal": "Show whether shoppers find and trust swaps, before a larger round of sessions.",
+        "raci": {"responsible": "Test researcher (UX Research)", "accountable": "Test PM (Product)",
+                 "consulted": "Test engineer (Engineering)", "informed": "Test team"},
+        "snapshot": {
+            "background": "Shoppers adapt recipes by hand; Swap offers one-tap ingredient swaps on the recipe page.",
+            "objective": "Learn whether shoppers find and trust swaps before a larger round of sessions.",
+            "research_questions": ["Can shoppers find Swap without help?", "Do shoppers trust a swapped ingredient?"],
+            "test": "Two simulated moderated sessions on a prototype recipe page, with one swap task each.",
+        },
         "summary": "Swap was found without help in one session, and one participant doubted a swap was safe.",
         "lens_lead": {"title": "What each participant tried", "status_columns": [1],
                       "header": ["Participant", "Found Swap?", "What they said"],
@@ -71,13 +78,13 @@ def fake_document(packet: dict, sheet_url: str | None = SHEET_URL, drop: str | N
         if drop and drop in line:
             continue
         runs = []
-        if "Coded Sheet" in line:
-            before, after = line.split("Coded Sheet", 1)
-            runs = [{"textRun": {"content": before}},
-                    {"textRun": {"content": "Coded Sheet", "textStyle": {"link": {"url": link_url}}}},
-                    {"textRun": {"content": after + "\n"}}]
-        else:
-            runs = [{"textRun": {"content": line + "\n"}}]
+        parts = line.split("Coded Sheet")
+        for i, part in enumerate(parts):
+            if part:
+                runs.append({"textRun": {"content": part}})
+            if i < len(parts) - 1:
+                runs.append({"textRun": {"content": "Coded Sheet", "textStyle": {"link": {"url": link_url}}}})
+        runs.append({"textRun": {"content": "\n"}})
         content.append({"paragraph": {"elements": runs}})
     return {"title": packet["title"], "body": {"content": content}}
 
@@ -131,6 +138,29 @@ class NeedsPacketRules(unittest.TestCase):
         analysis_contract._validate_needs_report(packet, "multi_session", errors)
         self.assertTrue(any("priority_actions" in e for e in errors))
 
+    def test_raci_needs_all_four_roles(self) -> None:
+        packet = pilot_needs_packet()
+        del packet["needs_report"]["raci"]["consulted"]
+        self.assertTrue(any("needs_report.raci" in e for e in self.errors(packet)))
+
+    def test_snapshot_lines_are_required_and_short(self) -> None:
+        packet = pilot_needs_packet()
+        packet["needs_report"]["snapshot"]["objective"] = " ".join(["word"] * 46)
+        del packet["needs_report"]["snapshot"]["test"]
+        errors = " | ".join(self.errors(packet))
+        self.assertIn("snapshot.objective must be one short line", errors)
+        self.assertIn("snapshot.test is required", errors)
+
+    def test_snapshot_questions_end_with_a_question_mark(self) -> None:
+        packet = pilot_needs_packet()
+        packet["needs_report"]["snapshot"]["research_questions"] = ["Find Swap"]
+        self.assertTrue(any("research_questions" in e for e in self.errors(packet)))
+
+    def test_snapshot_holds_no_counts(self) -> None:
+        packet = pilot_needs_packet()
+        packet["needs_report"]["snapshot"]["background"] = "Swap was found by 1 of 2 participants."
+        self.assertTrue(any("snapshot.background holds a count" in e for e in self.errors(packet)))
+
     def test_packets_without_layout_are_unchanged(self) -> None:
         packet = json.loads(PILOT.read_text(encoding="utf-8"))
         self.assertEqual(self.errors(packet), [])
@@ -149,6 +179,17 @@ class NeedsWriter(unittest.TestCase):
         self.assertIn(f'href="{SHEET_URL}"', page)
         self.assertIn("allergy?", page)  # F2's verbatim quote is shown under friction
         self.assertIn("(E04)", page)
+
+    def test_top_of_report_is_title_raci_snapshot_then_contents(self) -> None:
+        packet = pilot_needs_packet()
+        text = needs.build_text(packet, SHEET_URL)
+        order = [packet["needs_report"]["title"], "Responsible", "Test PM (Product)", "Study snapshot", "Background",
+                 "Objective", "Key research questions", "1. Can shoppers find Swap without help?", "What we tested",
+                 "01", "Summary"]
+        positions = [text.find(x) for x in order]
+        self.assertNotIn(-1, positions, dict(zip(order, positions)))
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("What is the goal of this report?", text)
 
     def test_multi_html_has_needs_to_and_priority_table(self) -> None:
         page = needs.build_html(multi_needs_packet(), SHEET_URL)
@@ -187,11 +228,19 @@ class NeedsWriter(unittest.TestCase):
         wrong = needs.verify(fake_document(packet, link_url="https://example.org/other"), packet["title"], packet, SHEET_URL)
         self.assertFalse(wrong["sheet_link_ok"])
 
+    def test_every_coded_sheet_mention_in_prose_is_linked(self) -> None:
+        packet = pilot_needs_packet()
+        packet["needs_report"]["method_note"] = "Every count comes from the Coded Sheet."
+        page = needs.build_html(packet, SHEET_URL)
+        method = page[page.index("Method.</b>"):]
+        self.assertIn(f'<a href="{SHEET_URL}"', method[:400])
+        self.assertTrue(needs.verify(fake_document(packet), packet["title"], packet, SHEET_URL)["ok"])
+
     def test_verify_requires_the_test_label_on_test_runs(self) -> None:
         packet = pilot_needs_packet()
         doc = fake_document(packet)
         doc["body"]["content"] = [el for el in doc["body"]["content"]
-                                  if "TEST RUN" not in el["paragraph"]["elements"][0]["textRun"]["content"]]
+                                  if not any("TEST RUN" in r["textRun"]["content"] for r in el["paragraph"]["elements"])]
         self.assertFalse(needs.verify(doc, packet["title"], packet, SHEET_URL)["ok"])
 
     def test_create_refuses_a_packet_without_the_needs_layout(self) -> None:

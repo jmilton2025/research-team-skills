@@ -8,7 +8,8 @@ Run outside the Claude Code sandbox: gws reads the system keychain.
   text FINDINGS.json --out report.md [--sheet-url URL]     (plain-text form, for check_quotes.py --doc)
 
 The Needs layout (references/needs-layout.md) is the default findings Doc for two or more usable cases.
-Sections: 01 goal and summary, 02 the lens lead table, 03 one panel per shopper need (Shoppers want to /
+Top: the masthead, a RACI table and a study snapshot (background, objective, key research questions and
+the test in one sentence, from the research plan). Sections: 01 summary, 02 the lens lead table, 03 one panel per shopper need (Shoppers want to /
 So <subject> needs to / What's working / Where participants hit friction), 04 what to do first (or what to
 validate next for pilot signals), 05 other findings, 06 how might we (analyst-written), 07 method, links
 and limits. Every count, quote and Evidence ID comes from the findings packet, which must already pass
@@ -49,6 +50,10 @@ PANEL_NOTE = "#CFE8D6"
 OK_BG, WATCH_BG, BAD_BG = "#E3F4E3", "#FFEBD9", "#F9E0E7"
 PRIORITY_FILL = {"P0": POM, "P1": CARROT, "P2": OCHRE, "Guardrail": KALE}
 NUMBER_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
+RACI_ROLES = (("responsible", "Responsible"), ("accountable", "Accountable"), ("consulted", "Consulted"),
+              ("informed", "Informed"))
+SNAPSHOT_ROWS = (("background", "Background"), ("objective", "Objective"),
+                 ("research_questions", "Key research questions"), ("test", "What we tested"))
 
 
 def esc(text: Any) -> str:
@@ -83,7 +88,7 @@ def _ids(finding: Mapping[str, Any]) -> list[str]:
 def section_titles(packet: Mapping[str, Any]) -> list[str]:
     report = packet["needs_report"]
     n = len(report["needs"])
-    titles = ["What is the goal of this report?", report["lens_lead"]["title"],
+    titles = ["Summary", report["lens_lead"]["title"],
               f"{NUMBER_WORDS.get(n, str(n))} shopper need{'s' if n != 1 else ''}",
               "What to validate next" if _pilot(packet) else "What to do first"]
     if _other(packet):
@@ -127,10 +132,19 @@ def expected_lines(packet: Mapping[str, Any]) -> list[str]:
     """The text the returned Doc must contain, in order (normalized whitespace)."""
     report = packet["needs_report"]
     found = _findings(packet)
-    out = _status_lines(packet) + [report["masthead"], report["title"], report["question"], report["byline"]]
+    out = _status_lines(packet) + [report["masthead"], report["title"]]
+    if report.get("question"):
+        out.append(report["question"])
+    out.append(report["byline"])
+    for key, label in RACI_ROLES:
+        out += [label, report["raci"][key]]
+    out.append("Study snapshot")
+    for key, label in SNAPSHOT_ROWS:
+        value = report["snapshot"][key]
+        out += [label] + (list(value) if isinstance(value, list) else [value])
     titles = section_titles(packet)
     out += titles  # contents list
-    out += [titles[0], report["goal"]] + _summary_lines(packet)
+    out += [titles[0]] + _summary_lines(packet)
     out += [titles[1]] + [c for row in report["lens_lead"]["rows"] for c in row]
     out.append(titles[2])
     for need in report["needs"]:
@@ -200,6 +214,11 @@ def _link(label: str, url: str) -> str:
     return f'<a href="{html.escape(url)}" style="color:{KALE}">{esc(label)}</a>'
 
 
+def _rich(text: Any, sheet: str) -> str:
+    """Escape authored prose and link every mention of the Coded Sheet (the read-back requires it)."""
+    return esc(text).replace("Coded Sheet", _link("Coded Sheet", sheet))
+
+
 def _cell_fill(text: str) -> str | None:
     """Status cells start with ✓ / ⚠ / ✗ or Yes / Partly / No (needs-layout.md); anything else stays white."""
     head = text.strip().lower()
@@ -226,8 +245,21 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
                       "#FBEDF1", border="#F2C4D0", pad=6))
     b.append(_p(esc(report["masthead"]), 8, KALE, italic=True, mb=2))
     b.append(_p(esc(report["title"]), 22, KALE, bold=True, mb=2))
-    b.append(_p(esc(report["question"]), 11, KALE, mb=2))
-    b.append(_p(esc(report["byline"]), 10, LIME, bold=True, mb=10))
+    if report.get("question"):
+        b.append(_p(esc(report["question"]), 11, KALE, mb=2))
+    b.append(_p(esc(report["byline"]), 10, LIME, bold=True, mb=8))
+    b.append(_grid([[(_cell(f"<b>{label}</b>", 9, KALE), CASHEW), _cell(esc(report["raci"][key]), 9)]
+                    for key, label in RACI_ROLES], widths=["18%", "82%"], pad=3))
+    snap_rows = []
+    for key, label in SNAPSHOT_ROWS:
+        value = report["snapshot"][key]
+        if isinstance(value, list):
+            body = "".join(_p(f"{i}. {esc(q)}", 10, mb=2) for i, q in enumerate(value, 1))
+        else:
+            body = _p(_rich(value, sheet), 10, mb=0)
+        snap_rows.append([(_cell(f"<b>{label}</b>", 9, KALE), None), body])
+    b.append(_p("Study snapshot", 12, KALE, bold=True, mt=4, mb=4))
+    b.append(_grid(snap_rows, widths=["18%", "82%"], border=LINE, pad=5))
     b.append(_grid([[(_cell(f"{i:02d}", 14, LIME, True), None), (_cell(esc(t), 11, KALE, True), None)]
                     for i, t in enumerate(titles, 1)], widths=["9%", "91%"], border="#FFFFFF", pad=1))
 
@@ -237,12 +269,11 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
     def src(eids: list[str]) -> str:
         return _p(f"Source: {_link('Coded Sheet', sheet)} · Evidence {', '.join(eids)}", 8, GRAY, mt=2, mb=10)
 
-    # 01 goal and summary
+    # 01 summary
     b.append(h2(1))
-    b.append(_p(esc(report["goal"]), 10, mb=6))
     lines = _summary_lines(packet)
-    inner = _p("Summary", 9, KALE, bold=True, mb=3) + _p(esc(lines[0]), 13, KALE, bold=True, mb=4)
-    inner += "".join(_p(esc(x), 10, mb=0) for x in lines[1:])
+    inner = _p(_rich(lines[0], sheet), 13, KALE, bold=True, mb=4)
+    inner += "".join(_p(_rich(x, sheet), 10, mb=0) for x in lines[1:])
     b.append(_box(inner, CASHEW, pad=10))
     # 02 lens lead
     b.append(h2(2))
@@ -272,14 +303,14 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
         for fid in need.get("working", []):
             f = found[fid]
             eids += _ids(f)
-            right.append(_p(f"<b>{esc(_finding_head(f))}</b> {esc(f['analysis'])} ({', '.join(_ids(f))})", 10, mb=6))
+            right.append(_p(f"<b>{esc(_finding_head(f))}</b> {_rich(f['analysis'], sheet)} ({', '.join(_ids(f))})", 10, mb=6))
         right.append(_p("Where participants hit friction", 10, LIME, bold=True, mt=2, mb=2))
         if not need.get("friction"):
             right.append(_p("No friction was coded for this need.", 10, GRAY, italic=True, mb=6))
         for fid in need.get("friction", []):
             f = found[fid]
             eids += _ids(f)
-            right.append(_p(f"<b>{esc(_finding_head(f))}</b> {esc(f['analysis'])}", 10, mb=2))
+            right.append(_p(f"<b>{esc(_finding_head(f))}</b> {_rich(f['analysis'], sheet)}", 10, mb=2))
             q = _quote(f)
             if q:
                 right.append(_p(f"<i>{esc(q['evidence_text'])}</i><span style=\"font-size:9pt;color:{GRAY}\"> {EM} "
@@ -325,10 +356,10 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
                     for i, h in enumerate(report["hmw"], 1)], widths=["12%", "88%"], pad=6))
     # 07 method, links and limits
     b.append(h2(n + 1))
-    b.append(_p("<b>Method.</b> " + esc(report["method_note"]), 9, mb=6))
+    b.append(_p("<b>Method.</b> " + _rich(report["method_note"], sheet), 9, mb=6))
     others = [x for x in packet.get("links", []) if x.get("label") != "Coded Sheet" and str(x.get("url", "")).startswith("http")]
     b.append(_p("<b>Links.</b> " + " · ".join([_link("Coded Sheet", sheet)] + [_link(x["label"], x["url"]) for x in others]), 9, mb=6))
-    b.append(_p("<b>Limitations.</b> " + esc(" ".join(x["text"] for x in packet.get("limitations", []))), 9, mb=6))
+    b.append(_p("<b>Limitations.</b> " + _rich(" ".join(x["text"] for x in packet.get("limitations", [])), sheet), 9, mb=6))
     if report.get("provenance_footer"):
         b.append(_p(esc(report["provenance_footer"]), 8, GRAY, italic=True))
     return (f'<html><head><meta charset="utf-8"><title>{esc(packet["title"])}</title></head>'

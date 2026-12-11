@@ -15,7 +15,8 @@ The default findings Doc for two or more usable cases (chosen by the research le
 
 | # | Section | What it holds |
 |---|---|---|
-| 01 | What is the goal of this report? | `goal`, then a Summary box: `summary` and an optional `fix_first` line |
+| Top | Masthead, RACI, Study snapshot | The breadcrumb, title and byline; a RACI table (Responsible, Accountable, Consulted, Informed); then the Study snapshot: Background, Objective, Key research questions and What we tested, one short line each (the questions as a numbered list). Readers see what was studied, why and how before any finding |
+| 01 | Summary | A box with the headline read (`summary`) and an optional `fix_first` line |
 | 02 | The lens lead (its `title` is yours, e.g. "What each tester tried") | The lead `lenses.md` asks for, as a table. Columns listed in `status_columns` are colored by how each cell starts: ✓ / Yes (green), ⚠ / Partly (orange), ✗ / No (red) |
 | 03 | N shopper needs | One panel per need. Left, dark green: "Shoppers want to:" and the `want`. Right: "So <subject> needs to:" (`needs_to`) or, for pilot signals, "Validation question:"; then **What's working** (each finding's title, support, analysis and Evidence IDs) and **Where participants hit friction** (each finding's title, support, analysis and its verbatim quote with the Participant and Evidence ID). A source line with the Coded Sheet link and Evidence IDs closes each panel |
 | 04 | What to do first (multi-session) or What to validate next (pilot) | Multi: `Priority · Action · Owner · From · Confidence` from `priority_actions` (P0 red, P1 orange, P2 ochre, Guardrail dark green). Pilot: `Signal · Support · Validation question` from each friction finding's `next_research_step` |
@@ -23,7 +24,9 @@ The default findings Doc for two or more usable cases (chosen by the research le
 | 06 | How might we | Analyst-written questions, labelled as such; not participant evidence |
 | 07 | Method, links and limits | `method_note`, the Coded Sheet link first, then the other packet links, then the limitations |
 
-The test-run banner (status labels, the canonical warning and an optional `provenance_line`) sits above the masthead (`masthead`, `title`, `question`, `byline`).
+The test-run banner (status labels, the canonical warning and an optional `provenance_line`) sits above the masthead (`masthead`, `title`, an optional `question`, `byline`).
+
+Take the RACI and the snapshot from the research plan: copy the RACI names and teams exactly as the plan gives them, and never guess a name (write `Not named in the research plan` for a role it leaves out). Background and Objective are one line each from the plan's Background and Objectives; the research questions are the plan's key research questions; What we tested is one sentence on the method, sample and tasks as they actually ran. With no plan, take them from the request and the guide, and say so in `method_note`.
 
 ## Packet fields
 
@@ -38,7 +41,13 @@ Add these to the findings packet, next to `findings`:
   "question": "<one-line question>",
   "byline": "<Researcher>  ·  <Month Year>  ·  <n> participants  ·  <method>",
   "provenance_line": "optional: one plain line on simulated or test input",
-  "goal": "<what the report is for and which decision it serves>",
+  "raci": {"responsible": "<name (team)>", "accountable": "<names (team)>", "consulted": "<names (team)>", "informed": "<team>"},
+  "snapshot": {
+    "background": "<one line: what the product or feature is and why it matters now>",
+    "objective": "<one line: the decision this study serves>",
+    "research_questions": ["<key research question 1>?", "<question 2>?"],
+    "test": "<one sentence: method, sample and tasks as run>"
+  },
   "summary": "<the headline read, no counts>",
   "fix_first": "optional, multi-session only",
   "lens_lead": {"title": "What each tester tried", "header": ["Tester", "..."], "rows": [["P01", "..."]], "status_columns": [2, 3]},
@@ -63,6 +72,7 @@ Checked by `analysis_contract.py validate` (with or without `--sheet`):
 - Multi-session packets need `priority_actions` for the What to do first table.
 - n=1 packets cannot use this layout.
 - `hmw` items start with "How might we"; `profiles` keys must be in `method.participant_ids`.
+- `raci` names all four roles. `snapshot` has `background`, `objective` and `test` (45 words at most each, no counts) and 1 to 5 `research_questions`, each ending with a question mark.
 
 Writing rules the checks cannot see:
 
