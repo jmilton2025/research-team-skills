@@ -167,7 +167,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             "`scripts/script_doc_layout.py build --doc-id ID --spec spec.json`",
             "starts `gws` directly, without a shell",
             "other programs on the same computer may be able to read",
-            "approved it in Section 1",
+            "used without a question",
             "If none of these is available or approved, block the write.",
             "`gws drive files create --upload FILE`",
             "For capability 3, name the request-body route from §2",
@@ -182,18 +182,16 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         last_row = next(i for i, line in enumerate(lines) if line.startswith("| **LAST** |"))
         route_row = next(i for i, line in enumerate(lines) if line.startswith("| **ROUTE** |"))
         self.assertEqual(route_row, last_row + 1)
-        self.assertIn("only when `gws` is the only way to write", lines[route_row])
-        for phrase in (
-            '"Section 1: Google Docs write route"',
-            'with no "Brainstorm with me" option',
-            '"Use the helper (Recommended)"',
-            "\"Don't create the Doc\"",
-            "reads no content",
-        ):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, section1)
-        self.assertIn("Three exceptions: the yes/no **Google Docs write route** approval, the **Partial-Doc policy** question", self.skill)
-        self.assertIn('"Section 1: Partial-Doc policy"', section1)
+        # 2026-12-11 (Jedida): the write route and failed-Doc cleanup are decided, never asked.
+        self.assertIn("(decided, never asked)", lines[route_row])
+        self.assertIn("reads no content", section1)
+        for gone in ('"Section 1: Google Docs write route"', '"Use the helper (Recommended)"',
+                     "\"Don't create the Doc\"", '"Section 1: Partial-Doc policy"', "Partial-Doc policy",
+                     "write-route approval", "marked PARTIAL"):
+            with self.subTest(gone=gone):
+                self.assertNotIn(gone, self.skill)
+        self.assertIn("One exception: the timing question", self.skill)
+        self.assertIn("Never ask about the Google Docs write route or what to do with a failed Doc", self.skill)
         self.assertIn("route chosen in Section 1", step6)
         self.assertIn("`drive files create --upload`", step6)
         self.assertNotIn("Use the helper", step6)
@@ -234,8 +232,11 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         for source_name, source in (("skill", self.skill), ("safety", self.safety)):
             lowered = source.casefold()
             with self.subTest(source=source_name):
-                self.assertIn("preauthorize exactly one partial-artifact recovery path", lowered)
+                # 2026-12-11: one preset recovery path, trash by verified ID, never asked.
+                self.assertIn("trash", lowered)
+                self.assertIn("never asked", lowered)
                 self.assertIn("block before creation", lowered)
+                self.assertNotIn("preauthorize exactly one partial-artifact recovery path", lowered)
         self.assertIn("session-only", self.safety)
 
     def test_supported_moderated_subtypes_have_explicit_output_contracts(self) -> None:
@@ -369,7 +370,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
             self.assertNotIn("Every moderation guide uses `# Moderation Guide`", readme)
         # MG-03: the Unmoderated path settles the delivery gates and hands them on.
         self.assertIn("then the delivery gates below (the script Doc needs a folder too)", section1)
-        self.assertIn("Pass `/usertesting-script` the folder, intended audience, partial-Doc policy and write-route answer", section1)
+        self.assertIn("Pass `/usertesting-script` the folder and intended audience settled in the delivery gates, so it asks nothing", section1)
         # MG-04 / MG-15: the safety file and pipeline name the team-template builder.
         self.assertIn("The legacy `send` helper", self.safety)
         self.assertNotIn("Run `scripts/option4_guide_layout.py` in place from the installed skill.", self.safety)
@@ -849,7 +850,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         self.assertIn("**A real study always ends with a verified Google Doc**", self.skill)
         self.assertIn("**A test run stays out of Drive unless the tester explicitly asks for a test Doc**", self.skill)
         self.assertIn("the Doc goes in the same Drive folder as the plan or PRD", section1)
-        self.assertIn("When a Doc will be created, the final sequence is the **Drive folder**", section1)
+        self.assertIn("When a Doc will be created, the only delivery question is the **Drive folder**", section1)
         self.assertIn("the folder must be private and owner-only", section1)
         self.assertIn("**When a Doc will be created:**", section2)
         for contradiction in (

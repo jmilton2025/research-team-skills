@@ -28,7 +28,7 @@ Never place credentials, source text, document bodies, or other sensitive materi
 
 1. a connector tool's request-body parameter, only when that tool takes the native Google Docs batch requests unchanged and sends `writeControl.requiredRevisionId` with them. A connector edit tool with its own simplified operation format, or with no revision binding, does not qualify;
 2. the CLI's own file or standard-input option;
-3. the bundled team-template builder, for a CLI such as `gws` that takes the body only as an argument: `scripts/script_doc_layout.py build --doc-id ID --spec spec.json` builds each batch itself, binds it to the Doc's current revision, and starts `gws` directly, without a shell; with any other connector, use `plan --phase N` and apply the printed batch through route 1 or 2. (The legacy `send` helper, `python3 scripts/option4_guide_layout.py send BATCH.json --document-id ID --response FILE`, does the same for older Option 4 Docs only.) The body never appears in a typed command, the shell history, or the chat transcript. While each `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). Use this route only when the researcher approved it in Section 1 (`SKILL.md`, “Google Docs write route”).
+3. the bundled team-template builder, for a CLI such as `gws` that takes the body only as an argument: `scripts/script_doc_layout.py build --doc-id ID --spec spec.json` builds each batch itself, binds it to the Doc's current revision, and starts `gws` directly, without a shell; with any other connector, use `plan --phase N` and apply the printed batch through route 1 or 2. (The legacy `send` helper, `python3 scripts/option4_guide_layout.py send BATCH.json --document-id ID --response FILE`, does the same for older Option 4 Docs only.) The body never appears in a typed command, the shell history, or the chat transcript. While each `gws` call runs, the body is in its process arguments, which other programs on the same computer may be able to read (for example, with `ps`). This is the default route and is used without a question (`SKILL.md`, Delivery gates).
 
 If none of these is available or approved, block the write.
 
@@ -54,7 +54,7 @@ Set the Drive folder before any write: by default the plan's or PRD's folder (`S
 
 If permissions cannot be read or are broader than authorized, stop before creation. Ask for a compliant destination or separately authorized sharing change. Never silently change sharing.
 
-In Section 1's delivery gates, preauthorize exactly one partial-artifact recovery path (the partial-Doc policy): trash the created Doc by verified ID, or keep it retitled `[PARTIAL] …` and restricted to the owner in the same folder. If neither path is authorized and supported, block before creation. Do not infer cleanup authority from permission to create the intended deliverable.
+The one partial-artifact recovery path is preset and never asked: trash the created Doc by its verified ID. Before creation, confirm the integration can do it; if it can't, block before creation.
 
 ## 5. Preflight the delivery capabilities
 
@@ -65,11 +65,11 @@ Before creating the study Doc, verify that the connected integration can:
 3. apply revision-bound native batch updates;
 4. re-fetch content, links, parent folder, and effective permissions;
 5. export/render a PDF or thumbnail; and
-6. perform the approved partial-Doc action (trash by ID, or retitle `[PARTIAL] …` and restrict to the owner).
+6. trash a Doc by its verified ID (the preset cleanup).
 
 A listed tool or successful sign-in does not prove these capabilities. If proof would require an unauthorized disposable write, treat the capability as unverified and block before creation.
 
-For capability 3, name the request-body route from §2 that the run will use. Step 6 asks no questions, so when the route is the builder's direct `gws` call (`script_doc_layout.py build`), the researcher must already have approved it in Section 1's “Google Docs write route” pop-up. If they declined, or the route changes to that direct `gws` call after Section 1, block before creation and report it.
+For capability 3, name the request-body route from §2 that the run will use: by default the builder's direct `gws` call, with no write-route question.
 
 Run `scripts/script_doc_layout.py` and `scripts/guide_delivery.py` in place from the installed skill; don't copy them away from `references/script-doc-style.json`. Keep the spec, fresh snapshots, `plan` output, PDFs and page renders in an owner-only private working directory outside every repository (`mkdir -m 700`, for example in a fresh `mktemp -d` directory), with a new file name for every stage. These scripts don't check the folder for you, so create it that way before the first write. (The legacy `option4_guide_layout.py` formatter, for older Option 4 Docs only, rejects repository paths and group/world-accessible folders itself.)
 
@@ -96,6 +96,6 @@ On a revision mismatch, ambiguous response, or concurrent edit, never resend the
 
 ## 8. Handle partial documents
 
-A failed or incomplete Doc is not a deliverable. Execute only the partial-artifact recovery path preauthorized before creation: trash the verified Doc ID, or retitle it `[PARTIAL] …` and restrict it to the owner in its folder. Record its ID, location, and status. If the authorized action becomes unavailable, stop and report the blocker without improvising another mutation. Never leave an unlabeled partial document in the stakeholder folder or return it as final.
+A failed or incomplete Doc is not a deliverable. Trash it by its verified ID (the preset cleanup, never asked). Record its ID, location, and status. If the authorized action becomes unavailable, stop and report the blocker without improvising another mutation. Never leave an unlabeled partial document in the stakeholder folder or return it as final.
 
 After formatting, read back the content, parent folder, and effective permissions; run the visual verifier; export/render and run the guide page acceptance command in Step 6 and inspect every page, including the final page. Only then return the link.
