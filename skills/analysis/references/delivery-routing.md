@@ -28,8 +28,9 @@ Labels may be combined only when both facts are independently true. The clearest
 ## Output structure routing
 
 - **One participant/session:** use the single-session/n=1 variant in `instacart-green-analysis-skeleton.md`. It keeps participant context separate from findings and uses `Validation priority · Research question / next step · Rationale · Evidence status` plus `Analysis · Confidence · Next research step · Quote`. Validation priority ranks the need for more evidence, never product work. It never uses P0/P1/P2 or Recommendation language.
-- **Two to four participants:** use Variant P (pilot signals). It uses `Signal · Support · Confidence (weakest dimension) · Validation question` and `Support · Analysis · Confidence · Validation question · Quote`. No priority codes, percentages or Recommendation lines.
-- **Multiple sessions with adequate cross-participant evidence:** use the multi-session variant. It uses `Priority · Action · Confidence basis` and `Analysis · Confidence · Recommendation · Quote`.
+- **Two or more participants (default):** use the Needs layout in `needs-layout.md`, rendered with `render_needs_doc.py`. Pilot signals (2 to 4) put a Validation question in each need panel and a What to validate next table in place of priorities; multi-session (5+) puts a `So <subject> needs to` line in each panel and a `Priority · Action · Owner · From · Confidence` table. The skeleton's Variants P and B below are the classic layout, used when the researcher asks for it.
+- **Two to four participants, classic layout:** use Variant P (pilot signals). It uses `Signal · Support · Confidence (weakest dimension) · Validation question` and `Support · Analysis · Confidence · Validation question · Quote`. No priority codes, percentages or Recommendation lines.
+- **Multiple sessions with adequate cross-participant evidence, classic layout:** use the multi-session variant. It uses `Priority · Action · Confidence basis` and `Analysis · Confidence · Recommendation · Quote`.
 - **Multiple sessions without adequate evidence for prioritization:** use the n=1 evidence language or a descriptive cross-session memo, and explain the limitation. Do not manufacture priority codes to fill a template.
 
 Participant IDs such as `Participant P01` are evidence-source identifiers. Priority codes `P0`, `P1`, and `P2` are action-ranking labels used only in a supported multi-session priority table.
@@ -84,8 +85,11 @@ python3 skills/analysis/scripts/sheet_contract.py fill-support SHEET.json --out 
 python3 skills/analysis/scripts/sheet_contract.py validate SHEET.json
 python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --sheet SHEET.json
 python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --links-out links.json
+python3 skills/analysis/scripts/render_needs_doc.py create PACKET.json --sheet-packet SHEET.json --sheet-url SHEET_URL --links-out links.json
 python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --links-out links.json --sheet-url SHEET_URL --sheet-packet SHEET.json --findings-packet PACKET.json
 ```
+
+The first Doc command is the default (Needs layout, two or more usable cases; the Doc title is the packet title). The second renders the n=1 memo or the classic layout from skeleton Markdown.
 
 Final QA runs on the packets before anything is created. Creation and read-back are delivery steps. A native connector is an alternate transport, not an alternate source gate: validate the exact packet against the original intake before writing; re-export and validate the linked native Sheet before any Doc write.
 

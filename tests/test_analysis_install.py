@@ -142,7 +142,7 @@ class TeamInstallTest(unittest.TestCase):
         for ref in refs:
             self.assertTrue((self.analysis / ref).is_file(), ref)
         for script in ('source_contract.py', 'check_connections.py', 'check_quotes.py', 'build_coded_sheet.py',
-                       'render_findings_doc.py'):
+                       'render_findings_doc.py', 'render_needs_doc.py'):
             with self.subTest(script=script):
                 self.assertIn('usage:', self.cli(script, '--help'))
 

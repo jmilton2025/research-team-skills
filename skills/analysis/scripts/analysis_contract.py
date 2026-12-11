@@ -729,8 +729,95 @@ def validate_packet(packet: Any) -> ValidationResult:
     elif normalized_mode == "multi_session":
         _validate_priority_actions(packet.get("priority_actions"), errors)
         _validate_group_priorities(packet, errors)
+    _validate_needs_report(packet, normalized_mode, errors)
 
     return ValidationResult(errors, normalized_mode, len(context_items), len(findings))
+
+
+NEEDS_TEXT_KEYS = ("masthead", "title", "question", "byline", "goal", "summary", "method_note")
+NEEDS_AUTHORED_KEYS = ("goal", "summary", "fix_first", "question")
+
+
+def _validate_needs_report(packet: Mapping[str, Any], mode: str | None, errors: list[str]) -> None:
+    """The Needs layout (references/needs-layout.md): needs reference findings; counts live only in findings."""
+    layout = packet.get("layout")
+    if layout is None:
+        return
+    if layout != "needs":
+        errors.append("layout must be 'needs' when it is given")
+        return
+    if mode == "single_session":
+        errors.append("the Needs layout is for two or more usable cases; n=1 keeps the single-session memo")
+        return
+    report = packet.get("needs_report")
+    if not isinstance(report, Mapping):
+        errors.append("layout 'needs' requires a needs_report object")
+        return
+    for key in NEEDS_TEXT_KEYS:
+        _require_text(report, key, "needs_report", errors)
+    lead = report.get("lens_lead")
+    if not isinstance(lead, Mapping) or not _is_nonempty_text(lead.get("title")) \
+            or not _list(lead.get("header")) or not _list(lead.get("rows")):
+        errors.append("needs_report.lens_lead needs a title, a header and at least one row")
+    else:
+        width = len(lead["header"])
+        for index, row in enumerate(_list(lead["rows"])):
+            if not isinstance(row, list) or len(row) != width or not all(_is_nonempty_text(c) for c in row):
+                errors.append(f"needs_report.lens_lead.rows[{index}] must have {width} non-empty cells")
+        status_columns = lead.get("status_columns", [])
+        if not isinstance(status_columns, list) or not all(type(c) is int and 0 < c < width for c in status_columns):
+            errors.append("needs_report.lens_lead.status_columns must list column numbers after the first column")
+    needs = _list(report.get("needs"))
+    if not 1 <= len(needs) <= 6:
+        errors.append("needs_report.needs must list 1 to 6 needs")
+    finding_ids = {f.get("id") for f in _list(packet.get("findings")) if isinstance(f, Mapping)}
+    seen: set[str] = set()
+    for index, need in enumerate(needs):
+        path = f"needs_report.needs[{index}]"
+        if not isinstance(need, Mapping):
+            errors.append(f"{path} must be an object")
+            continue
+        _require_text(need, "want", path, errors)
+        if mode == "pilot_signals":
+            if "needs_to" in need:
+                errors.append(f"{path}: pilot signals use validation_question, not needs_to")
+            _require_text(need, "validation_question", path, errors)
+        else:
+            _require_text(need, "needs_to", path, errors)
+        refs = _list(need.get("working")) + _list(need.get("friction"))
+        if not refs:
+            errors.append(f"{path} must reference at least one finding in working or friction")
+        for fid in refs:
+            if fid not in finding_ids:
+                errors.append(f"{path} references unknown finding {fid!r}")
+            elif fid in seen:
+                errors.append(f"{path}: finding {fid!r} is used by more than one need")
+            seen.add(fid)
+    hmw = _list(report.get("hmw"))
+    if not hmw or not all(_is_nonempty_text(h) and h.strip().lower().startswith("how might we") for h in hmw):
+        errors.append("needs_report.hmw must list questions that start 'How might we'")
+    if mode == "multi_session" and not _list(packet.get("priority_actions")):
+        errors.append("the Needs layout's 'What to do first' table needs priority_actions in multi_session packets")
+    profiles = report.get("profiles")
+    if profiles is not None:
+        ids = set(_list((packet.get("method") or {}).get("participant_ids"))) if isinstance(packet.get("method"), Mapping) else set()
+        if not isinstance(profiles, Mapping) or not all(_is_nonempty_text(v) for v in profiles.values()):
+            errors.append("needs_report.profiles must map case keys to short descriptions")
+        elif ids and not set(profiles) <= ids:
+            errors.append("needs_report.profiles names a case key that is not in method.participant_ids")
+    for key in NEEDS_AUTHORED_KEYS:
+        text = report.get(key)
+        if _is_nonempty_text(text):
+            for match in PROSE_RATIO.finditer(text):
+                if SUPPORT_UNIT.match(text[match.end():]):
+                    errors.append(f"needs_report.{key}: '{match.group()}' is a count; counts belong in findings, "
+                                  "where they are checked against the Sheet")
+    for index, need in enumerate(needs):
+        if isinstance(need, Mapping):
+            for key in ("want", "needs_to", "validation_question"):
+                text = need.get(key)
+                if _is_nonempty_text(text) and any(SUPPORT_UNIT.match(text[m.end():]) for m in PROSE_RATIO.finditer(text)):
+                    errors.append(f"needs_report.needs[{index}].{key} holds a count; counts belong in findings")
 
 
 def _norm_text(text: Any) -> str:
