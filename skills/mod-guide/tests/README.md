@@ -149,8 +149,7 @@ private, owner-only test folder, following `SKILL.md` Step 6:
 4. fetch the final JSON, export the PDF of that same revision, and confirm the revision
    did not move;
 5. run `scripts/guide_delivery.py verify --doc --spec --pdf` and look at every rendered page;
-6. confirm parent folder, owner-only permissions, and both partial-Doc paths (trash by ID,
-   and keep it retitled `[PARTIAL]`).
+6. confirm parent folder, owner-only permissions, and that a failed Doc goes to trash by its ID.
 
 **Last live run (2026-12-10, P17 release QA):** interview guide (4 pages) and prototype
 guide (6 pages), both with a RACI people chip: build PASS, pagination applied, same-revision
