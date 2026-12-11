@@ -265,5 +265,71 @@ class NeedsWriter(unittest.TestCase):
         self.assertIn("Needs layout", " ".join(out["errors"]))
 
 
+def table_doc(widths_per_table: list[list[float]], margin: float = 72, tab_id: str | None = None) -> dict:
+    content = []
+    for i, widths in enumerate(widths_per_table):
+        content.append({"startIndex": 10 + i * 100, "table": {"columns": len(widths), "tableStyle": {"tableColumnProperties": [
+            {"widthType": "FIXED_WIDTH", "width": {"magnitude": w, "unit": "PT"}} for w in widths]}}})
+    doc_tab = {"documentStyle": {"marginLeft": {"magnitude": margin}, "marginRight": {"magnitude": margin}},
+               "body": {"content": content}}
+    if tab_id:
+        return {"tabs": [{"tabProperties": {"tabId": "t.other"}, "documentTab": {"body": {"content": []}}},
+                         {"tabProperties": {"tabId": tab_id}, "documentTab": doc_tab}]}
+    return {"title": "x", **doc_tab}
+
+
+def apply(document: dict, requests: list[dict], tab_id: str | None = None) -> dict:
+    """Apply the margin and column-width requests to a fake document, as the Docs API would."""
+    doc_tab = needs._tab_document(document, tab_id)
+    tables = {el["startIndex"]: el for el in doc_tab["body"]["content"]}
+    for req in requests:
+        if "updateDocumentStyle" in req:
+            for key in ("marginLeft", "marginRight"):
+                doc_tab["documentStyle"][key] = req["updateDocumentStyle"]["documentStyle"][key]
+        else:
+            col = req["updateTableColumnProperties"]
+            table = tables[col["tableStartLocation"]["index"]]
+            table["table"]["tableStyle"]["tableColumnProperties"][col["columnIndices"][0]] = col["tableColumnProperties"]
+    return document
+
+
+class NeedsWidth(unittest.TestCase):
+    CONTENT = needs.PAGE_WIDTH - 2 * needs.SIDE_MARGIN
+
+    def test_tables_stretch_to_the_research_plan_width_keeping_proportions(self) -> None:
+        doc = table_doc([[84, 384], [468]])
+        reqs = needs.layout_requests(doc)
+        style = reqs[0]["updateDocumentStyle"]["documentStyle"]
+        self.assertEqual(style["marginLeft"]["magnitude"], 54)
+        self.assertEqual(style["pageSize"]["width"]["magnitude"], 792)
+        wide = apply(doc, reqs)
+        first = [c["width"]["magnitude"] for c in wide["body"]["content"][0]["table"]["tableStyle"]["tableColumnProperties"]]
+        self.assertEqual(sum(first), self.CONTENT)
+        self.assertAlmostEqual(first[0] / sum(first), 84 / 468, places=2)
+        self.assertTrue(needs.layout_check(wide)["ok"])
+
+    def test_a_report_tab_is_widened_without_touching_other_tabs(self) -> None:
+        doc = table_doc([[140, 328]], tab_id="t.report")
+        reqs = needs.layout_requests(doc, "t.report")
+        self.assertTrue(all(r.get("updateDocumentStyle", {}).get("tabId", "t.report") == "t.report" for r in reqs))
+        self.assertTrue(all(r["updateTableColumnProperties"]["tableStartLocation"]["tabId"] == "t.report"
+                            for r in reqs if "updateTableColumnProperties" in r))
+        self.assertTrue(needs.layout_check(apply(doc, reqs, "t.report"), "t.report")["ok"])
+        with self.assertRaises(ValueError):
+            needs.layout_requests(doc, "t.missing")
+
+    def test_layout_check_flags_a_narrow_report(self) -> None:
+        check = needs.layout_check(table_doc([[468], [84, 384]]))
+        self.assertFalse(check["ok"])
+        self.assertEqual(check["tables_not_full_width"], 2)
+
+    def test_verify_fails_a_narrow_doc_and_skips_layout_when_no_style_is_returned(self) -> None:
+        packet = pilot_needs_packet()
+        doc = fake_document(packet)
+        self.assertIsNone(needs.verify(doc, packet["title"], packet, SHEET_URL)["layout"])
+        doc["documentStyle"] = {"marginLeft": {"magnitude": 72}, "marginRight": {"magnitude": 72}}
+        self.assertFalse(needs.verify(doc, packet["title"], packet, SHEET_URL)["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

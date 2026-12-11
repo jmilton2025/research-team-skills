@@ -6,6 +6,7 @@ Run outside the Claude Code sandbox: gws reads the system keychain.
   create FINDINGS.json --sheet-packet SHEET.json --sheet-url URL --links-out links.json [--folder FOLDER_ID]
   html FINDINGS.json --out page.html [--sheet-url URL]     (offline preview; nothing printed but a summary)
   text FINDINGS.json --out report.md [--sheet-url URL]     (plain-text form, for check_quotes.py --doc)
+  widen DOC_ID [--tab TAB_ID]                              (an existing report, or a report tab pasted into a study Doc)
 
 The Needs layout (references/needs-layout.md) is the default findings Doc for two or more usable cases.
 Top: the masthead, a RACI table and a study snapshot (background, objective, key research questions and
@@ -46,6 +47,7 @@ EM = "—"
 FONT = f"'{style.SANS}', Arial, sans-serif"
 KALE, LIME, CARROT, CASHEW, POM, OCHRE = style.KALE, style.LIME, style.CARROT, style.CASHEW, style.POMEGRANATE, style.OCHRE
 QUOTE, GRAY, LINE = style.QUOTE, style.GRAY, "#D9D9D9"
+PAGE_WIDTH, PAGE_HEIGHT, SIDE_MARGIN = 792, 612, 54  # the team's research-plan width: 684 pt of content
 PANEL_BG = "#EEF6F0"  # subtle light green need panel (research lead, 2026-12-11)
 PANEL_NOTE = "#3C7D4E"
 OK_BG, WATCH_BG, BAD_BG = "#E3F4E3", "#FFEBD9", "#F9E0E7"
@@ -411,8 +413,87 @@ def verify(document: Mapping[str, Any], title: str, packet: Mapping[str, Any], s
         "sheet_link_ok": bool(sheet_url) and bool(sheet_runs) and len(linked) == len(sheet_runs),
         "test_label_present": ("TEST RUN" in text) if test else None,
     }
-    checks["ok"] = checks["title_ok"] and not missing and checks["sheet_link_ok"] and checks["test_label_present"] is not False
+    layout = layout_check(document)
+    checks["layout"] = layout
+    checks["ok"] = (checks["title_ok"] and not missing and checks["sheet_link_ok"] and checks["test_label_present"] is not False
+                    and (layout is None or layout["ok"]))
     return checks
+
+
+def _pt(value: float) -> dict[str, Any]:
+    return {"magnitude": value, "unit": "PT"}
+
+
+def _tab_document(document: Mapping[str, Any], tab_id: str | None) -> Mapping[str, Any]:
+    """The documentTab for tab_id (documents.get with includeTabsContent), else the classic single-body document."""
+    if not tab_id:
+        return document
+
+    def walk(tabs: list[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+        for tab in tabs:
+            if tab.get("tabProperties", {}).get("tabId") == tab_id:
+                return tab.get("documentTab", {})
+            found = walk(tab.get("childTabs", []))
+            if found is not None:
+                return found
+        return None
+
+    found = walk(document.get("tabs", []))
+    if found is None:
+        raise ValueError("tab not found in the document")
+    return found
+
+
+def _tables(doc_tab: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return [el for el in doc_tab.get("body", {}).get("content", []) if "table" in el]
+
+
+def layout_requests(document: Mapping[str, Any], tab_id: str | None = None) -> list[dict[str, Any]]:
+    """Widen the report: landscape page, 54 pt side margins and every table stretched to the 684 pt content width.
+
+    Drive's HTML import fixes tables at a portrait width (468 pt), which leaves wide empty sides, most visibly in a
+    pageless Doc. Column proportions are kept."""
+    content = PAGE_WIDTH - 2 * SIDE_MARGIN
+    where = {"tabId": tab_id} if tab_id else {}
+    requests: list[dict[str, Any]] = [{"updateDocumentStyle": {
+        "documentStyle": {"pageSize": {"width": _pt(PAGE_WIDTH), "height": _pt(PAGE_HEIGHT)},
+                          "marginLeft": _pt(SIDE_MARGIN), "marginRight": _pt(SIDE_MARGIN)},
+        "fields": "pageSize,marginLeft,marginRight", **where}}]
+    for el in _tables(_tab_document(document, tab_id)):
+        columns = el["table"].get("tableStyle", {}).get("tableColumnProperties", [])
+        widths = [c.get("width", {}).get("magnitude", 0) for c in columns]
+        if not widths or not sum(widths):
+            widths = [1] * el["table"].get("columns", 1)
+        new = [max(5, round(w * content / sum(widths))) for w in widths]
+        new[-1] += content - sum(new)
+        for index, width in enumerate(new):
+            requests.append({"updateTableColumnProperties": {
+                "tableStartLocation": {"index": el["startIndex"], **where}, "columnIndices": [index],
+                "tableColumnProperties": {"widthType": "FIXED_WIDTH", "width": _pt(width)}, "fields": "width,widthType"}})
+    return requests
+
+
+def layout_check(document: Mapping[str, Any], tab_id: str | None = None) -> dict[str, Any] | None:
+    """Margins and table widths as layout_requests sets them; None when the resource carries no document style."""
+    doc_tab = _tab_document(document, tab_id)
+    style = doc_tab.get("documentStyle")
+    if not style:
+        return None
+    content = PAGE_WIDTH - 2 * SIDE_MARGIN
+    margins = [style.get(k, {}).get("magnitude") for k in ("marginLeft", "marginRight")]
+    totals = [round(sum(c.get("width", {}).get("magnitude", 0) for c in el["table"].get("tableStyle", {}).get("tableColumnProperties", [])))
+              for el in _tables(doc_tab)]
+    narrow = sum(1 for t in totals if abs(t - content) > 2)
+    return {"ok": margins == [SIDE_MARGIN, SIDE_MARGIN] and narrow == 0, "margins": margins,
+            "tables": len(totals), "tables_not_full_width": narrow}
+
+
+def widen(doc_id: str, tab_id: str | None = None) -> dict[str, Any]:
+    """Apply layout_requests to an existing Doc or one tab of it (e.g. a report pasted into a study Doc), then re-read."""
+    params = {"documentId": doc_id, **({"includeTabsContent": True} if tab_id else {})}
+    before = gws("docs", "documents", "get", params=params)
+    gws("docs", "documents", "batchUpdate", params={"documentId": doc_id}, body={"requests": layout_requests(before, tab_id)})
+    return layout_check(gws("docs", "documents", "get", params=params), tab_id) or {"ok": False}
 
 
 def _import(page: str, title: str, folder: str) -> str:
@@ -455,6 +536,9 @@ def create(findings_path: str, sheet_path: str, folder: str, sheet_url: str | No
             preflight=lambda: doc_source_errors(sheet_url, sheet_path, findings_path, title, text))
         if refusal:
             return refusal
+        if state != "delivered":
+            document = gws("docs", "documents", "get", params={"documentId": doc_id})
+            gws("docs", "documents", "batchUpdate", params={"documentId": doc_id}, body={"requests": layout_requests(document)})
         checks = verify(gws("docs", "documents", "get", params={"documentId": doc_id}), title, packet, sheet_url)
         outcome: dict[str, Any] = {"ok": checks["ok"], "title": title, "doc_id": doc_id,
                                    "url": f"https://docs.google.com/document/d/{doc_id}/edit", "verify": checks}
@@ -474,12 +558,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     make.add_argument("--links-out", required=True, help="JSON file that keeps the file IDs and links")
     make.add_argument("--folder", default=MY_DRIVE,
                       help="Drive folder ID; default: the researcher's own My Drive (private until they share it)")
+    wide = sub.add_parser("widen", help="widen an existing report Doc, or one tab of it, to the 684 pt research-plan width")
+    wide.add_argument("doc_id")
+    wide.add_argument("--tab", help="tab ID (t.xxxx) when the report is a tab inside a larger Doc")
     for name in ("html", "text"):
         offline = sub.add_parser(name, help=f"write the {name} form to a file (no network)")
         offline.add_argument("findings")
         offline.add_argument("--out", required=True)
         offline.add_argument("--sheet-url")
     args = parser.parse_args(argv)
+    if args.command == "widen":
+        try:
+            result = widen(args.doc_id, args.tab)
+        except Exception as exc:  # never let a traceback print IDs
+            print(json.dumps({"ok": False, "errors": [sanitize(f"{type(exc).__name__}: {exc}")]}))
+            return 1
+        print(json.dumps(result))
+        return 0 if result.get("ok") else 1
     if args.command in ("html", "text"):
         packet = json.loads(Path(args.findings).read_text(encoding="utf-8"))
         out = (build_html if args.command == "html" else build_text)(packet, args.sheet_url)

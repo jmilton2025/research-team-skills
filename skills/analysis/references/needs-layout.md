@@ -88,6 +88,9 @@ python3 scripts/render_needs_doc.py html FINDINGS.json --out preview.html --shee
 python3 scripts/render_needs_doc.py text FINDINGS.json --out report.md --sheet-url SHEET_URL
 python3 scripts/check_quotes.py --sheet SHEET.json --doc report.md SOURCE_FILE ...
 python3 scripts/render_needs_doc.py create FINDINGS.json --sheet-packet SHEET.json --sheet-url SHEET_URL --links-out links.json
+python3 scripts/render_needs_doc.py widen DOC_ID [--tab TAB_ID]
 ```
+
+**Width.** Drive's HTML import fixes every table at a portrait width (468 pt), which leaves wide empty sides, most of all in a pageless Doc. `create` therefore sets a landscape page with 54 pt side margins and stretches every table to the 684 pt content width the team's research plans use, keeping column proportions, and the read-back checks it. When the researcher pastes the report into a study Doc as a new tab, run `widen` with that tab's ID: it changes only that tab.
 
 `create` runs the same publication preflight, lock and recovery record as `render_findings_doc.py`, imports the Doc private to the researcher's My Drive (or the folder they name), then reads it back and checks every expected line in order, the test label on test runs and the Sheet link on every "Coded Sheet" label. Write the Markdown or HTML from a script, not a chat editing tool: some editing hooks rewrite em dashes.
