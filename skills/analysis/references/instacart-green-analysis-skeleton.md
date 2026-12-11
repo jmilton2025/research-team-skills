@@ -1,6 +1,10 @@
 <!--
 Instacart Green analysis skeleton.
 
+Default for two or more usable cases is the Needs layout (needs-layout.md, render_needs_doc.py).
+Use this skeleton for the n=1 memo (Variant A), or Variants P and B when the researcher asks
+for the classic layout.
+
 Copy ONE variant only, remove these instructions, and replace every bracketed placeholder.
 Choose delivery and status labels with delivery-routing.md, then style with
 instacart-green-analysis-style.md.
