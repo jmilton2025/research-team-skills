@@ -107,6 +107,11 @@ class WriterSafetyTests(unittest.TestCase):
     def setUp(self) -> None:
         import tempfile
         self.tmp = tempfile.TemporaryDirectory()
+        # Recovery/locking unit tests isolate the upstream source check. The real
+        # gate and create/readback/retry are exercised in test_source_integrity.
+        from unittest.mock import patch
+        upstream = patch('source_contract.source_errors', return_value=[])
+        upstream.start(); self.addCleanup(upstream.stop)
         self.links = str(Path(self.tmp.name) / "links.json")
         self.fake = FakeDrive()
         self._gws, self._verify, self._save = builder.gws, builder.verify, builder.save_links
@@ -338,7 +343,7 @@ class DocRendererTests(unittest.TestCase):
         "",
         "## Appendix",
         "",
-        f"**Links** {EM} [Coded Sheet] \u00b7 [Project folder]",
+        f"**Links** {EM} [Coded Sheet]",
         "",
         "*TEST RUN on simulated data.*",
     ])

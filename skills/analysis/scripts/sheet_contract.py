@@ -796,7 +796,8 @@ def sheet_facts(packet: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def validate_sheet(packet: Any) -> SheetResult:
+def lint_sheet(packet: Any) -> SheetResult:
+    """Check draft structure only. Success does not authorize readiness or publication."""
     result = SheetResult()
     errors = result.errors
     if not isinstance(packet, Mapping):
@@ -826,6 +827,15 @@ def validate_sheet(packet: Any) -> SheetResult:
         "codes": len(codes),
         "evidence_items": evidence_rows,
     }
+    return result
+
+
+def validate_sheet(packet: Any) -> SheetResult:
+    """Operational Sheet validation: structure and independently pinned source integrity."""
+    from source_contract import source_errors
+    result = lint_sheet(packet)
+    if result.ok:
+        result.errors.extend(source_errors(packet))
     return result
 
 
@@ -865,6 +875,7 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     validate = sub.add_parser("validate", help="check the packet against the blueprint")
     validate.add_argument("packet")
+    validate.add_argument("--structure-only", action="store_true", help="lint a draft without claiming readiness")
     fill = sub.add_parser("fill-support", help="recompute Codebook support cells from Case Coding")
     fill.add_argument("packet")
     fill.add_argument("--out", help="write the updated packet here (default: print it)")
@@ -879,8 +890,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps({"ok": False, "errors": [str(exc)]}, ensure_ascii=False))
         return 2
     if args.command == "validate":
-        result = validate_sheet(packet)
-        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        result = lint_sheet(packet) if args.structure_only else validate_sheet(packet)
+        print(json.dumps(result.to_dict() | {"source_verified": result.ok and not args.structure_only}, ensure_ascii=False, indent=2))
         return 0 if result.ok else 1
     try:
         updated = fill_support(packet)
@@ -890,7 +901,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     text = json.dumps(updated, ensure_ascii=False, indent=2)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
-        print(json.dumps(validate_sheet(updated).to_dict(), ensure_ascii=False, indent=2))
+        print(json.dumps(lint_sheet(updated).to_dict() | {"source_verified": False}, ensure_ascii=False, indent=2))
     else:
         print(text)
     return 0

@@ -36,6 +36,8 @@ Checks for this lens: observed behavior and what the participant said stay separ
 
 Findings Doc leads with: a task-by-participant outcome table, then the obstacles behind any non-completed task.
 
+For usability sessions also read [usability-analysis.md](usability-analysis.md): assisted and unassisted success reported separately, a root-cause issue inventory and severity ratings.
+
 ## Interview (`interview`)
 
 | Sheet part | Meaning |
@@ -71,6 +73,8 @@ Findings Doc leads with: the needs and tensions behind current practice, each wi
 Checks for this lens: pilot, unfinished, off-task or low-effort records get a QA flag and reason, they are not hidden; compensation and contact columns keep their header and hold `[Restricted; not copied]`; a tester whose own answer contradicts the audience they were recruited into gets `MISMATCH: ...` in Cohort check; the task was prompted, so task reports are `Prompted study task`, not past behavior; a platform label such as "Direct success" is an annotation, so check it against what the platform captured (the cart, the screen path) and code the outcome from that. A prompted answer (a question that describes the screen or feature) that the same tester's captured behavior or think-aloud contradicts does not support an understanding or success code: code it `Not supported by usable answer` and record the conflict in the contradiction column.
 
 Findings Doc leads with: one block per group, first line = the top reason behind the group's defining behavior (with base), or `Not established`.
+
+**Internal or self-guided tests where nobody was recruited by past behavior** (Cohort why off): lead with a tester-by-task outcome table instead, one row per tester case key, one column per task, the outcome in each cell, and write no recruiting-behavior line. In the Doc, a tester who skipped a question or task *skipped* it (`[No response]` on the Sheet); "not asked" is only for a moderator who never put the question.
 
 ## Concept test (`concept_test`)
 

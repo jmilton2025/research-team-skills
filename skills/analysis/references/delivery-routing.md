@@ -49,7 +49,7 @@ For a structured render or a skill regression test, serialize the approved conte
 
 ```bash
 python3 skills/analysis/tests/test_analysis_contract.py
-python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json
+python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --structure-only
 python3 skills/analysis/scripts/analysis_contract.py manifest PACKET.json --backend custom_mcp --tab-id t.0
 ```
 
@@ -68,7 +68,15 @@ Findings packet values the validator expects, beyond the fixture:
 | evidence on a counts-only Sheet | no Evidence IDs: `participant_id` is the case key, `source_locator` names a block of the finding's code, `evidence_text` is text from that cell |
 | `priority_actions[].rests_on` | the groups an action's support comes from; each must have 5+ usable cases |
 
-Check the coded Sheet the same way before it is created, and again after reading it back:
+Worked evidence item on a counts-only Sheet (no Evidence tab). The `id` is a local label, not an Evidence ID; `source` is the group tab that holds the answer; `source_locator` is the block (`Q4`); `text_representation` and `evidence_kind` are both `selection`; `evidence_text` is the answer exactly as the case's cell holds it:
+
+```json
+{"id": "SEL-G1-P02-Q4", "task": "Q4 Did the swap work for you?", "participant_id": "G1-P02", "source": "Group 1",
+ "source_locator": "Q4", "evidence_origin": "prompted", "evidence_kind": "selection", "attribution_certainty": "certain",
+ "claim_status": "stated", "scope_status": "included", "text_representation": "selection", "evidence_text": "No"}
+```
+
+Set the external intake lock and pin as described in [source-integrity.md](source-integrity.md). The preceding content-only checks are not authorization to publish. Run the source-bound checks before creation and again against native read-back:
 
 ```bash
 python3 -m unittest discover -s skills/analysis/tests -p 'test_*.py'
@@ -76,14 +84,14 @@ python3 skills/analysis/scripts/sheet_contract.py fill-support SHEET.json --out 
 python3 skills/analysis/scripts/sheet_contract.py validate SHEET.json
 python3 skills/analysis/scripts/analysis_contract.py validate PACKET.json --sheet SHEET.json
 python3 skills/analysis/scripts/build_coded_sheet.py create SHEET.json --links-out links.json
-python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --links-out links.json --sheet-url SHEET_URL
+python3 skills/analysis/scripts/render_findings_doc.py create FINDINGS.md --title "[TEST] ... findings" --links-out links.json --sheet-url SHEET_URL --sheet-packet SHEET.json --findings-packet PACKET.json
 ```
 
-Final QA runs on the packets before anything is created. Creation and read-back are delivery steps. Use a native Sheets or Docs connector instead if `gws` is unavailable.
+Final QA runs on the packets before anything is created. Creation and read-back are delivery steps. A native connector is an alternate transport, not an alternate source gate: validate the exact packet against the original intake before writing; re-export and validate the linked native Sheet before any Doc write.
 
 - **Sheet:** The writer validates the packet and the size of each request before creating a file. It writes plain-text cells, frozen rows, header styling and QA colors in size-bounded batches. Large jobs can leave a partially filled **unverified** file on interruption. Retry with the same title, folder and `--links-out` path; do not share it. A link is delivered only after every cell and the title have been read back and the Sheet passes validation. If even one cell is too large for the CLI, use a native Sheets connector for that packet. `export` and `verify` return a nonzero exit code when validation fails.
 - **Findings packet:** until the Sheet exists, its link is `{"label": "Coded Sheet", "url": "[Coded Sheet]"}`; after `build_coded_sheet.py create` reads the Sheet back, put the verified URL there and re-run `validate --sheet`.
-- **Findings Doc:** Start the visible `**Links** —` line with `[Coded Sheet]` and pass the verified Sheet URL from the links file as `--sheet-url`. Supply other confirmed links as `[Research plan](https://example.org/plan)`; leave unavailable links as explicit placeholders. The writer imports the approved Markdown into the confirmed folder and verifies paragraph order, every table cell, section bands and link destinations.
+- **Findings Doc:** Start the visible `**Links** —` line with `[Coded Sheet]` and pass the verified Sheet URL from the links file as `--sheet-url`. Supply other confirmed links as `[Research plan](https://example.org/plan)`; leave a link you truly cannot supply as an explicit `[Unavailable ...]` marker (a bare skeleton label such as `[Research plan]` stops creation). The writer imports the approved Markdown into the chosen folder (your own My Drive unless you named one) and verifies paragraph order, every table cell, section bands and link destinations.
 - **Safe retries:** Use one links file per project/run. The writer records its Drive file ID in the `.recovery.json` sibling, then checks the ID, folder, title, type and skill marker before resuming. It refuses an unrelated file, a renamed or moved file, or a file it cannot access. A Drive `404` can mean lost access, so it does **not** discard the receipt. Restore access, confirm removal with the owner, or choose a new title. Only a confirmed trashed file is automatically set aside.
 - **Once verified, read only:** The verified receipt is saved before the link. If link delivery fails, rerunning verifies the existing content without rewriting it. Earlier deliveries whose link was saved first are also read-only. If the file has changed, publish a new version under a new title. Title/folder locks serialize local writers, and the receipt and links files are atomically replaced under lock. An incomplete Drive listing stops creation. Do not publish either local file or raw source data to GitHub.
 

@@ -22,13 +22,13 @@ Do not use letter grades. Do not convert a failure into a pass because the resea
 
 ## Gate 1: Early Evidence QA
 
-Run this gate on every proposed claim before the Doc is written.
+Run this gate on every proposed claim before the Doc is written. Start with `sheet_contract.py validate` against the [independently pinned source](source-integrity.md); no source, changed bytes, coverage mismatch or unresolved Evidence locator is a **Fail**, not a limitation.
 
 | Check | Pass condition |
 |---|---|
 | **Approved scope** | Every evidence item falls inside an exact included task, section, response, timestamp, row, paragraph, or line range. |
 | **Source locator** | Another reviewer can find the passage without guessing. |
-| **Quote authenticity** | Every quote-marked string is mechanically found in the approved source, or an explicit transcription normalization is documented. |
+| **Quote authenticity** | Every quote-marked string is mechanically found in the approved source, or an explicit transcription normalization is documented. On a counts-only Sheet the evidence line is a `Selection` (`Participant G1-P02, Q4: selected "No"`), which must match the case's cell for a block of that code. |
 | **Attribution** | Participant/unit identity and speaker attribution match the source; uncertainty is visible. |
 | **Evidence origin** | `observed`, `spontaneous`, `prompted`, or `annotation` is recorded and represented accurately. |
 | **Stated vs inferred** | Direct statements and analyst inference are visibly separated; the inference explains its evidence path. |
@@ -37,7 +37,11 @@ Run this gate on every proposed claim before the Doc is written.
 | **Contradictory evidence** | Later, weaker, negative, and boundary evidence was actively checked and either included or documented. |
 | **Claim fit** | Wording matches sample, evidence type, and method; no population leap or causal claim is introduced. |
 | **Confidence dimensions** | Every major claim has reasoned dimension ratings, not an unexplained overall label. |
-| **Privacy** | No direct/contextual identifier is reproduced, and unexpected PII triggered the stop rule. |
+| **Privacy** | No direct/contextual identifier is reproduced; an identifier the tool missed was not repeated, and the stripped copy was re-run with `--also-redact`. |
+| **Speaker separation** | No Evidence row points to a moderator, facilitator or observer turn, except as tagged elicitation context (an annotation). |
+| **Participant coverage** | Every in-scope participant appears in the Sheet's evidence, and patterns were not built from the first few sessions and fitted to the rest. A participant with no retained evidence is listed with the reason (off topic, excluded scope, data quality). |
+| **Claim-to-quote meaning** | Beyond string match, each claim keeps the quote's polarity and direction (the quote did not say "no change" while the claim says "change"), and every number counts the same thing in the claim and in the source. |
+| **No fabricated numbers** | Every count, percentage and metric traces to the Sheet or the supplied data; none was estimated to fill a gap. |
 
 ### Mechanical quote check
 
@@ -48,6 +52,19 @@ Run this gate on every proposed claim before the Doc is written.
 5. A `not found` quote is a failure: replace it with verified verbatim text, mark a paraphrase without quotation marks, or remove it.
 
 Do not count repeated uses of one quote as independent evidence. Do not use an analyst-created title in quotation marks if it could be mistaken for participant language.
+
+### Red-flag scan for fabricated synthesis
+
+Before writing the Doc, scan for signs that the synthesis drifted from the data:
+
+- quotes that read as written rather than spoken;
+- uniformly positive or uniformly negative sentiment;
+- counts nobody asked for, or vague quantifiers ("most", "many") with no count behind them;
+- people, tools, features or competitors that do not appear in the source;
+- no outliers, no "it depends", no contradictions anywhere;
+- pain points attributed to the wrong role (for example an admin's problem reported as a shopper's).
+
+Check each hit against the Sheet and either fix it or explain it in the hand-off.
 
 ### Early-QA outcome
 
@@ -79,7 +96,7 @@ Before delivery, check every retained claim and the analysis as a whole.
 
 | Check | Required result |
 |---|---|
-| **Basis and deidentification** | Basis recorded as researcher-run study analysis; participants were deidentified as P01, P02, P03 ... before the source was read (`deidentify_source.py`, or the researcher's own clean copy); every `check_by_hand` location was checked; the key file was never opened; no name or contact detail appears in the Sheet or the Doc. |
+| **Basis and deidentification** | Basis recorded as researcher-run study analysis; participants were deidentified as P01, P02, P03 ... before the source was read (`deidentify_source.py`, or the researcher's own clean copy), or, for a transcript, recording or pasted text the script cannot strip, the researcher was told once, in the opening line, that it reached the chat as written; every `check_by_hand` location was checked; the key file was never opened; no name or contact detail appears in the Sheet or the Doc. |
 | **Scope integrity** | Included/excluded units match the approved scope; no scope bleed occurred. |
 | **Coverage** | Every relevant in-scope idea maps to a retained finding, contradiction, exclusion, or documented uncertainty. |
 | **Coded Sheet** | `sheet_contract.py validate` passes on the sheet packet, with Codebook counts computed by `fill-support`. This is checked before anything is created; reading the created Sheet back is a delivery step (`delivery-routing.md`). |
@@ -94,6 +111,8 @@ Before delivery, check every retained claim and the analysis as a whole.
 | **H.E.A.R.T.** | Human authority, participant grounding, privacy, responsible limitations, and AI transparency are visible. |
 | **Process transparency** | Method, analysis passes, AI role, deviations, and limitations are documented. |
 | **Safety/severity** | Low-frequency evidence with serious harm was not suppressed by pattern thresholds. |
+| **Plan crosswalk** | When a research plan exists, every key research question, hypothesis and decision outcome has a status in the Decision audit (SKILL.md section 4); "Not answered" items say why. |
+| **Counterevidence** | Every pattern or theme has its "But consider" note in the Decision audit; observations that fit no code stay visible there as single-source signals. |
 
 ## Mode-aware QA
 
@@ -121,6 +140,8 @@ Apply only the row for the selected mode. Mark other modes `N/A` with the reason
 - Exact participant counts and denominators are reported; the agreed pattern rule is documented.
 - Outliers and below-threshold evidence remain visible as outliers, hypotheses, or safety flags.
 - Observation, pattern, insight, and implication follow a traceable ladder without skipping rungs.
+- Cluster names are claims, not topics, and not truisms: a reader who sees only the name can guess the implication, and nobody could have written it before the research.
+- Each cluster was boundary-tested (could this note sit in another cluster?) across at least two clustering passes.
 
 ### Thematic Analysis, usually n=10–30
 
@@ -129,13 +150,17 @@ Apply only the row for the selected mode. Mark other modes `N/A` with the reason
 - Theme construction is traceable through familiarization, coding, generation, review, definition/naming, and write-up.
 - Reflexive work uses active construction language and does not claim IRR; agreement checks appear only for compatible variants.
 - Boundary cases, researcher reflexivity, and theme relationships are documented.
+- Themes cut across the discussion guide instead of mirroring its questions one to one.
+- The "cover the extracts" test passes: with every quote hidden, the analytic commentary still reads as an argument, not a paraphrase.
+- The analytic choices stated in the method (semantic or latent, inductive or deductive) match the claims actually made.
+- The count is disciplined, usually 4 to 8 themes; three solid themes beat six weak ones.
 
 ### Tagging, usually n=30+
 
 - Every tag has a name, definition, inclusion criteria, exclusion criteria, and verified example.
 - Deductive, inductive, or hybrid orientation and tag-evolution decisions are documented.
 - Counts use the correct unit and denominator; excerpt frequency is not presented as participant prevalence.
-- Multi-coder reliability is reported only when actually run, with sample, metric, and disagreement handling.
+- Multi-coder reliability is reported only when actually run, with sample, metric, and disagreement handling. When codes are rare, report Gwet's AC1 or raw agreement alongside kappa, because low prevalence depresses kappa even at high agreement.
 - Overlap, vague/other codes, uncoded material, cold tags, and drift were checked.
 
 ## Independent review

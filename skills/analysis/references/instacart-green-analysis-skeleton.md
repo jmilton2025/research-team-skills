@@ -7,6 +7,8 @@ instacart-green-analysis-style.md.
 
 Shared rules:
 - Masthead has four plain lines and no RACI.
+- Write the fixed labels (Validation / Signals / Priority at a glance, Other findings, Participant context) as bold
+  text, and the title as plain text with no leading '#': the writer normalizes both, but keep the source clean.
 - Executive Summary precedes Findings.
 - Only ## headings become Kale section bands; ### finding headings are unshaded.
 - Keep participant IDs zero-padded and explicit: Participant P01.
@@ -41,7 +43,7 @@ Participant context (not a finding)
 
 [Only the task-elicited context needed to interpret the finding: apps/category experience, household context, or other relevant facts.]
 
-Validation at a glance
+**Validation at a glance**
 
 | Validation priority | Research question / next step | Rationale | Evidence status |
 | --- | --- | --- | --- |
@@ -68,7 +70,7 @@ findings for supporting cues, examples, or quotes. Remove this comment in delive
 
 **Method** — [Method and scope; state whether behavior was observed or participant-reported.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Session / transcript] · [Research plan]
+**Links** — [Coded Sheet] · [Session / transcript](https://...) · [Research plan](https://...)
 
 **Limitations** — [n=1, task/sample scope, missing provenance, ambiguity, and transferability limits.]
 
@@ -94,7 +96,7 @@ Research  |  [Study name] · Pilot signals  |  [Quarter Year]
 
 [Lens lead, required when lenses.md defines one: task-by-participant outcome table (usability), what happened over time (diary), comprehension then preference with concept order (concept test), or one line per group's why (cohort studies). Same block, same place, in every variant.]
 
-Signals at a glance
+**Signals at a glance**
 
 | Signal | Support | Confidence (weakest dimension) | Validation question |
 | --- | --- | --- | --- |
@@ -121,7 +123,7 @@ Signals at a glance
 
 **Method** — [Lens, method, n, how cases were coded; observed versus reported; verification counts copied from the script outputs.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Sessions / transcripts] · [Research plan]
+**Links** — [Coded Sheet] · [Sessions / transcripts](https://...) · [Research plan](https://...)
 
 **Limitations** — [n=2–4 gives signals only; no prevalence; sample, task and scope limits.]
 
@@ -145,9 +147,9 @@ Research  |  [Study name] · Analysis synthesis  |  [Quarter Year]
 
 [Two lines: what was analyzed and the headline cross-participant read.]
 
-[Lens lead, required when lenses.md defines one: task outcome table, what happened over time, needs and tensions (interview), or one line per group's why (cohort studies).]
+[Lens lead, required when lenses.md defines one: task outcome table, what happened over time, needs and tensions (interview), or one line per group's why (cohort studies). Self-guided tests: a tester "skipped" a question, never "not asked".]
 
-Priority at a glance
+**Priority at a glance**
 
 | Priority | Action | Confidence basis |
 | --- | --- | --- |
@@ -192,7 +194,7 @@ Priority at a glance
 
 **Method** — [Method used for this synthesis; verification: cases coded, codes, quotes checked, copied from the script outputs.]
 
-**Links** — [Coded Sheet] · [Project folder] · [Sessions / transcripts] · [Research plan]
+**Links** — [Coded Sheet] · [Sessions / transcripts](https://...) · [Research plan](https://...)
 
 **Limitations** — [N, sample and task scope, biases, uncertainty, and evidence gaps.]
 

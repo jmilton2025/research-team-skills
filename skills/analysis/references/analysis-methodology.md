@@ -18,7 +18,7 @@ Per Braun & Clarke 2022, there are three "families" of thematic analysis. They a
 
 | Variant | Epistemology | Themes are... | Uses IRR? | Best for |
 |---------|--------------|---------------|-----------|----------|
-| **Reflexive TA** (Braun & Clarke default) | Qualitative, constructionist | Constructed by the analyst from codes via interpretive work | No — IRR is antithetical | In-depth qual, 10-30 interviews, single analyst or small team with shared sensibility |
+| **Reflexive TA** (Braun & Clarke default) | Qualitative, constructionist | Constructed by the analyst from codes via interpretive work | No — IRR is antithetical | In-depth qual; roughly 10-30 interviews is this team's working range (a team convention, not a Braun & Clarke rule); single analyst or small team with shared sensibility |
 | **Coding Reliability TA** (Boyatzis, Guest et al.) | Post-positivist | "In" the data; multiple coders should converge on the same themes | Yes — kappa required | Mixed-methods studies, large teams, evaluation research |
 | **Codebook TA** (framework analysis, template analysis) | Hybrid | Start with a structured codebook (often deductive), applied systematically | Sometimes | Applied research with pre-defined questions, policy research |
 
@@ -325,7 +325,7 @@ p_e = (P(rater1=1) * P(rater2=1)) + (P(rater1=0) * P(rater2=0))
 | 0.61 - 0.80 | **Substantial** — commonly treated as acceptable threshold |
 | 0.81 - 1.00 | Almost perfect |
 
-**Target for applied research:** kappa >= 0.70.
+**Target for applied research:** kappa >= 0.70 (a team convention inside the 0.61 - 0.80 band above, not a published cutoff). When codes are rare, also report Gwet's AC1 or raw agreement: low prevalence depresses kappa even when agreement is high.
 
 ### Practical IRR workflow
 
@@ -383,8 +383,13 @@ Each step UP the ladder increases abstraction and interpretation. Each step must
 | **Themes as buckets / topic summaries** (Thematic) | Per Braun & Clarke, #1 pitfall in reflexive TA. "Pricing" is a topic, not a pattern of shared meaning. | Every theme must have a **central organizing concept** expressible in one sentence. If you can't write that sentence, you have a topic, not a theme. |
 | **"Themes emerged from the data"** (Thematic) | Per Braun & Clarke 2022, this language hides the analyst's interpretive work and is epistemologically incoherent in reflexive TA. | Use active, reflexive language: "I developed...", "I constructed...", "I generated from codes X, Y, Z..." |
 | **Quote cherry-picking** | Confirmation bias. Selecting only quotes that support your theme while ignoring disconfirming evidence. | Actively seek quotes that complicate or contradict each theme. Report them under "Contradictions / boundary cases." |
-| **Prevalence inflation** | "Most participants..." when actually 6 of 14. | Always report exact numbers: "6 of 14 (43%)". Use ~1/3 as minimum pattern threshold per Anderson. |
-| **Tag proliferation** (Tagging) | 150 tags, most used 1-2 times. Makes analysis impossible. | Cap at 40 tags. Merge rare tags. Use hierarchy for granularity. |
+| **Prevalence inflation** | "Most participants..." when actually 6 of 14. | Always report exact numbers: "6 of 14 (43%)". Treat about 1/3 of the coded participants as a rough minimum for calling something a pattern (a team rule of thumb, not a published threshold). |
+| **Moderator speech coded as evidence** (all) | The moderator's framing ends up quoted as what participants think. | Tag moderator turns as elicitation context before coding; the Gate 1 speaker-separation check catches leaks. |
+| **Front-loaded patterns** (Affinity, Thematic) | Clusters built from the first one or two sessions, with later ones fitted in afterwards. | Read everything before clustering; check that every participant appears in the output (Gate 1 participant coverage); batch large corpora. |
+| **Guide-mirroring themes** (Thematic) | One theme per discussion-guide question. | Themes must cut across questions; rebuild from codes, not from the guide's headings. |
+| **Truism patterns** (all) | "Users want it to be fast." | If anyone could have written the pattern before the research, it is not a finding. Sharpen it to the specific moment and cause, or drop it. |
+| **Premature merging** (Tagging, Affinity) | Tags collapsed early to hit a target count. | Let granular tags build up while coding; merge only in a separate clustering pass, and keep the final codebook small. Merged tags cannot be unmerged. |
+| **Tag proliferation** (Tagging) | 150 tags, most used 1-2 times. Makes analysis impossible. | Aim for about 40 tags or fewer (a team rule of thumb). Merge rare tags. Use hierarchy for granularity. |
 | **Codebook without exclusion criteria** (Tagging) | Coders disagree because tags are ambiguous. | Every tag needs explicit inclusion AND exclusion criteria. If you can't write them, the tag is too vague. |
 | **Skipping familiarization** (all) | Jumping to coding on first read anchors to early data. Misses cross-corpus patterns. | Read everything twice before coding anything. Take familiarization notes separately. |
 | **Collapsing observation to recommendation** (General) | "Users want cheaper prices — we should lower prices." Skips the insight rung. | Climb the ladder: raw data, observation, pattern, insight, recommendation. |

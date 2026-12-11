@@ -33,7 +33,7 @@ def col(t: dict, header: str) -> int:
 
 class FixtureTests(unittest.TestCase):
     def test_fixture_is_valid(self) -> None:
-        result = sheet_contract.validate_sheet(load())
+        result = sheet_contract.lint_sheet(load())
         self.assertEqual(result.errors, [])
         self.assertEqual(result.counts["cases_coded"], 2)
         self.assertEqual(result.counts["codes"], 3)
@@ -46,7 +46,7 @@ class FixtureTests(unittest.TestCase):
 
 class StructureTests(unittest.TestCase):
     def assertError(self, packet: dict, fragment: str) -> None:
-        errors = sheet_contract.validate_sheet(packet).errors
+        errors = sheet_contract.lint_sheet(packet).errors
         self.assertTrue(
             any(fragment in e for e in errors),
             f"expected an error containing {fragment!r}, got {errors}",
@@ -97,7 +97,7 @@ class StructureTests(unittest.TestCase):
         for row in group["rows"]:
             row.insert(-2, marker)
         tab(packet, "question_map")["rows"].append(["Sessions", "Q9", header, "Restricted", "Export Q9", "n/a"])
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         for value in ("123e4567-e89b-12d3-a456-426614174000", "[Not asked]", "Said: " + marker, marker + " "):
             with self.subTest(value=value):
                 group["rows"][-1][col(group, header)] = value
@@ -110,7 +110,7 @@ class StructureTests(unittest.TestCase):
 
     def test_plain_participant_key_from_the_deidentifier_is_allowed(self) -> None:
         packet = json.loads(json.dumps(load()).replace("S-P0", "P0"))
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         tab(packet, "group")["rows"][0][0] = "Ana"
         self.assertError(packet, "case key")
 
@@ -199,7 +199,7 @@ class CodingTests(unittest.TestCase):
         packet = load()
         row = next(r for r in tab(packet, "evidence")["rows"] if r[0] == "E02")
         row[9] = "Discoverability; contradicts E34; see REVIEW note"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_codebook_matches_code_columns(self) -> None:
         packet = load()
@@ -222,9 +222,9 @@ class CodingTests(unittest.TestCase):
         cc = tab(packet, "case_coding")
         loc = col(cc, "Evidence locator")
         cc["rows"][0][loc] = "T1; Q1"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         cc["rows"][0][loc] = "T1 (E01); Q1 (E03)"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         cc["rows"][0][loc] = "T1 (E01); Q1 (E99, E04)"
         self.assertError(packet, "unknown Evidence ID E99")
         self.assertError(packet, "E04 belongs to S-P02, not S-P01")
@@ -248,7 +248,7 @@ class CodingTests(unittest.TestCase):
         rows = tab(fixed, "codebook")["rows"]
         self.assertEqual(rows[0][5], "1 of 2 (note kept)")
         self.assertEqual(rows[2][5], "base 2: Easier 1, Same 1")
-        self.assertEqual(sheet_contract.validate_sheet(fixed).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(fixed).errors, [])
 
     def test_excluded_cases_leave_the_base(self) -> None:
         packet = load()
@@ -286,9 +286,9 @@ class EnforcementTests(unittest.TestCase):
         cc["rows"][1][col(cc, code)] = "Easier, with help (v2)"
         filled = sheet_contract.fill_support(packet)
         self.assertEqual(tab(filled, "codebook")["rows"][2][5], "base 2: Easier 1, Easier, with help (v2) 1")
-        self.assertEqual(sheet_contract.validate_sheet(filled).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(filled).errors, [])
         book[5] = "base 2: Easier, with help (v2) 1, Easier 1"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         book[5] = "base 2: Easier 1, with help (v2) 1"
         self.assertError(packet, "choice tally")
 
@@ -307,7 +307,7 @@ class EnforcementTests(unittest.TestCase):
             self.assertEqual(tab(fixed, "codebook")["rows"][1][5], "base 2: Yes 1, No 1")
         book[5] = "base 2: Yes 1, No 1"
         with self.subTest("complete tally"):
-            self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+            self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_missing_declared_answers_require_out_of_base_coding(self) -> None:
         packet = load()
@@ -318,12 +318,12 @@ class EnforcementTests(unittest.TestCase):
         self.assertError(packet, "SWAP_FOUND_UNAIDED has no usable eliciting block")
         coded[col(cc, "SWAP_FOUND_UNAIDED")] = "Out of scope / no usable branch"
         # TRUST_CONCERN can still be elicited by Q1 alone.
-        self.assertEqual(sheet_contract.validate_sheet(sheet_contract.fill_support(packet)).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(sheet_contract.fill_support(packet)).errors, [])
         case[8] = "Said: [No response]"  # Now neither of its two blocks is usable.
         self.assertError(packet, "TRUST_CONCERN has no usable eliciting block")
         self.assertError(packet, "EFFORT_VS_EXPECTED has no usable eliciting block")
         coded[col(cc, "TRUST_CONCERN")] = coded[col(cc, "EFFORT_VS_EXPECTED")] = "Out of scope / no usable branch"
-        self.assertEqual(sheet_contract.validate_sheet(sheet_contract.fill_support(packet)).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(sheet_contract.fill_support(packet)).errors, [])
 
     def test_fill_support_excludes_missing_branches_even_before_recoding(self) -> None:
         packet = load()
@@ -365,7 +365,7 @@ class EnforcementTests(unittest.TestCase):
         self.assertError(packet, "no usable answer")
         cc["rows"][0][col(cc, "Evidence locator")] = "T1"
         cc["rows"][1][col(cc, "Evidence locator")] = "Q1"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_locator_to_a_marker_cell_is_not_an_answer(self) -> None:
         packet = self._unmoderated_without_evidence()
@@ -390,13 +390,13 @@ class EnforcementTests(unittest.TestCase):
         packet = load()
         tab(packet, "group")["rows"][0][1] = "01"
         tab(packet, "case_coding")["rows"][0][2] = "1"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_choice_row_order_does_not_matter(self) -> None:
         packet = load()
         rows = tab(packet, "codebook")["rows"]
         rows.insert(0, rows.pop(2))
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_duplicate_row_after_choice_code_fails(self) -> None:
         packet = load()
@@ -476,7 +476,7 @@ class ConditionalTabTests(unittest.TestCase):
         packet = load()
         packet["groups_by_past_behavior"] = True
         self._insert_cohort(packet)
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         tab(packet, "cohort_why")["rows"][0][2] = "2 of 2"
         self.assertError(packet, "Result says 2 of 2")
 
@@ -519,7 +519,7 @@ class ConditionalTabTests(unittest.TestCase):
         observation[2] = "session.txt"
         self.assertError(packet, "belongs to S-P02, not S-P01")
         group["rows"][0][1] = cc["rows"][0][2] = "first/session.txt"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         observation[2] = "second/session.txt"
         self.assertError(packet, "belongs to S-P02, not S-P01")
 
@@ -527,11 +527,11 @@ class ConditionalTabTests(unittest.TestCase):
         packet = load()
         observations = tab(packet, "evidence")["rows"][:2]
         observations[0][2] = "field-notes.txt"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
         for i, row in enumerate(observations):
             tab(packet, "group")["rows"][i][1] = tab(packet, "case_coding")["rows"][i][2] = str(i + 1)
             row[2] = "shared.csv"
-        self.assertEqual(sheet_contract.validate_sheet(packet).errors, [])
+        self.assertEqual(sheet_contract.lint_sheet(packet).errors, [])
 
     def test_sheet_facts_exposes_evidence_labels_for_paired_checks(self) -> None:
         packet = load()
@@ -592,7 +592,7 @@ class CliTests(unittest.TestCase):
         )
 
     def test_validate_cli_exit_codes(self) -> None:
-        ok = self._run(str(SCRIPT_DIR / "sheet_contract.py"), "validate", str(FIXTURE))
+        ok = self._run(str(SCRIPT_DIR / "sheet_contract.py"), "validate", str(FIXTURE), "--structure-only")
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
         self.assertTrue(json.loads(ok.stdout)["ok"])
         bad = load()
@@ -604,7 +604,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
 
     def test_analysis_contract_sheet_subcommand(self) -> None:
-        result = self._run(str(SCRIPT_DIR / "analysis_contract.py"), "sheet", str(FIXTURE))
+        result = self._run(str(SCRIPT_DIR / "analysis_contract.py"), "sheet", str(FIXTURE), "--structure-only")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(json.loads(result.stdout)["ok"])
 
