@@ -20,7 +20,8 @@ class RecoveryTests(unittest.TestCase):
         self.fake = helpers.FakeDrive()
         self.packet = helpers.FIXTURE
         self.readback_ok = True
-        for p in (patch.object(builder, 'gws', self.fake),
+        for p in (patch('source_contract.source_errors', return_value=[]),
+                  patch.object(builder, 'gws', self.fake),
                   patch.object(builder, 'lock_dir', return_value=Path(tmp.name) / 'locks'),
                   patch.object(builder, 'verify', side_effect=self.readback)):
             p.start()
@@ -117,7 +118,7 @@ class BatchSizeTests(unittest.TestCase):
     def test_oversized_indivisible_cell_refused_before_any_drive_write(self):
         packet = copy.deepcopy(helpers.FIXTURE)
         packet['tabs'][0]['rows'][0][1] += '漢' * 49000
-        with patch.object(builder, 'gws') as call:
+        with patch('source_contract.source_errors', return_value=[]), patch.object(builder, 'gws') as call:
             with self.assertRaisesRegex(builder.GwsError, 'cell|connector'):
                 builder.create(packet, 'folder', 'unused.json')
             call.assert_not_called()

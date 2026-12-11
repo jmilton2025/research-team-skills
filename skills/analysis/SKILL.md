@@ -5,19 +5,19 @@ description: Use when analyzing qualitative UX research data (moderated usabilit
 
 # UX Research Analysis
 
-Use this skill to turn study data, deidentified as P01, P02, P03 ... before it is read, into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and says when the delivered Sheet and Doc are final; AI extracts, codes, counts, challenges and documents evidence.
+Use this skill to turn study data, with participants shown as P01, P02, P03 ..., into **a coded Google Sheet first, then a short findings Doc written from that Sheet**. The researcher owns the interpretation and says when the delivered Sheet and Doc are final; AI extracts, codes, counts, challenges and documents evidence.
 
 ## Non-negotiable contract
 
-1. **Deidentify before you read.** Participants become P01, P02, P03 ... before any source content enters the conversation (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
+1. **Deidentify before you read, wherever the tool can.** For a Google Sheet tab, a CSV/TSV export or a copy the researcher already cleaned, participants become P01, P02, P03 ... before any source content enters the conversation (section 1). The one exception is a transcript, recording or pasted text the script cannot strip: it reaches the conversation as written, so say so once, in the opening line, and never copy an identifier into a Sheet, Doc or message (section 1). Do not ask whether the data is approved for AI-assisted analysis or where the files should go; running the skill is the researcher's go-ahead, and the files stay private in their own Drive until they share them.
 2. **Analyze only the exact requested scope.** Name the units: "the first five users" means the first five distinct participants in source order, with all of their rows (`--first 5`). List them by case key and row type before coding, and flag a pilot, empty or reply-only row instead of silently swapping it.
 3. **Trace every evidence item to an exact source locator and preserve how it was elicited.**
-4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes.
+4. **Keep stated evidence separate from inference.** Never invent or silently repair quotes, and never invent, estimate or fill in a number to complete a table or finding. Where a claim needs a quote the source does not give, write `[QUOTE NEEDED]` in your working draft and drop or downgrade the claim before delivery; the marker never reaches the Sheet or the Doc.
 5. **Match claim strength to the sample and method.** One session cannot establish a theme, pattern, prevalence, saturation or transferable product recommendation.
 6. **Code before you write.** Every finding in the Doc traces to a code, a count and an evidence row in the coded Sheet. No Sheet row, no finding.
 7. **Counts come from the Sheet.** Support cells are computed from Case Coding with `fill-support`, never typed by hand.
 8. **Run evidence QA before writing the Doc.** The researcher reviews finished files; do not leave them to find preventable evidence errors.
-9. **Run mode-aware final QA before delivery.** A limitation must stay visible; nothing converts weak evidence into strong evidence.
+9. **Run mode-aware final QA before delivery.** For a native findings Doc, complete the actual Google print-export heading check in [the visual QA instructions](references/instacart-green-analysis-style.md) before calling pagination verified; a successful API write alone is not a layout pass. A limitation must stay visible; nothing converts weak evidence into strong evidence.
 
 ## H.E.A.R.T. operating principles
 
@@ -34,7 +34,7 @@ Use this skill to turn study data, deidentified as P01, P02, P03 ... before it i
 | Stage | Work | Gate |
 |---|---|---|
 | 0 | Run `scripts/check_connections.py`; show its banner, then the "Got your … starting now" line | Both lines ✅, or the researcher has the Fix line |
-| 1 | Intake metadata; deidentify the source (P01, P02 ...) | Stripped copy written and checked |
+| 1 | Intake metadata; deidentify the source (P01, P02 ...) | Stripped copy written and checked, or (transcripts only) the one-time notice given |
 | 2 | Open the stripped copy; audit quality and scope | No leftover identifiers; provenance and scope recorded |
 | 3 | Pick the **lens** (study type), then route by sample size | Lens and mode named |
 | 4 | Decide framing, scope, method and the **Sheet plan** (no approval stop) | Recorded on Start here and Decision audit |
@@ -52,7 +52,7 @@ Before anything else, run `python3 scripts/check_connections.py` from this skill
 - **🔴 a line:** keep the banner visible, give the researcher its **Fix** line, and carry on with the intake steps below. Re-run the check before using the bundled Google writers. If the researcher already has a Sheets/Docs connector instead, use it; do not require a second integration.
 - **🟡 sandbox:** the check didn't really run. Re-run it outside the sandbox before you report anything to the researcher.
 
-**Then tell the researcher you've started**, in one line right under the banner, before any other work, so they know the source arrived and the analysis is running: `📥 Got your <file or Sheet name> (<tab or file>, <scope, e.g. first 5 users>). Starting the analysis now: I'll deidentify it as P01, P02 ... first, then give you the coded Sheet and the report.` Name the source the way the researcher would recognize it; never print an ID or link.
+**Then tell the researcher you've started**, in one line right under the banner, before any other work, so they know the source arrived and the analysis is running: `📥 Got your <file or Sheet name> (<tab or file>, <scope, e.g. first 5 users>). Starting the analysis now: I'll deidentify it as P01, P02 ... first, then give you the coded Sheet and the report.` Name the source the way the researcher would recognize it; never print an ID or link. For a transcript the script cannot strip, replace "I'll deidentify it as P01, P02 ... first" with the notice in section 1.
 
 **The researcher's name comes from this check.** The person running the skill is the researcher. Use the name after "signed in as" wherever the deliverables name the researcher. Never use the skill author's name or a name from memory, older projects or these skill files. If the check couldn't read a name, ask: "What name should I put as the researcher?"
 
@@ -62,11 +62,13 @@ Before anything else, run `python3 scripts/check_connections.py` from this skill
 
 Before reading anything, gather only metadata: data type and volume, source location (a Google Sheet's title, tab names and sizes are fine; cell contents are not), research question and audience, and the exact requested scope.
 
-**Always deidentify before reading.** Participants become `P01`, `P02`, `P03` ... in the order they first appear in the source, and every Sheet, Doc and message uses those case keys, never names.
+**Deidentify before reading, wherever the tool can.** Participants become `P01`, `P02`, `P03` ... in the order they first appear in the source, and every Sheet, Doc and message uses those case keys, never names.
 
-- **A Google Sheet tab or a CSV/TSV export:** run `scripts/deidentify_source.py` first (outside the sandbox for a Google Sheet: `--sheet ID --tab "Tab name"`; or `--csv FILE`), with `--first N` when the researcher asked for the first N people. It reads the source itself, drops name, email, phone, handle, ID, address and link columns, swaps names in the text for case keys (`[another participant]` for people outside the scope) and removes emails, phone numbers, handles and links. It prints only counts, column headers and the row and column of anything to check by hand, and writes the stripped copy plus a private key file. **Read only the stripped copy. Never open the key file** (`*.key.json`); it is the researcher's way back to the people.
-- **Check the stripped copy before analysis.** Look at every `check_by_hand` location and skim the text for names it missed. If one appears, do not repeat it: re-run the tool with `--also-redact` for that word, and use the new copy.
-- **A transcript file, recording or pasted text** that the tool cannot strip: it reaches the conversation as written, so say so once, assign case keys yourself, and never copy a name, email or other identifier into the Sheet, the Doc or a message.
+- **A Google Sheet tab or a CSV/TSV export:** run `scripts/deidentify_source.py` first, always with `--out` in a private folder outside this repo: `--out "/tmp/claude-$(id -u)/analysis/<study>-stripped.csv"` (the same path works inside and outside the Claude Code sandbox; the script creates the folder owner-only and refuses a path inside the skills repo). Read a Google Sheet outside the sandbox with `--sheet ID --tab "Tab name"`, or a file with `--csv FILE`, and add `--first N` when the researcher asked for the first N people. It reads the source itself, drops the identifier columns it recognizes by header (names, emails, phone numbers, handles, usernames, person IDs, addresses, form questions that ask for one, links), swaps the participants' names in the text for case keys (`[another participant]` for people outside the scope) and removes emails, phone numbers, handles and links. It prints only counts, column headers and the row and column of anything to check by hand, and writes the stripped copy plus a private key file. **Read only the stripped copy. Never open the key file** (`*.key.json`); it is the researcher's way back to the people.
+- **Confirm the columns before opening the stripped copy.** The summary prints the `person_column` it grouped by, plus `kept_columns` and `dropped_columns` (headers only). If the person column is not the one that names the participant, or a kept header looks like a name, email, phone, handle, ID or address column, re-run with `--person-column "<header>"` and `--drop-column "<header>"` before reading anything. If it stops because more than one column could name the person, it lists their headers: re-run with `--person-column` set to the column that is unique to each participant (an email or ID beats a first name).
+- **Review the contextual columns.** The summary's `review_columns` lists kept headers that may carry context the research question does not need (store, city, children's ages, employer ...). Drop each one the study does not need with `--drop-column` before reading. If a code does need one, keep it only as far as that code requires and mask the rest as `[Restricted; not copied]` in the group tabs.
+- **Check the stripped copy before analysis.** Look at every `check_by_hand` location (it also lists, by location only, a capitalized word after an introduction, greeting or title such as "my name is" or "thanks", which may be a name no person column listed) and skim the text for names it missed. If one appears, do not repeat it: re-run the tool with `--also-redact` for that word, and use the new copy.
+- **A transcript file, recording or pasted text** that the tool cannot strip: this is the one case where source content reaches the conversation before it is deidentified. Say so once, in the opening "Got your ..." line: `Transcripts can't be stripped by the script, so this one reaches the chat as written. Everything I produce uses P01, P02 ...; stop me now if you'd rather send a copy with the names swapped.` Then carry on: assign case keys yourself, and never copy a name, email or other identifier into the Sheet, the Doc or a message.
 
 Never say that raw PII was "scrubbed after receipt." Once raw content has entered model or conversation context, later redaction cannot remove that exposure.
 
@@ -77,7 +79,7 @@ Platform exports often keep contact or payment columns. When those columns arriv
 After deidentification, inspect the stripped copy and record:
 
 - legibility, completeness, truncation, transcription uncertainty and missing stimuli;
-- speaker separation and normalized participant IDs;
+- speaker separation and normalized participant IDs: tag every moderator, facilitator or observer turn as elicitation context, which explains a response but is never participant evidence;
 - provenance: which file or tab, export date, and the source row of every record;
 - residual direct or contextual identifiers;
 - exact included and excluded source units;
@@ -87,9 +89,11 @@ Define scope with stable locators: task or section IDs, question IDs, response I
 
 Minor transcription uncertainty may remain if it is flagged at the affected evidence item. Material ambiguity, uncertain speaker attribution or residual identifiers block analysis of that passage.
 
+**Pin the source before coding.** Follow [Source-bound preflight](references/source-integrity.md): retain the privacy-checked deidentified input and its intake digest, freeze the authorized case/block map, and keep the independent pin in the writer environment. Validate against these bytes, including empty cells and evidence locators, not a reconstruction from the Sheet. Without the pinned source, work is a draft: no readiness, connector write or delivery.
+
 ## 3. Pick the lens, then route by sample size
 
-**Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first.
+**Study type first.** Read [lenses.md](references/lenses.md) and pick one lens: `usability`, `interview`, `unmoderated`, `concept_test` or `diary_checkin`. The lens sets what a group tab, a row and a block column mean, which evidence lanes exist, and what the Doc leads with. Ask the researcher only when two lenses fit equally well, in one question with the recommended lens first. For `usability` sessions also read [usability-analysis.md](references/usability-analysis.md): assisted and unassisted success reported separately, a root-cause issue inventory and severity ratings.
 
 **Sample size second.** Count independent participants or response units that will be coded and are usable (completed, non-pilot, QA flag not EXCLUDE), not pages or excerpts. When findings are reported per group, each group's claims follow that group's own n: a group with 2 to 4 usable cases gets pilot-signal language (exact counts, no percentages or priorities) even inside a multi-session Doc. The Sheet's usable Case Coding rows set each group's n (the packet may restate it as `method.group_usable_n`, which must then match); a priority code may rest only on groups with 5 or more usable cases (`rests_on`), and an action that needs a smaller group is written as a validation question instead. Pooled counts across groups are secondary context, never the headline. The count sets the analysis method, the claim language in the Doc and the findings packet mode.
 
@@ -104,6 +108,8 @@ Minor transcription uncertainty may remain if it is flagged at the affected evid
 At **n=10**, choose by objective: affinity for a rapid "what did we hear?" briefing, thematic analysis for interpretive patterns of shared meaning. A pre-existing schema or counting objective may justify tagging at a smaller n; document the exception rather than pretending volume alone chose the method.
 
 The coded Sheet is built at every n, including n=1. Its Codebook support cells show raw counts (`1 of 1` is fine in the Sheet); the Doc's language rules for each mode still apply.
+
+**Large corpora.** Above about 15 transcripts, code in batches of 10 to 12: develop and verify the codes per batch, then merge across batches in a separate pass. Only verified output from one batch may seed the next, and a merge that silently drops a batch or a participant fails QA.
 
 When n=1, read [single-session-analysis.md](references/single-session-analysis.md) in full. For affinity, thematic analysis, tagging, method variants, codebook design, the ladder of inference and IRR, read only the relevant section of [analysis-methodology.md](references/analysis-methodology.md). Preserve these coherence rules:
 
@@ -139,6 +145,8 @@ Do not stop to ask the researcher to approve a plan: running the skill is the go
 
 Ask only what the source cannot answer: two lenses that fit equally well, or a research question you cannot infer. Do not add a style-selection gate.
 
+**When a research plan exists** (for example from `/research-plan`), copy its key research questions, hypotheses and decision outcomes verbatim into the Decision audit, one row each, and say in "What evidence says" where each stands: `Answered`, `Partially answered` or `Not answered (why)`; hypotheses `Supported`, `Challenged`, `Mixed` or `Not testable with this data`; the decision outcome in the plan's own terms, or `Not decision-ready`. A theme that answers no plan question goes in an "Also observed" line, not the main findings. Without a plan, work from the research question the researcher gave.
+
 ## 5. Build the coded Sheet
 
 Follow [coded-sheet-blueprint.md](references/coded-sheet-blueprint.md) exactly; header text is checked character for character. Build the Sheet as a JSON **sheet packet** first (one entry per tab: `name`, `role`, `header`, `rows`, plus top-level `schema_version: 1`, `title`, `lens`, `test_artifact`, `status_labels`, `groups_by_past_behavior`); see `tests/fixtures/coded_sheet_mock.json` for a complete simulated example. Work in this order:
@@ -171,7 +179,7 @@ Every quote, observed behavior or analytic note used in a claim gets an Evidence
 
 Quotation marks mean verbatim participant speech; moderator and observer notes are copied without quotation marks. Mark paraphrases as paraphrases. Keep three levels apart: **volunteered** (no question pointed at it; Origin `spontaneous`), **open-question** (an answer to an open question such as "what worries you?" before the moderator named the topic; Origin `prompted`) and **topic-prompted** (raised only after the moderator named the topic; Origin `prompted`). Only volunteered evidence is called "unprompted" in the Doc; when a count mixes levels, show the split. In the Doc, write `Participant` plus the case key (`Participant P01`, `Participant G1-P01`); otherwise "they". Never assign a gender the source does not state. A platform label, moderator annotation or analyst note is not participant speech; when an annotation disagrees with what happened, record both and code the outcome from the observed behavior. Prompted evidence remains valid but must not be presented as spontaneous. Observed behavior and self-report remain distinct, and so do recall, in-task report and future intention.
 
-Develop claims upward from the Sheet: `evidence → code → count → finding → bounded interpretation → implication`. Do not skip a rung. Actively seek negative, contradictory and boundary evidence.
+Develop claims upward from the Sheet: `evidence → code → count → finding → bounded interpretation → implication`. Do not skip a rung. Actively seek negative, contradictory and boundary evidence. Every pattern, cluster or theme gets a "But consider" note in the Decision audit's Counterexample or missing data column: the contradicting cases, where it does not hold, and who it does not cover. A pattern with none was probably not looked for hard enough.
 
 ## 7. Confidence is multidimensional
 
@@ -205,7 +213,8 @@ The Doc answers the research questions in as few pages as the evidence allows; t
 - Every number in the Doc comes from a Codebook support cell, a Cohort why row, or a plain count of group-tab cells stated as such ("entries logged: 6 of 7 days"); never count from memory or from a group the Sheet does not code.
 - Each finding shows one piece of evidence: a quote with its Evidence ID or, when the Doc reports selections and counts only (an unmoderated study with no Evidence tab), a sourced selection or observation with its locator (`Participant G1-P02, Q4: selected "No"`). Every quote in the Doc carries its Evidence ID, so the Evidence tab is on whenever the Doc quotes anyone.
 - Verification lines (quotes checked, cases coded) copy the numbers the scripts printed.
-- Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a complete matched pair that passes `validate --sheet`.
+- An implication may be to leave something alone ("no action yet, keep watching") when that is what the evidence supports; not every finding needs an action.
+- Serialize the findings into a JSON findings packet, give every finding `codes` (primary code first), a `support` copied from the Codebook and, when the Sheet has more than one group, the `group` that support comes from (write per-group results as separate support lines, e.g. `Group 1: 2 of 4 · Group 2: 3 of 5`), and run `python3 scripts/analysis_contract.py validate PACKET.json --sheet sheet.json` before creating the Doc; `--sheet` checks every finding's codes, support count and Evidence IDs against the coded Sheet. The field values are listed in [delivery-routing.md](references/delivery-routing.md); `tests/fixtures/findings_pilot_mock.json` with `tests/fixtures/coded_sheet_mock.json` is a simulated pair for `validate --structure-only --sheet` draft lint; it does not supply an authorized source.
 
 ## 10. Final QA and delivery
 
@@ -219,10 +228,10 @@ Then follow the [delivery rules](references/delivery-routing.md), the single aut
 
 A run is complete only when:
 
-1. the source was deidentified (P01, P02, P03 ...) before it was read, and the key file was never opened;
+1. the source was deidentified (P01, P02, P03 ...) before it was read, or (transcripts the script cannot strip) the researcher was told once that it reached the chat as written; and the key file was never opened;
 2. source quality, provenance, exact scope and guide coverage were recorded;
 3. the lens, framing, method, scope and Sheet plan were decided and recorded on the Sheet;
-4. the coded Sheet passed `sheet_contract.py validate`, with counts computed by `fill-support`;
+4. the coded Sheet passed source-bound `sheet_contract.py validate` against the immutable intake, with counts computed by `fill-support`;
 5. every retained claim traces to Sheet codes, counts and Evidence rows (or, on a counts-only Sheet, to a case and block holding that case's answer);
 6. early evidence QA ran before the Doc was written;
 7. final mode-aware QA ran, material fixes were re-checked, and no applicable check failed;

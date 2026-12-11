@@ -133,6 +133,7 @@ def evidence_rows(sheet: dict[str, Any]) -> dict[str, dict[str, str]]:
                 "case": r[h.index("Case key")],
                 "text": r[h.index("Evidence text")],
                 "source": r[h.index("Source")],
+                "locator": r[h.index("Locator")] if "Locator" in h else "",
                 "representation": r[h.index("Representation")],
             }
     return rows
@@ -196,9 +197,13 @@ def turns(path: str) -> tuple[Turn, ...]:
         owner_cols = [i for i, field in enumerate(fields) if OWNER_COLUMN.fullmatch(field)]
         out = []
         for number, row in enumerate(rows[start + 1:], 1):
+            # Stripping/filtering preserves original record IDs; physical line numbers may shift.
+            scoped = header[:2] == ["Case key", "Source row"]
+            if scoped and len(row) > 1 and row[1].isdigit():
+                number = int(row[1])
             owners = tuple((fields[i], normalize(row[i]).upper()) for i in owner_cols if i < len(row) and row[i].strip())
             for i, cell in enumerate(row[:len(header)]):
-                if i not in owner_cols:  # An ID is metadata, never the participant's words.
+                if i not in owner_cols and not (scoped and i == 1):  # An ID is metadata, never the participant's words.
                     out.append(Turn(header[i], normalize(cell), owners, number))
         return tuple(out)
     out: list[Turn] = []
@@ -416,8 +421,13 @@ def doc_quotes(markdown: str) -> list[DocQuote]:
 
 
 def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str]) -> dict[str, Any]:
-    sources = load_sources(source_paths, excluded=[sheet_path, doc_path])
     sheet = json.loads(Path(sheet_path).read_text(encoding="utf-8")) if sheet_path else None
+    markdown = Path(doc_path).read_text(encoding="utf-8") if doc_path else None
+    return audit(sheet, markdown, source_paths, excluded=[sheet_path, doc_path])
+
+
+def audit(sheet, markdown, source_paths, *, excluded=()):
+    sources = load_sources(source_paths, excluded=excluded)
     evidence = evidence_rows(sheet) if sheet else {}
     blocks = sc.sheet_facts(sheet)["blocks"] if sheet else None
     counts_only = sheet is not None and sheet.get("lens") == "unmoderated" and not any(
@@ -432,8 +442,16 @@ def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str
     # Cache only within this audit; a later run must reread a corrected source.
     source_turns = lru_cache(maxsize=None)(turns)
 
-    def judge(where: str, quote: str, case: str, source: str) -> None:
-        verdict, reason = attribute(quote, case, source, records.get(case, ""), source_turns=source_turns(source))
+    def judge(where: str, quote: str, case: str, source: str, locator: str) -> None:
+        candidates = source_turns(source)
+        record = records.get(case, "")
+        cell = re.fullmatch(r"record ([1-9]\d*) · (.+)", locator)
+        if cell and Path(source).suffix.lower() in {".csv", ".tsv"}:
+            candidates = [t for t in candidates if t.record_no == int(cell[1]) and t.speaker == cell[2]]
+            # Long exports can include later records for the same explicitly identified case.
+            if candidates and all(any(f == "case key" and v in _case_ids(case) for f, v in t.owners) for t in candidates):
+                record = cell[1]
+        verdict, reason = attribute(quote, case, source, record, source_turns=candidates)
         if verdict in {"other", "absent"}:
             missing.append({"where": where, "text": quote, "reason": reason})
         elif verdict == "unresolved":
@@ -448,10 +466,9 @@ def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str
         if source is None:
             missing.append({"where": f"Evidence {eid}", "text": quote, "reason": f"source file '{row['source']}' not found"})
         else:
-            judge(f"Evidence {eid}", quote, row["case"], source)
+            judge(f"Evidence {eid}", quote, row["case"], source, row["locator"])
 
-    if doc_path:
-        markdown = Path(doc_path).read_text(encoding="utf-8")
+    if markdown is not None:
         for n in unbalanced_lines(visible_markdown(markdown)):
             missing.append({"where": f"Doc line {n}", "text": "", "reason": "unbalanced quotation mark: open and close each quotation on one line"})
         for where, quote, eid, speakers, selection in doc_quotes(markdown):
@@ -474,7 +491,7 @@ def run(sheet_path: str | None, doc_path: str | None, source_paths: Sequence[str
                 elif source is None:
                     missing.append({"where": where, "text": quote, "reason": f"{eid}'s source file is not among the sources"})
                 else:
-                    judge(where, quote, row["case"], source)
+                    judge(where, quote, row["case"], source, row["locator"])
             elif selection:
                 case, block = selection
                 if blocks is None:

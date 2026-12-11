@@ -65,6 +65,25 @@ def priority_color(level):
         raise ValueError(f"unknown priority {level!r}; expected one of {allowed}") from exc
 
 
+# Layout contract for the native findings writer (dimensions are points).
+LETTER_TEXT_WIDTH = 468  # US Letter, one-inch margins
+_COMPACT_COLUMNS = {"support", "entries logged", "stated effort", "evidence status"}
+
+
+def findings_column_widths(headers, available=LETTER_TEXT_WIDTH):
+    """A snug label rail, then more room for prose than for short counts/statuses."""
+    n = len(headers)
+    if not n or available <= 0:
+        raise ValueError("findings tables need headers and positive printable width")
+    if n == 1:
+        return [available]
+    rail = min(80, round(available / (n + 1), 2))
+    weights = [2 if h.strip().casefold() in _COMPACT_COLUMNS else 3 for h in headers[1:]]
+    per_weight = (available - rail) / sum(weights)
+    widths = [rail] + [round(per_weight * w, 2) for w in weights[:-1]]
+    return widths + [round(available - sum(widths), 2)]
+
+
 def _ft(s, e, *, tab_id=None, **k):
     OPS.append({"type": "format_text", "start_index": s, "end_index": e, "tab_id": _tab(tab_id), **k})
 

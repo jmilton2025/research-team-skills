@@ -104,7 +104,7 @@ Header: `Code | Operational definition | Include / exclude | Evidence and prompt
 
 Header: `Objective | What evidence says | Counterexample or missing data | Confidence / severity | Next validation`
 
-One row per research objective or decision the study serves. No blank cells. Confidence / severity names the weakest of the six confidence dimensions in `SKILL.md`, in one short line.
+One row per research objective or decision the study serves. No blank cells. Confidence / severity names the weakest of the six confidence dimensions in `SKILL.md`, in one short line. Use Counterexample or missing data to say what is **not claimed**: name each singleton code or one-person observation the Doc leaves out (for example `Not claimed: ONE_OFF_CODE, 1 of 5`), so what is left out is as visible as what is reported. The same column is the "But consider" note for each pattern (the contradicting cases, where it does not hold, who it does not cover), and observations that fit no code stay there as single-source signals.
 
 ### Cohort why
 
@@ -136,4 +136,4 @@ Header: `Evidence ID | Case key | Source | Locator | Evidence text | Origin | At
 8. Cohort why counts match their case-key lists.
 9. Every block column has a Question map row; Start here has a source row per group tab and, on test runs, a Status row.
 
-The sheet check cannot see the source, so quotes are checked separately: `scripts/check_quotes.py` confirms that every verbatim Evidence row and every quotation in the Doc appears word for word inside one speaker turn (or one CSV cell) that belongs to the credited case, not a moderator, note or observation line and not another participant. A Doc quotation must cite a verbatim row. A quote it cannot tie to a speaker (no speaker labels, a name it cannot map to a case key, text across turns) comes back as `unverified`: confirm it by hand and fix the source labels or locator, or reword it without quotation marks. The reviewers confirm the rest during evidence QA.
+Operational validation also checks [the pinned deidentified intake](source-integrity.md): complete case/block coverage, exact cell content and missingness, and each Evidence locator. Only explicit `--structure-only` draft lint omits that comparison. Speaker/quote QA is additional: `scripts/check_quotes.py` confirms that every verbatim Evidence row and every quotation in the Doc appears word for word inside one speaker turn (or one CSV cell) that belongs to the credited case, not a moderator, note or observation line and not another participant. A Doc quotation must cite a verbatim row. A quote it cannot tie to a speaker (no speaker labels, a name it cannot map to a case key, text across turns) comes back as `unverified`: confirm it by hand and fix the source labels or locator, or reword it without quotation marks. The reviewers confirm the rest during evidence QA.

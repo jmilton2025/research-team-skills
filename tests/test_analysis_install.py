@@ -1,5 +1,6 @@
 """Offline teammate install smoke. Run: python3 -B tests/test_analysis_install.py -v"""
 
+import csv
 import json
 import os
 from pathlib import Path
@@ -140,7 +141,7 @@ class TeamInstallTest(unittest.TestCase):
         self.assertIn('references/coded-sheet-blueprint.md', refs)
         for ref in refs:
             self.assertTrue((self.analysis / ref).is_file(), ref)
-        for script in ('check_connections.py', 'check_quotes.py', 'build_coded_sheet.py',
+        for script in ('source_contract.py', 'check_connections.py', 'check_quotes.py', 'build_coded_sheet.py',
                        'render_findings_doc.py'):
             with self.subTest(script=script):
                 self.assertIn('usage:', self.cli(script, '--help'))
@@ -149,6 +150,36 @@ class TeamInstallTest(unittest.TestCase):
         self.install()
         fixtures = self.analysis / 'tests/fixtures'
         packet = json.loads((fixtures / 'coded_sheet_mock.json').read_text(encoding='utf-8'))
+        # Independent synthetic export: exercise the installed deidentifier and lock,
+        # rather than generating the supposed source by exporting the coded packet.
+        with (self.work / 'study.csv').open('w', newline='') as f:
+            csv.writer(f).writerows([
+                ['Tester name', 'Observation', 'Answer', 'Third day'],
+                ['Redwood', 'Found Swap on first scan of the ingredient list, unaided.', "I didn't have to search for anything.", ''],
+                ['Cobalt', 'Asked where the swaps were; moderator pointed to the Swap button.',
+                 'Is this one actually safe if you have a nut allergy?', 'Did not cook.'],
+                ['Slate', '', '', ''],
+            ])
+        receipt = json.loads(self.cli('deidentify_source.py', '--csv', 'study.csv', '--out', 'stripped.csv'))
+        blocks = {'T1':'Observation', 'Q1':'Answer', 'D3':'Third day'}
+        scope = {'groups':{'Sessions':{'file':'stripped.csv', 'sha256':receipt['stripped_sha256'],
+                                       'case_prefix':'S-', 'blocks':blocks}}}
+        (self.work / 'scope.json').write_text(json.dumps(scope))
+        pin = self.cli('source_contract.py', 'freeze', 'scope.json', '--out', 'intake.lock').strip()
+        tabs = {tab['role']:tab for tab in packet['tabs']}
+        with (self.work / 'stripped.csv').open(newline='') as f:
+            sources = {'S-'+r['Case key']: r for r in csv.DictReader(f)}
+        group = tabs['group']
+        group['header'].insert(-2,'D3 · Third day')
+        tabs['question_map']['rows'].append(['Sessions', 'D3', 'D3 · Third day', 'Post-task answer', 'Third day', 'Optional check-in'])
+        for row in group['rows']:
+            src = sources[row[0]]; row[1] = src['Source row']
+            row[7:-2] = [src[col] or '[No response]' for col in blocks.values()]
+        for row in tabs['case_coding']['rows']:
+            row[2] = sources[row[0]]['Source row']
+        for row in tabs['evidence']['rows']:
+            col = 'Observation' if row[5] in {'observed','annotation'} else 'Answer'
+            row[2:4] = ['stripped.csv', f"record {sources[row[1]]['Source row']} · {col}"]
         codebook = next(t for t in packet['tabs'] if t['role'] == 'codebook')
         # Prove fill-support recomputes a cell, not just that an already-valid fixture passes.
         col = codebook['header'].index('Sessions support and base')
@@ -159,14 +190,30 @@ class TeamInstallTest(unittest.TestCase):
         filled = json.loads((self.work / 'sheet.json').read_text(encoding='utf-8'))
         result = next(t for t in filled['tabs'] if t['role'] == 'codebook')
         self.assertEqual(result['rows'][0][col], expected_support)
-        self.assertTrue(json.loads(self.cli('sheet_contract.py', 'validate', 'sheet.json'))['ok'])
-        findings = fixtures / 'findings_pilot_mock.json'
+        self.assertFalse(json.loads(self.cli('sheet_contract.py','validate','sheet.json',expected=1))['source_verified'])
+        self.env.update(ANALYSIS_SOURCE_LOCK=str(self.work / 'intake.lock'), ANALYSIS_SOURCE_PIN=pin)
+        self.assertTrue(json.loads(self.cli('sheet_contract.py','validate','sheet.json'))['source_verified'])
+        content = json.loads((fixtures / 'findings_pilot_mock.json').read_text())
+        ledger = {r[0]:r for r in tabs['evidence']['rows']}
+        for finding in content['findings']:
+            for citation in finding['evidence']:
+                citation['source'], citation['source_locator'] = ledger[citation['id']][2:4]
+        findings = self.work / 'findings.json'
+        findings.write_text(json.dumps(content))
 
         def validate(path, expected=0):
             return json.loads(self.cli('analysis_contract.py', 'validate', path, '--sheet',
                                        'sheet.json', expected=expected))
 
         self.assertEqual(validate(findings)['sheet_crosscheck'], [])
+        canonical = (self.work / 'sheet.json').read_bytes()
+        next(t for t in filled['tabs'] if t['role']=='group')['rows'][0][-3] = 'Entry: Did not cook.'
+        (self.work/'sheet.json').write_text(json.dumps(filled))
+        rejected = json.loads(self.cli('sheet_contract.py','validate','sheet.json',expected=1))
+        self.assertTrue(any('D3' in e for e in rejected['errors']))
+        self.assertFalse(validate(findings,expected=1)['source_verified'])
+        (self.work/'sheet.json').write_bytes(canonical)
+        for _ in range(2): self.assertTrue(validate(findings)['source_verified'])
         # A valid standalone finding with the wrong support must not pass the paired check.
         mismatch = json.loads(findings.read_text(encoding='utf-8'))
         mismatch['findings'][0]['support'] = '999 of 999'
