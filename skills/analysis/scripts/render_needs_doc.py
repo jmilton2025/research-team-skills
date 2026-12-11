@@ -330,10 +330,11 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
     else:
         rows = [[_cell(h, 9, KALE, True) for h in ["Priority", "Action", "Owner", "From", "Confidence"]]]
         for a in packet.get("priority_actions", []):
-            rows.append([(_cell(esc(a["code"]), 10, "#FFFFFF", True, "center"), PRIORITY_FILL.get(a["code"], KALE)),
+            rows.append([(_cell(esc(a["code"]), 9 if len(a["code"]) > 2 else 10, "#FFFFFF", True, "center"),
+                          PRIORITY_FILL.get(a["code"], KALE)),
                          _cell(esc(a["action"]), 10, bold=a["code"] == "Guardrail"), _cell(esc(a.get("owner", "")), 9),
                          _cell(esc(a.get("from", "")), 9), _cell(esc(a["confidence"]), 9, GRAY)])
-        b.append(_grid(rows, widths=["11%", "40%", "15%", "10%", "24%"], header_bg=CASHEW, pad=4))
+        b.append(_grid(rows, widths=["14%", "38%", "15%", "10%", "23%"], header_bg=CASHEW, pad=4))
     n = 5
     # 05 other findings
     other = _other(packet)

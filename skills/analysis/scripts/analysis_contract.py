@@ -815,6 +815,12 @@ def _validate_needs_report(packet: Mapping[str, Any], mode: str | None, errors: 
             elif fid in seen:
                 errors.append(f"{path}: finding {fid!r} is used by more than one need")
             seen.add(fid)
+    for finding in _list(packet.get("findings")):
+        if isinstance(finding, Mapping):
+            for key in ("title", "analysis"):
+                if _is_nonempty_text(finding.get(key)) and re.search(r"\b(?:Finding|Signal) \d+\b", finding[key]):
+                    errors.append(f"finding {finding.get('id')!r} {key} points to a numbered finding; the Needs layout "
+                                  "has no finding numbers, so name the need or the finding instead")
     hmw = _list(report.get("hmw"))
     if not hmw or not all(_is_nonempty_text(h) and h.strip().lower().startswith("how might we") for h in hmw):
         errors.append("needs_report.hmw must list questions that start 'How might we'")

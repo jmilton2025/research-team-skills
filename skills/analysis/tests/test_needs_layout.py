@@ -161,6 +161,11 @@ class NeedsPacketRules(unittest.TestCase):
         packet["needs_report"]["snapshot"]["background"] = "Swap was found by 1 of 2 participants."
         self.assertTrue(any("snapshot.background holds a count" in e for e in self.errors(packet)))
 
+    def test_numbered_finding_references_are_rejected(self) -> None:
+        packet = pilot_needs_packet()
+        packet["findings"][0]["analysis"] = "The mirror of Finding 3: found it fast."
+        self.assertTrue(any("no finding numbers" in e for e in self.errors(packet)))
+
     def test_packets_without_layout_are_unchanged(self) -> None:
         packet = json.loads(PILOT.read_text(encoding="utf-8"))
         self.assertEqual(self.errors(packet), [])
