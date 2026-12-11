@@ -202,6 +202,12 @@ class NeedsWriter(unittest.TestCase):
         self.assertIn(">Priority<", page)
         self.assertIn(needs.PRIORITY_FILL["P0"], page)
 
+    def test_need_panels_are_light_green_with_dark_text(self) -> None:
+        page = needs.build_html(pilot_needs_packet(), SHEET_URL)
+        self.assertIn(f"background-color:{needs.PANEL_BG}", page)
+        self.assertNotIn('color:#FFFFFF;font-weight:bold">Shoppers want to:', page)
+        self.assertIn(f'color:{needs.KALE};font-weight:bold">Shoppers want to:', page)
+
     def test_status_columns_are_filled_and_others_are_not(self) -> None:
         page = needs.build_html(pilot_needs_packet(), SHEET_URL)
         self.assertIn(needs.OK_BG, page)

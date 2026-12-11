@@ -46,7 +46,8 @@ EM = "—"
 FONT = f"'{style.SANS}', Arial, sans-serif"
 KALE, LIME, CARROT, CASHEW, POM, OCHRE = style.KALE, style.LIME, style.CARROT, style.CASHEW, style.POMEGRANATE, style.OCHRE
 QUOTE, GRAY, LINE = style.QUOTE, style.GRAY, "#D9D9D9"
-PANEL_NOTE = "#CFE8D6"
+PANEL_BG = "#EEF6F0"  # subtle light green need panel (research lead, 2026-12-11)
+PANEL_NOTE = "#3C7D4E"
 OK_BG, WATCH_BG, BAD_BG = "#E3F4E3", "#FFEBD9", "#F9E0E7"
 PRIORITY_FILL = {"P0": POM, "P1": CARROT, "P2": OCHRE, "Guardrail": KALE}
 NUMBER_WORDS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
@@ -288,8 +289,8 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
     # 03 needs
     b.append(h2(3))
     for i, need in enumerate(report["needs"], 1):
-        left = (_p(f"Need {i}", 9, PANEL_NOTE, bold=True, mb=4) + _p("Shoppers want to:", 10, "#FFFFFF", bold=True, mb=2)
-                + _p(esc(need["want"]), 15, "#FFFFFF", bold=True, mb=0))
+        left = (_p(f"Need {i}", 9, PANEL_NOTE, bold=True, mb=4) + _p("Shoppers want to:", 10, KALE, bold=True, mb=2)
+                + _p(esc(need["want"]), 15, KALE, bold=True, mb=0))
         if pilot:
             lead_line = (f'<b>Validation question:</b> <span style="color:{POM};font-weight:bold">'
                          f'{esc(need["validation_question"])}</span>')
@@ -315,7 +316,7 @@ def build_html(packet: Mapping[str, Any], sheet_url: str | None = None) -> str:
             if q:
                 right.append(_p(f"<i>{esc(q['evidence_text'])}</i><span style=\"font-size:9pt;color:{GRAY}\"> {EM} "
                                 f"Participant {esc(q['participant_id'])} ({esc(q['id'])})</span>", 10, QUOTE, mt=2, mb=6))
-        b.append(_grid([[(left, KALE), ("".join(right), None)]], widths=["30%", "70%"], border=LINE, pad=10))
+        b.append(_grid([[(left, PANEL_BG), ("".join(right), None)]], widths=["30%", "70%"], border=LINE, pad=10))
         b.append(src(sorted(set(eids), key=lambda x: int(re.sub(r"\D", "", x) or 0))))
     # 04 what to do first / what to validate next
     b.append(h2(4))
