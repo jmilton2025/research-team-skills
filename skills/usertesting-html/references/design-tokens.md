@@ -10,7 +10,7 @@ so every file in a study (and across studies) stays visually identical.
   --label-ink: #2D4A3E;           /* Section banners, headers, primary text */
   --ic-bg: #FFFFFF;               /* Phone body background */
   --row-divider: #E8E8E8;         /* Cart row dividers */
-  --meta-muted: #6B7280;          /* Meta labels, secondary text */
+  --meta-muted: #535C68;          /* Meta labels, secondary text */
   --asked-bg: #F3F4F6;            /* Single-row card asked-pane background (Rule 4) */
   --added-bg: #E6F4EA;            /* Single-row card added-pane background (Rule 4) */
   --star-color: #F5A623;          /* Hero-block star rating (Rule 8) */

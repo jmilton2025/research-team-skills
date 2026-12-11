@@ -17,7 +17,7 @@ State which case applies before starting: `[ ] Independent Master exists` / `[ ]
 - [ ] Every research question in the Master has a corresponding task in the Plan's coverage matrix
 - [ ] Every failure mode in scope (per intake) is isolated in exactly one task — no task conflates two
 - [ ] Plan ↔ Script checks (run every time, not just on repair):
-  - [ ] Task count in plan = number of task blocks in script
+  - [ ] Number of plan tasks (T1–TN) = number of task parts in the script (T numbers are plan tasks, Q numbers are script questions)
   - [ ] Task ordering rules (fixed bookends, randomized middle, fixed slots) match
   - [ ] Synthesis-tail format chosen in plan = format used in script
   - [ ] Script's flat Q1–QN count is consistent with the plan's task list + synthesis tail + demographics (manual sanity check — the plan has no single aggregate-count field)
@@ -53,5 +53,5 @@ Use the same three tags whether this is a fresh build's triangulation or a repai
 ## Sign-off
 
 - [ ] Every Blocker resolved or explicitly accepted with a documented reason
-- [ ] Every divergence from the Master documented in the script header (not silently reconciled)
+- [ ] Every divergence from the Master recorded in the triangulation report, and in "Notes for the Programmer" when needed (not silently reconciled)
 - [ ] Open-blockers summary written (sample size, session length, self-assumed intake answers, pipeline-invocation status)

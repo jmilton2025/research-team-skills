@@ -1,5 +1,5 @@
 {
- "topic": "Meals Remix Pill Design",
+ "topic": "Example Study: Pantry List Filter Chips",
  "title": "Unmoderated Usability Test Script",
  "context": [
   "Q4 2026",
@@ -29,7 +29,7 @@
  "key_information": [
   [
    "Goal",
-   "Learn whether customers notice the Remix pills and read them as recipe changes, not filters, and which design, Variant A or Variant B, gets them to a recipe that fits in one or two taps."
+   "Learn whether customers notice the filter chips and read them as ways to narrow a list, not as new lists, and which design, Design A or Design B, gets them to the item they want in one or two taps."
   ],
   [
    "Format",
@@ -37,15 +37,15 @@
   ],
   [
    "Participants",
-   "12 people who viewed or shopped a Meals recipe in the past 90 days. At least 4 cook around a dietary restriction. A mix of iOS and Android. No Instacart employees."
+   "12 people who used a saved list in the past 90 days. At least 4 keep more than one list. A mix of iOS and Android. No employees of the company."
   ],
   [
    "Versions",
-   "Everyone tries both designs. 6 people see Variant A first, 6 see Variant B first."
+   "Everyone tries both designs. 6 people see Design A first, 6 see Design B first."
   ],
   [
    "Prototypes",
-   "Figma Variant A and Variant B [TBD — fill in] links"
+   "Prototype Design A and Design B [TBD — fill in] links"
   ],
   [
    "Length",
@@ -197,7 +197,7 @@
   ],
   [
    "Two versions",
-   "Version 1 shows Variant A, then Variant B. Version 2 shows Variant B, then Variant A. 6 people each; how people are assigned: [TBD — fill in]."
+   "Version 1 shows Design A, then Design B. Version 2 shows Design B, then Design A. 6 people each; how people are assigned: [TBD — fill in]."
   ],
   [
    "No logic, no shuffling",
@@ -209,7 +209,7 @@
   ],
   [
    "Recording",
-   "Only with consent; recordings stay with the Meals team. Consent wording: [TBD — confirm ResOps standard language]."
+   "Only with consent; recordings stay with the research team. Consent wording: [TBD — confirm your team's standard language]."
   ],
   [
    "Not asked, to keep the plan's one comparison question",

@@ -20,29 +20,37 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>UT Stimuli — Single-Row Card</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Recipe items</title>
 <style>
   :root {
     --ic-green: #0AAD0A;
     --label-ink: #2D4A3E;
     --ic-bg: #FFFFFF;
     --row-divider: #E8E8E8;
-    --meta-muted: #6B7280;
+    --meta-muted: #535C68;
     --asked-bg: #F3F4F6;
     --added-bg: #E6F4EA;
     --star-color: #F5A623;
     --conditional-bg: #FEF3C7;
     --conditional-border: #F59E0B;
+    --page-bg: #F5F5F5; /* Page background around the phones (not part of the phone UI) */
+    --ref-banner-bg: #111827; /* Researcher/programmer banner background */
+    --ref-banner-ink: #FBBF24; /* Researcher/programmer banner text */
+    --thumb-placeholder: #DDDDDD; /* Placeholder behind an image that has not loaded */
+    --on-accent: #FFFFFF; /* Text on the green accent */
+    --flag-bg: #FEE2E2; /* Flag badge background */
+    --flag-ink: #B91C1C; /* Flag badge text */
   }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F5F5F5; margin: 0; padding: 32px; color: var(--label-ink); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--page-bg); margin: 0; padding: 32px; color: var(--label-ink); }
 
   .internal-ref-banner {
-    background: #111827; color: #FBBF24; font-family: "SF Mono", Menlo, monospace;
+    background: var(--ref-banner-bg); color: var(--ref-banner-ink); font-family: "SF Mono", Menlo, monospace;
     font-size: 12px; font-weight: 700; letter-spacing: 0.03em;
-    padding: 6px 14px; border-radius: 4px 4px 0 0; display: inline-block;
+    padding: 6px 14px; border-radius: 4px 4px 0 0; display: none;
   }
-  .fielding-mode .internal-ref-banner { display: none; }
+  .researcher-review .internal-ref-banner { display: inline-block; }
 
   .stimulus-section { margin-bottom: 48px; max-width: 520px; }
 
@@ -68,7 +76,7 @@
      stakeholder/training decks. Remove for any fielded unprompted-reaction card. */
   .mismatch-pill {
     display: inline-block; font-size: 10.5px; font-weight: 700;
-    background: #FEE2E2; color: #B91C1C; padding: 2px 8px; border-radius: 999px;
+    background: var(--flag-bg); color: var(--flag-ink); padding: 2px 8px; border-radius: 999px;
     margin-top: 6px;
   }
 
@@ -93,6 +101,10 @@
     border-radius: 3px;
     margin-right: 10px;
     vertical-align: middle;
+  }
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    .asked-pane, .added-pane { padding: 10px; overflow-wrap: anywhere; }
   }
 </style>
 </head>

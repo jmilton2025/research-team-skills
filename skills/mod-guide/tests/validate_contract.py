@@ -98,7 +98,7 @@ class ModGuideCrossFileContractTest(unittest.TestCase):
         shared_review = (
             SKILL_DIR.parent / "two-reviewer-agent-check" / "SKILL.md"
         ).read_text(encoding="utf-8")
-        self.assertIn("Two other researchers", shared_review)
+        self.assertIn("Two AI reviewer agents", shared_review)
         self.assertIn("Classify quotation purpose", shared_review)
         self.assertIn("authored content, not evidence quotations", shared_review)
         self.assertIn("not a factual-check exemption", shared_review)

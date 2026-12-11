@@ -39,6 +39,8 @@ Never use "Written response." Always pick from:
 3. **MULTI-SELECT** — taps one or more options
 4. **DRAG-TO-RANK** — drags items into order (optional; many studies use single-choice + escape or verbal ranking instead)
 
+A **rating scale** is not a fifth type: build it as a SINGLE CHOICE question whose options are the scale points, in scale order (Rule 9: never randomize a scale).
+
 **Why:** Written response on UserTesting produces shallow surface answers — verbal elicits richer reasoning.
 
 ### 2. 4-way platform tagging (anti-platform-bug)
@@ -136,7 +138,7 @@ For verbal responses, allow ONE probe with "Anything else?" if the answer is sho
 | Question type | Randomize? | Why |
 |---|---|---|
 | Action ladder | Do NOT randomize | Order is ordinal |
-| Side-by-side comparison ("image 1 or image 2?") | Randomize L/R of the **physical stimulus**, not the option labels | Position bias on stimulus; labels stay stable |
+| Two-option A/B side-by-side comparison ("image 1 or image 2?") | Randomize L/R of the **physical stimulus**, not the option labels (an asked-vs-delivered comparison keeps the source as Image 1) | Position bias on stimulus; labels stay stable |
 | Recap multi-select | Do NOT randomize | Preserve recipe/item order so participants match the recap |
 | Pain-point single choice | Randomize first N, pin escape option ("all the same") LAST | Lets users opt out of forcing a preference |
 | Stack-rank with no escape | Do NOT randomize | Goal is hierarchy detection |
@@ -196,7 +198,7 @@ Whenever a question references one of two stimuli in a side-by-side comparison, 
 
 This rule governs participant-facing question wording only. A plan doc describing layout internally as "asked left, result right" is fine — that's shorthand for the researcher/programmer, not text a participant reads.
 
-The physical stimulus shown as Image 1 vs Image 2 is still randomized via within-task randomization — labels stay stable; position is what randomizes.
+In a two-option A/B comparison, the physical stimulus shown as Image 1 vs Image 2 is still randomized via within-task randomization — labels stay stable; position is what randomizes. In an asked-vs-delivered comparison the source stays Image 1 and is not randomized (see [[usertesting-html]]).
 
 ### 15. Instruction CTA must echo stimulus button text verbatim
 
@@ -235,9 +237,7 @@ First screen = warm intro that:
 
 ### 19. Personal-preference caveat — required
 
-Adapt the wording to the subject, but always include:
-
-*"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working — not on whether you personally like the content or have a personal dietary/health restriction (an allergy, for example). Imagine you're [acting on behalf of] someone who [engages with all of these] without any issue."*
+Adapt the wording to the subject. **Intro caveat (one rule, identical in the plan and the script).** Always include: *"These [items] are just examples for the study. Please answer based on what's in the [interface] and how it's working, not on whether you personally like the content or have a personal restriction (an allergy, for example)."* Add the proxy sentence *"Imagine you're [acting on behalf of] someone who [engages with all of these] without any issue."* only when the study is a proxy or caregiver scenario (shopping or deciding for someone else) where personal taste could contaminate answers. For a solo-user or perception-only study (for example "does this label look accurate to you"), leave the proxy sentence out: a caveat that does not fit the subject is worse than none.
 
 **Why:** prevents refusals based on personal taste rather than UX evaluation. Without this, you lose data on every item a participant personally objects to.
 
@@ -293,28 +293,28 @@ Built from a four-group behavioral study whose scripts took 5 rounds before thes
 
 ### 27. Every script Doc uses the team design (updated 2026-12-07)
 
-Whenever a script goes into a Google Doc (a hand-off from `/mod-guide`, a teammate's request, or a review copy for a manager or stakeholder), it uses the one team design in `references/script-doc-design.md`: study topic, title, context line, RACI bullets, then "Study Overview" as one two-column table with dark-green **Key Information**, **Script** and **Notes for the Programmer** bands. Inside the Script band, group the questions under one type label per group ("Verbal response", "Single choice") instead of tagging every question, number them Q1…QN straight through, and show answer options as checkboxes. Build it only with `scripts/script_doc_layout.py` (write the spec, `build`, then read back until it prints PASS); never restyle by hand or layer another template on top. For a study with several groups, one tab per group, each built the same way. Strip what a reviewer doesn't need: timings ("Verbal response — 2 min"), question maps, method appendix, sources. The full programmer version (Output structure below) stays a separate file.
+Whenever a script goes into a Google Doc (a hand-off from `/mod-guide`, a teammate's request, or a review copy for a manager or stakeholder), it uses the one team design in `references/script-doc-design.md`: study topic, title, context line, RACI bullets, then "Study Overview" as one two-column table with dark-green **Key Information**, **Script** and **Notes for the Programmer** bands. Inside the Script band, group the questions under one type label per group ("Verbal response", "Single choice") instead of tagging every question, number them Q1…QN straight through, and show answer options as checkboxes. Build with the shared `scripts/script_doc_layout.py` design builder; then release through `scripts/release_script.py`. A layout-only PASS does not release the script. Do not restyle it by hand. For a study with several groups, one tab per group, each built the same way. Strip what a reviewer doesn't need: timings ("Verbal response — 2 min"), question maps, method appendix, sources. The full programmer version (Output structure below) stays a separate file.
 
-**Why:** on 2026-12-07 the research lead redesigned the demo Doc and set it as "the final document whenever my teammates ask for or run the unmoderated test script."
+**Why:** one shared design means every script a teammate asks for, runs or reviews looks the same and is read the same way.
 
 ### 28. Review and fix passes keep the approved layout; agent edits go to a labelled copy (added 2026-11-18)
 
-On 11-18 a four-agent review ("master reviewer fixes the doc") rewrote the layout of the approved scripts, packed 2–3 questions into single prompts and put the internal Maze setup inside the participant copy. The researcher had to say "you completely changed the format… ask one question at a time" and then "don't make any changes to the original document" (pasted 4×). **what the researcher means:** reviewers fix content, never the approved format, and the researcher must always be able to tell whose version is whose.
+An earlier four-agent review rewrote the layout of approved scripts, packed 2–3 questions into single prompts and put the internal Maze setup inside the participant copy. **Why this rule:** reviewers fix content, never the approved format, and the researcher must always be able to tell whose version is whose.
 
 1. **Layout is locked.** A review or fix pass changes wording inside the existing structure: same sections, order, checklist style, question numbering. Restructuring needs the researcher's OK first.
-2. **One question per prompt, checked by script.** After every agent pass and before showing any version, run `python3 scripts/check_one_question.py <doc.json|script.md>` (this folder). COMPOUND → split the card and rerun. BUILDER NOTE from an unconfirmed CTA placeholder → confirm the CTA (Rule 15); never split or rename it. A PASS is a linter result on the cards it read: a person still checks each card has one intent, and the report's card count must match the script's Q count. Proven 11-18: it flags 9 of 39 prompts in the rejected version and passes the final (0 of 57).
+2. **One question per prompt, checked by script.** After every agent pass and before showing any version, run `python3 scripts/check_one_question.py <doc.json|script.md> --expected N` on each copy (N from the approved slot list, not the export). COMPOUND → split the card and rerun. BUILDER NOTE from an unconfirmed CTA placeholder → confirm the CTA (Rule 15); never split or rename it. A PASS is a linter result on the cards it read: a person still checks each card has one intent, and the report's card count must match the script's Q count. Proven 11-18: it flags 9 of 39 prompts in the rejected version and passes the final (0 of 57).
 3. **Participant copy only.** Maze setup, programmer notes and timings go in their own tab ("Maze setup, not participant facing"), never in a group's script.
 4. **Agent rewrites go to a new copy unless the researcher said "edit the original".** Put `Edited by <Claude Code / model> · <date, time PT>` at the top of every tab so the researcher can compare it with Codex/ChatGPT copies. Leave the original untouched and give both links. When the same request runs in 2+ chats or apps, each writes its own labelled copy. Only one named writer touches the main Doc.
 5. **Reviewing one group's Maze test:** first name the group from the Maze title or tab, and load that group's definition from the current study's brief and recruitment rules. Review it for that group only, using that study's own recruitment rules (screener or not), never an earlier study's. When the researcher asks for "a list of what to change", give a numbered list, not a table.
 6. **“Take the test” / “is it ready to field?” requires a manual walkthrough.** The helper cannot verify a stable, platform-owned preview signal. An HTTPS Maze URL, a query parameter, and participant-facing “preview” text are not proof. Do not automate opening blocks, entering answers, or submitting responses in any browser. Ask the researcher to open **Preview from the study builder**, independently confirm it is not the participant experience, and manually walk the intended persona through to Thank you. If preview mode cannot be confirmed, stop. For multiple personas, record the last block reached separately for each manual walk. Until there is walkthrough evidence, say **“Not walked”**, not “ready.” A redacted text export can support a wording review, not a fielding verdict.
    - **Optional link check (not a walkthrough):** Only with permission to contact Maze, run `node scripts/maze_walk.js <new-local-report.md>` with a current Node runtime. Supply the link through a protected stdin pipe or an already-set `MAZE_PREVIEW_URL`, never as a command-line argument or shell-history literal. This sends one HTTPS HEAD request; the destination can log that request. No cookies, redirect following, page scripts, or answers. The helper checks the response URL’s origin and refuses redirects, unsupported HEAD responses, and origin changes. Exit 0 means **link check only**, not preview verification. Exit 3 means refused; exit 1 means input, network, or output failure. Do not retry with a browser. Use a new file in a private directory; the report contains no URL, page text, or study identifiers.
-7. **Maze facts and change lists (2026-11-20).** Maze has no automatic branching. Rule: **every participant sees every question**, so write questions everyone can answer, with an "I don't remember / doesn't apply" option. Never write builder or routing notes in participant copy ("(Set skip in builder)", "skip ahead"). `check_one_question.py` now fails on them. When the researcher asks "what do I change in Maze?", reply in the chat with a paste-ready numbered list, no table and no file: `N. Block <n> "<title>": replace "<old>" with "<new>"` (or add/delete). End with one line saying what the researcher does next, e.g. "Next: paste 1–6 into Maze, then confirm the manual preview walkthrough". When the researcher pastes Maze AI's reply and asks "so what do I do?", give the one next click or paste, not a new review. She asked "so what do I do?" 3× and "give me the whole list here" 3× on 11-19.
+7. **Maze facts and change lists (2026-11-20).** Team policy for Maze studies: no branching or skip logic (we have not confirmed what the Maze plan in use supports, so check it before changing this). Rule: **every participant sees every question**, so write questions everyone can answer, with an "I don't remember / doesn't apply" option. Never write builder or routing notes in participant copy ("(Set skip in builder)", "skip ahead"). `check_one_question.py` now fails on them. When the researcher asks "what do I change in Maze?", reply in the chat with a paste-ready numbered list, no table and no file: `N. Block <n> "<title>": replace "<old>" with "<new>"` (or add/delete). End with one line saying what the researcher does next, e.g. "Next: paste 1–6 into Maze, then confirm the manual preview walkthrough". When the researcher pastes Maze AI's reply and asks "so what do I do?", give the one next click or paste, not a new review.
 
 ### 29. The approved plan's question budget wins (added 2026-12-04)
 
 When the approved plan names how many questions a part gets (for example "then one question comparing the two variants"), that count includes required follow-ups. Write exactly that many: for "one comparison question", one comparison card and no separate required "why" (Rule 13 applies only when the plan allows a follow-up). Rules 10 (recap), 11 (pain point), 21 (directive closing) and the demographics block are added only when the plan asks for them or leaves room for them; otherwise the study ends with its last planned question and the display-only thank-you card (Rule 20). The budget limits the parts whose count the plan names; parts it doesn't name (for example pre-task warm-ups) stay lean under Rules 26.2 and 26.3 and never add a second question about a named part. List anything dropped for budget in the Programming Instructions as "not asked: outside the plan's question budget".
 
-**Why:** the 2026-12-04 Remix check found an unmoderated script that asked the plan's one comparison question plus a separately numbered reason and a synthesis battery, which broke the approved protocol.
+**Why:** an internal check found an unmoderated script that asked the plan's one comparison question plus a separately numbered reason and a synthesis battery, which broke the approved protocol.
 
 ## Standing preferences
 
@@ -353,7 +353,7 @@ The script deliverable contains:
 7. Run the 4-way tagging audit: every Q has header tag + block label + spoken trailer + programming opener. If MULTI-SELECT appears, banner declares it.
 8. Run the wording audit: CTA quotes match stimulus button wording verbatim (Rule 15); side-by-side wording uses "image 1 / image 2" (Rule 14); verbal follow-ups use the standard "previous option" wording (Rule 13).
 9. Run a time-budget check: tally realistic per-question time (~10–15 sec for SINGLE CHOICE/MULTI-SELECT, ~20–30 sec for a standard VERBAL, ~60 sec for anything tagged `~60 sec`) against the session-length target from intake (a `/mod-guide` hand-off carries the researcher’s chosen length; if a standalone or incomplete intake lacks a target, estimate the workload, keep the estimate out of participant copy, mark the target fit "unverified", and confirm the session length with the researcher before launch; never assume one). Flag it if the total leaves less than ~15% slack for stimulus-reading and platform lag — don't ship an overloaded script silently.
-10. Deliver the script as a Google Doc, always (added 2026-12-07: never a Markdown or .md file as the final output, test runs included). Write the spec, run `scripts/script_doc_layout.py build` into the destination the researcher confirmed (on a `/mod-guide` hand-off it is passed along; a test run goes to a private destination, `test_artifact: true`, title `[TEST] …`), and only after it prints PASS end with **Here is your Google Doc:** and the verified link. Never launch the browser for the researcher.
+10. Deliver the script as a Google Doc, always — the native reader is the final handoff, never a Markdown substitute. Build only in the confirmed empty destination with `scripts/script_doc_layout.py build` (test run: private destination, `test_artifact: true`, `[TEST] …` title). **Required final command:** `python3 scripts/release_script.py --doc-id ID --spec spec.json --program programming.md --expected N`. This is a read-only fetch of all tabs; use `--doc reader.json` for an authorized connector’s full native readback. For multiple group tabs, verify each spec/copy with `--tab-id` and `--total-expected` as in `references/script-doc-design.md`. Zero, missing, duplicated or compound prompts block delivery; never rebuild an existing Doc just to repeat the gate. Only after it passes, end with **Here is your Google Doc:** and the verified link. Do not open the researcher’s browser.
 
 ## Bundled resources
 
@@ -362,7 +362,7 @@ The script deliverable contains:
 - `references/closing-card-templates.md` — warm thank-you cards and directive closing prompts
 - `references/probing-rule-cheatsheet.md` — when to probe, how to probe, soft vs. accusatory wording
 - `references/script-doc-design.md` + `references/script-doc-style.json` — the team Google Doc design for every script (Rule 27) and its exact values
-- `scripts/script_doc_layout.py` — builds the Doc from a spec in 5 revision-bound phases and verifies it (`validate`, `plan`, `build`, `verify`); example spec in `tests/fixtures/example-script-spec.json`
+- `scripts/script_doc_layout.py` — builds the Doc from a spec in 6 revision-bound phases and verifies it (`validate`, `plan`, `build`, `verify`); example spec in `tests/fixtures/example-script-spec.json`
 
 ## Hand-offs
 
