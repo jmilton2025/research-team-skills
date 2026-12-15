@@ -129,7 +129,8 @@ This skill must work for any researcher right after install, with no personal se
 | [`references/report-critic.md`](references/report-critic.md) | Step 6 (Report Critic checklist, personas, common report failures) |
 | [`references/methodology.md`](references/methodology.md) | The researcher asks why a rule exists, the audience or method is unusual (diary, mixed methods, a self-initiated pitch), or an insight or recommendation is hard to word; it also lists the sources |
 | [`references/instacart-slides-deck.md`](references/instacart-slides-deck.md) | Step 8 (deck build, verification, fallbacks) |
-| [`../../references/output-status-and-labeling-conventions.md`](../../references/output-status-and-labeling-conventions.md) | Any mock, demo or test run |
+| [`../../references/output-status-and-labeling-conventions.md`](../../references/output-status-and-labeling-conventions.md) | Any mock, demo or test run (the path is from the skill's real folder: follow the link when the skill is installed as a symlink) |
+| [`references/review-page.md`](references/review-page.md) | The researcher asks for fewer questions or a review page (Review-page flow, Step 4) |
 
 ## System instructions
 
@@ -212,7 +213,7 @@ Ask the researcher for the raw material. Accept any format: Google Doc URL, past
 >
 > For each step I'll show you a draft — you can accept it, pick what to keep, or brainstorm with me to refine it. Once everything's approved, I'll run a critique pass and a two-reviewer check, fold in the fixes, and only then produce your report.
 >
-> If you'd rather see the whole thing drafted at once instead of step-by-step, just say so.
+> Prefer fewer questions? Say **review page**: I'll draft every slide and show them on one page for a single approval before anything is built. Or say **whole draft** to see it all as text.
 >
 > Starting with **Section 1 — Setup & Framing.**
 
@@ -340,6 +341,8 @@ After Section 4 is locked, tell the researcher exactly what happens next so they
 
 **Whole-draft override:** if the researcher explicitly asks to see the whole report drafted at once instead of item-by-item, skip the per-item approval loop but still show the complete draft for approval, then run the same critique → two-reviewer check → produce-deliverable sequence. The override changes *how content is approved*, not the quality gate or the deliverable steps.
 
+**Review-page flow** (the researcher asks for fewer questions or a review page): after Step 1's facts (audience, owners, anything the sources lack), draft every item, run the Step 6 critique, fill the deck slides in a scratch folder (Step 8.1, steps 4–7), and show them on one review page from `scripts/build_review_page.py` (approve or change per slide, one Copy my review). That approval locks the content; Step 7 then runs on it, reviewer fixes that change approved wording come back in one pop-up, and Step 8 publishes the reviewed files. Details: [`references/review-page.md`](references/review-page.md).
+
 ---
 
 ## OUTPUT TEMPLATES
@@ -353,7 +356,7 @@ The report templates for every variant (Product / PM, Executive, Engineering) ar
 1. **BLUF discipline** — The first 3 sentences answer: what / so what / now what. No methodology in the BLUF.
 2. **Finding → Insight → Recommendation separation** — Never merge rungs. If the researcher's raw input mixes them, split them before writing.
 3. **Evidence gate** — Every finding needs ≥1 verbatim quote OR a specific quantitative observation with denominator. Strong patterns get up to three hero quotes from different participants.
-4. **Participant coding** — Use P01, P02. Never names. Add one demographic tag ("P04, 34F, weekly shopper").
+4. **Participant coding** — Use P01, P02, always two digits (never P1, which reads as a priority). Never names. Add one demographic tag ("P04, 34F, weekly shopper").
 5. **Never clean up quotes** — Preserve "um," hedges, grammar. Cleaned quotes read as fabricated.
 6. **Numbers with denominator for small n** — "7 of 10," not "70%", when n < 20. The n < 20 cut-off is a common working threshold, not a published standard.
 7. **Tense discipline** — Findings: past. Insights: present. Recommendations: imperative.
@@ -375,7 +378,7 @@ The report templates for every variant (Product / PM, Executive, Engineering) ar
 23. **Severity isn't priority** — Usability severity (when the analysis rated it) says how bad a problem is; P0/P1/P2 is the business call on when to fix it, weighing reach, cost and strategy. Show both when both exist.
 24. **Evaluative studies may stop at findings** — When a finding already answers an evaluative question, don't manufacture an insight. Every recommendation still traces to a finding or an insight.
 25. **A length limit is a ceiling, not a target** — Don't pad to a page or slide count or add empty boilerplate sections. Splitting a slide to keep its evidence is not padding.
-26. **Confidence sets the wording** — Carry each claim's confidence from the analysis when it has one (`/analysis` rates High / Medium / Low). High: state it directly. Medium: attribute or bound it ("among the 5 weekly shoppers…"). Low: only as a limitation or an open question, never as a finding with a claim heading, a priority pill or its own slide (in the Engineering variant a single sighting can be an edge-case lead). A draft recommendation whose only evidence is Low becomes a "check first" step (find out X before building Y) that the researcher approves, or moves to Open Questions; it never keeps its original priority. Unverified: leave it out, and name the missing evidence if the gap matters.
+26. **Confidence sets the wording** — Carry each claim's confidence from the analysis when it has one (`/analysis` rates High / Medium / Low). High: state it directly. Medium: attribute or bound it ("among the 5 weekly shoppers…"). Low: only as a limitation or an open question, never as a finding with a claim heading, a priority pill or its own slide (in the Engineering variant a single sighting can be an edge-case lead). A draft recommendation whose only evidence is Low becomes a "check first" step (find out X before building Y) that the researcher approves, or moves to Open Questions; its priority then says when the check runs (the researcher's call, shown beside its severity, rule 23), and no title or note may promise other timing. Unverified: leave it out, and name the missing evidence if the gap matters. Simulated or mock input rated Low only because it is simulated: say so once (test labels, Methodology), then word each claim by its own count instead of moving everything to Open Questions.
 27. **Answer the plan in its own words** — When a research plan exists, answer each of its research questions, give each hypothesis a verdict, and use its decision terms (go / narrow / no-go, or the study's own) unchanged. No synonyms.
 
 ---
@@ -434,7 +437,7 @@ This is the last step. The deck is produced only after the critique (Step 6) and
 2. Create the deck from the Slides type (the artifacts `guide` with intent `slides` names it). Title by variant: `[Study title] · Research Report`, `· Exec Brief` or `· Eng Report`.
 3. Install the design system **marked default** in the design-system list (never pick by name), with its version from reading its README, in folder `instacart`; copy its tokens file if it has one, then its carrot mark (reference, build step 2).
 4. Copy only the template slides the variant uses (`assets/instacart-deck/project/`) to a scratch folder; set the title, slide order, sections and creation time in `deck.json`.
-5. Fill every placeholder with the approved content only (one slide per finding, one numbered row per recommendation). Keep every denominator and hedge when shortening; split a slide rather than drop evidence. Missing required values become `[FLAG: …]`; optional fields with no input are deleted. Priority pills say P0 / P1 / P2 only (timing only in the researcher's own words; a confirming finding gets WHAT WORKED · KEEP). Split the executive summary onto `exec-summary-2` whenever it runs over its length budget (reference, build step 5). The closing footer says "Review pending" until the researcher signs off.
+5. Fill every placeholder with the approved content only (one slide per finding, one numbered row per recommendation). Keep every denominator and hedge when shortening; split a slide rather than drop evidence. Missing required values become `[FLAG: …]`; optional fields with no input are deleted. Priority pills say P0 / P1 / P2 only (timing only in the researcher's own words; a confirming finding gets WHAT WORKED · KEEP). Split the executive summary onto `exec-summary-2` whenever it runs over its length budget (reference, build step 5). The closing footer says "Review pending" until the researcher signs off. Copy every link from the source files, never retype it; keep evidence IDs and question numbers in the notes and appendix; the RACI goes on the appendix's People row and the cover stays clean (reference, build step 5).
 6. Replace every speaker note with presenter talking points only (no builder guidance or AI commentary; notes ship with PowerPoint downloads).
 7. Mock runs and demos: the TEST ARTIFACT pill under the cover title, with the exact wording from the labeling conventions file, and `TEST · simulated · ` at the start of every slide's footer.
 8. Publish: index, shared style and cover first, then the remaining slides.
