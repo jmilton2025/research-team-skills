@@ -129,7 +129,7 @@ Every recommendation is a row in a table with these columns:
 Use a real named owner from the current study team when generating a live report — never carry over a name from this reference doc's own example, and never leave a team name standing in for a person (per Rule: "Owner is a named human, not a team").
 
 **Rules:**
-- **Priority emoji leads.** 🔴 P0 (ship this quarter) / 🟡 P1 (next quarter) / 🟢 P2 (backlog).
+- **Priority emoji leads.** 🔴 P0 / 🟡 P1 / 🟢 P2, highest to lowest. Add timing (e.g. "ship this quarter") only when the researcher defined their priorities that way; never a default timeline the study didn't set.
 - **Owner is a named human**, not a team.
 - **Every rec cites an insight number.** Traceable to evidence.
 - **Effort and impact are T-shirt sizes** (S/M/L). Not hours.

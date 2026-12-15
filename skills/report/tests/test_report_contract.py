@@ -162,7 +162,7 @@ class DeckTemplate(unittest.TestCase):
             self.assertTrue((DECK / "slides" / f"{slide}.html").exists(), slide)
         ref = read(REFS / "instacart-slides-deck.md")
         for slide in re.findall(r"`([a-z0-9-]+)`", ref.split("## Slides per variant", 1)[1].split("## What goes where", 1)[0]):
-            if slide in {"method-learnings", "exec-summary-2"} or slide.endswith("-N"):
+            if slide == "method-learnings" or slide.endswith("-N"):
                 continue
             if (DECK / "slides" / f"{slide}.html").exists() or slide.startswith("finding-"):
                 continue
@@ -175,6 +175,150 @@ class DeckTemplate(unittest.TestCase):
     def test_test_label_source_keeps_its_dash(self):
         self.assertIn("TEST ARTIFACT", read(LABELS))
         self.assertIn(EM, read(LABELS))
+
+
+class DeckPriorityAndFit(unittest.TestCase):
+    """Fixes from the 2026-12-10 mock run: no default timeline, a what-worked pill, a summary that fits."""
+
+    def setUp(self):
+        self.slides = {p.stem: read(p) for p in (DECK / "slides").glob("*.html")}
+        self.css = read(DECK / "deck.css")
+        self.ref = read(REFS / "instacart-slides-deck.md")
+        self.skill = read(SKILL)
+
+    def test_slides_add_no_priority_timeline(self):
+        for name, html in self.slides.items():
+            for word in ("quarter", "backlog"):
+                self.assertNotIn(word, html.lower(), f"{name}.html says '{word}'")
+        self.assertIn('<p class="prio p0">P0</p>', self.slides["finding-1"])
+        self.assertIn('<p class="prio p1">P1</p>', self.slides["finding-2"])
+        self.assertIn('<p class="key">[Optional: P0 / P1 / P2 timing in the researcher’s own words', self.slides["recommendations"])
+
+    def test_rules_take_timing_from_the_researcher_only(self):
+        self.assertNotIn("SHIP THIS QUARTER", self.ref)
+        self.assertIn("Priority labels say P0 / P1 / P2 and nothing more by default", self.ref)
+        self.assertIn("A timeline nobody set is an added claim", self.ref)
+        self.assertIn("unless the researcher defined their priorities that way", self.skill)
+        self.assertNotIn("P0 ship this quarter", read(REFS / "output-templates.md"))
+        self.assertNotIn("P0 (ship this quarter)", read(REFS / "methodology.md"))
+
+    def test_what_worked_pill_is_sanctioned_and_distinct(self):
+        backgrounds = {}
+        for cls in ("p0", "p1", "p2", "keep"):
+            match = re.search(r"^\." + cls + r" \{ background: (#[0-9A-Fa-f]{6});", self.css, flags=re.M)
+            self.assertIsNotNone(match, cls)
+            backgrounds[cls] = match.group(1).upper()
+        self.assertEqual(len(set(backgrounds.values())), 4, backgrounds)
+        self.assertIn("WHAT WORKED · KEEP", self.slides["finding-1"])
+        self.assertIn("WHAT WORKED · KEEP", self.slides["finding-2"])
+        self.assertIn("class `prio keep`", self.ref)
+        self.assertIn("“KEEP” in an executive-summary row", self.ref)
+        self.assertIn('label it "What worked · keep"', self.skill)
+        self.assertIn("never a red P0", self.skill)
+
+    def test_exec_summary_budget_and_split_slide(self):
+        summary, split = self.slides["exec-summary"], self.slides["exec-summary-2"]
+        self.assertIn('class="cashew exec"', summary)
+        bottom_line = summary.split('<div class="bottom-line">', 1)[1].split('<div class="top-findings">', 1)[0]
+        self.assertIn('class="lead"', bottom_line)
+        self.assertIn('class="sample-line"', bottom_line)
+        self.assertIn('id="exec-summary-2"', split)
+        self.assertIn('class="top-findings"', split)
+        self.assertIn('class="decision"', split)
+        self.assertNotIn('class="lead"', split)
+        self.assertIn(".exec-grid > .bottom-line:only-child { grid-column: 1 / -1; }", self.css)
+        for phrase in ("title 90 characters, lead (sentences 2–3) 220, three top findings of 80",
+                       "Decision ask 150, sample line 150", "The fit check (step 9) is the backstop, not the trigger"):
+            self.assertIn(phrase, self.ref)
+        self.assertIn("about 90 characters; sentences 2 and 3 together about 220 characters", self.skill)
+        self.assertIn("Split the executive summary onto `exec-summary-2`", self.skill)
+
+
+class RemixTestRunFixes(unittest.TestCase):
+    """Fixes from the 2026-12-11 live test on the simulated Meals Remix analysis."""
+
+    def setUp(self):
+        self.slides = {p.stem: read(p) for p in (DECK / "slides").glob("*.html")}
+        self.css = read(DECK / "deck.css")
+        self.ref = read(REFS / "instacart-slides-deck.md")
+        self.skill = read(SKILL)
+
+    def test_cover_is_clean_and_raci_moves_to_the_appendix(self):
+        cover = self.slides["cover"]
+        for cls in ("cover-raci", "conf-pill", "cover-sub"):
+            self.assertNotIn(cls, cover)
+            self.assertNotIn("." + cls, self.css)
+        self.assertIn('<p class="conf">Proprietary &amp; Confidential</p>', cover)
+        self.assertIn("RACI on the appendix's People row", cover)
+        self.assertIn(".cover-title { font-size: 80px;", self.css)
+        people = self.slides["appendix"].split('<td class="label-cell">People</td>', 1)[1].split("</tr>", 1)[0]
+        for role in ("Responsible", "Accountable", "Consulted", "Informed"):
+            self.assertIn(role, people)
+        self.assertNotIn("RACI stays on the cover", self.ref)
+
+    def test_finding_slides_have_a_dissent_line(self):
+        for name in ("finding-1", "finding-2"):
+            self.assertIn('class="finding-dissent"', self.slides[name])
+        self.assertIn(".finding-dissent {", self.css)
+        self.assertIn("“Disagreed: …” line", self.ref)
+
+    def test_questions_slide_holds_three_questions_and_a_hypothesis_line(self):
+        q = self.slides["questions"]
+        self.assertEqual(q.count('<div class="card"><h3>[RQ'), 3)
+        self.assertIn('class="small hypotheses"', q)
+        self.assertIn(".hypotheses {", self.css)
+        self.assertIn("`.hypotheses` line under the cards", self.ref)
+
+    def test_links_cells_and_split_slides(self):
+        self.assertIn("section a { color: inherit;", self.css)
+        self.assertIn("th, td { padding: 12px 16px;", self.css)
+        r2 = self.slides["recommendations-2"]
+        self.assertIn('id="recommendations-2"', r2)
+        self.assertIn("<tr><td>5</td>", r2)
+        for phrase in ("at most four recommendation rows per slide", "**Links are copied, never retyped:**",
+                       "**Evidence IDs and question numbers stay off the slides:**"):
+            self.assertIn(phrase, self.ref)
+
+    def test_business_case_says_tbd_once(self):
+        self.assertNotIn("“estimated impact TBD”]", self.slides["business-case"])
+        self.assertIn('say "estimated impact TBD" once, under the table', read(REFS / "output-templates.md"))
+
+    def test_rules_from_the_review_rounds(self):
+        self.assertIn("always two digits (never P1, which reads as a priority)", self.skill)
+        self.assertIn("Simulated or mock input rated Low only because it is simulated", self.skill)
+        self.assertIn("no title or note may promise other timing", self.skill)
+        self.assertNotIn("it never keeps its original priority", self.skill)
+        self.assertIn("follow the link when the skill is installed as a symlink", self.skill)
+
+    def test_review_page_flow_is_wired_up(self):
+        self.assertIn("**Review-page flow**", self.skill)
+        self.assertIn("scripts/build_review_page.py", self.skill)
+        self.assertIn("Say **review page**", self.skill)
+        self.assertTrue((SKILL_DIR / "scripts" / "build_review_page.py").exists())
+        page_ref = read(REFS / "review-page.md")
+        for phrase in ("Nothing is published to the deck before the researcher approves",
+                       "Check fit before showing anything", "Copy my review"):
+            self.assertIn(phrase, page_ref)
+
+    def test_review_page_builds_from_the_template_deck(self):
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("build_review_page", SKILL_DIR / "scripts" / "build_review_page.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        order = json.loads(read(DECK / "deck.json"))["order"]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "review.html"
+            n = mod.build(DECK.parent, out, title="Test deck", test_label="TEST ARTIFACT line", notes=["A call to check"])
+            page = read(out)
+        self.assertEqual(n, len(order))
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        for phrase in ("Copy my review", "Approve all", "TEST ARTIFACT line", "A call to check", '"id": "cover"'):
+            self.assertIn(phrase, page)
+        data = page.split('<script type="application/json" id="deck">', 1)[1].split("</script>", 1)[0]
+        self.assertNotIn("</", data)
+        hosts = set(re.findall(r"https?://([^/\s\"'<>]+)", page))
+        self.assertEqual(hosts, {"fonts.googleapis.com"}, hosts)
 
 
 if __name__ == "__main__":

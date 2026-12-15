@@ -140,6 +140,8 @@ Last updated: [Month Year]
 ### Finding 3 — 🟡 P1 [headline]
 [Repeat]
 
+[A finding that confirms something works is never 🔴 P0: unless the researcher gives it a P1 or P2, head it "### Finding N — What worked · keep [headline]" (rule 8).]
+
 [...continue for all findings]
 
 ## Insights
@@ -163,7 +165,7 @@ Last updated: [Month Year]
 | 🟡 **P1** | [Rec 3] | [Named human] ([Team]) | #2 | M | M |
 | 🟢 **P2** | [Rec 4] | [Named human] ([Team]) | #3 | L | M |
 
-**Priority key:** 🔴 P0 ship this quarter · 🟡 P1 next quarter · 🟢 P2 backlog
+**Priority key:** 🔴 P0 · 🟡 P1 · 🟢 P2, highest to lowest. Add timing only in the researcher's own words (e.g. "P0 before the retest"); never a default timeline the study didn't set.
 **Effort:** S = <1 sprint · M = 1-2 sprints · L = >2 sprints
 **Impact:** H / M / L on the metric tied to the study's research goal
 **Severity vs priority:** when the analysis rated usability severity, show it next to priority; severity says how bad the problem is, priority says when to fix it (rule 23).
@@ -177,7 +179,7 @@ For each P0 or P1 recommendation, generate a one-line business-impact framing. P
 | Label | Detail |
 |-------|--------|
 | **What unlocks** | [If we ship this, we unlock: quantified impact — e.g., "+X% basket completion," "−Y% cart-abandon," "$Z annualized retention impact," "N fewer CS tickets/week"] |
-| **Cost of delay** | [What happens if we don't ship this next quarter — competitor catches up, metric degrades, rework gets more expensive] |
+| **Cost of delay** | [What happens if we don't ship this — competitor catches up, metric degrades, rework gets more expensive] |
 | **Strategic alignment** | [Which company OKR / team goal this ladders to — cite by name, not just theme] |
 
 **Table pattern for 2+ P0/P1 recs (drop in after the Recommendations table):**
@@ -187,7 +189,7 @@ For each P0 or P1 recommendation, generate a one-line business-impact framing. P
 | *Example, replace:* 🔴 Move brand badge above title | +2pp private-label repeat purchase (est. $X/yr) | Competitor launched same pattern Q2; window closing | H2 OKR: "Grow private-label penetration by 15%" |
 
 **Rules:**
-- Never fabricate a dollar figure. If you don't have one, say "estimated impact TBD", and name who will size it ("pairs with DS for sizing") only when the researcher said so.
+- Never fabricate a dollar figure. If you don't have one, say "estimated impact TBD", and name who will size it ("pairs with DS for sizing") only when the researcher said so. When no row is sized, write each unlock in words and say "estimated impact TBD" once, under the table, not in every row.
 - Frame as **investment vs. cost of inaction**, not just "we should do X."
 - Cite the OKR or PRD by name. Vague alignment ("supports retention") is weaker than specific alignment ("supports the Q3 'new-user activation +15%' OKR"). **If there genuinely isn't a standing OKR or PRD yet** (self-initiated or exploratory research is the common case), don't invent one — say so directly: "No standing OKR currently covers this — this report's ask is to open that conversation for planning," mirroring the dollar-figure fallback above.
 
